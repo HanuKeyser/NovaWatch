@@ -1,3 +1,14 @@
+# NovaWatch — v1.9.1
+
+## Fixes
+
+- Phones: the navigation bar floats above the bottom of the screen again, now in graphite with no pill.
+- Phones: no more light block under graphite screens (Upcoming, Settings) - the page colour runs all the way down.
+- Settings no longer has a thin light frame around it.
+- "Up next" in the computer menu now takes you to Home's Continue Watching (and highlights the show) instead of opening the show page.
+
+---
+
 # NovaWatch — v1.9.0
 
 ## Changes

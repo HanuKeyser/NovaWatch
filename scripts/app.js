@@ -58,7 +58,7 @@ const TMDB_API_KEY = "c8dc4239290060d91afd45c40d8182b7";
 // release is cut. Displayed with a "v" prefix in Settings (see below) -
 // full semver-style "1.0.0" rather than a bare major version, since that
 // reads as the more polished, deliberate release number it's meant to be.
-const APP_VERSION = "1.9.0";
+const APP_VERSION = "1.9.1";
 // Derived from the page's actual current origin rather than hardcoded, so
 // this can never silently mismatch whatever domain/subdomain variant the
 // site is really being served from (e.g. bare novawatch.site vs
@@ -8879,7 +8879,7 @@ function updateSidebarExtras() {
         const sub = first.type === 'tv' ? `S${first.ep.season} · E${first.ep.number}` : 'Movie';
         const html = `
             <div class="sidebar-label">// up next</div>
-            <button class="sidebar-upnext-btn" onclick="openDetails('${it.id}')">
+            <button class="sidebar-upnext-btn" onclick="goToUpNext()">
                 ${poster ? `<img src="${escapeHTML(poster)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : '<span class="sidebar-upnext-ph"></span>'}
                 <span class="sidebar-upnext-text">
                     <span class="sidebar-upnext-title">${escapeHTML(it.title)}</span>
@@ -8889,6 +8889,20 @@ function updateSidebarExtras() {
         if (box.innerHTML.trim() !== html.trim()) box.innerHTML = html;
         box.classList.add("has");
     } catch (e) { /* purely decorative */ }
+}
+
+// "Up next" in the sidebar takes you to Home's Continue Watching, where
+// the same title sits at the top with its Mark watched button.
+function goToUpNext() {
+    showPage('home');
+    setTimeout(() => {
+        const spot = document.querySelector('#homePage .spotlight');
+        if (!spot) return;
+        spot.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        spot.classList.remove('nv-flash');
+        void spot.offsetWidth;
+        spot.classList.add('nv-flash');
+    }, 120);
 }
 
 document.addEventListener("keydown", (e) => {
@@ -8982,7 +8996,7 @@ window.addEventListener("load", () => {
    update never throws away half-written input - it applies as soon as
    they leave it.
 ========================================================= */
-const APP_BUILD = "2026-12-17.12";
+const APP_BUILD = "2026-12-17.13";
 let updatePending = false;
 let reloadingForUpdate = false;
 
