@@ -1,3 +1,14 @@
+# NovaWatch — v1.4.0
+
+## Changes
+
+- New sign-in screen: no card, the form sits on a full white panel next to the poster wall, with Sign In and Join as tabs.
+- Computer sidebar is now a blue brand panel with your profile and Settings at the bottom.
+- Phone and tablet bar: clean white bar, the active tab marked with a blue line like the sign-in tabs.
+- Settings: your profile on a poster band, with every option as a flat list on white (no boxes). On computers it fills the screen in two columns.
+
+---
+
 # NovaWatch — v1.3.0
 
 ## Changes

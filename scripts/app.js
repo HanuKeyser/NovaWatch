@@ -58,7 +58,7 @@ const TMDB_API_KEY = "c8dc4239290060d91afd45c40d8182b7";
 // release is cut. Displayed with a "v" prefix in Settings (see below) -
 // full semver-style "1.0.0" rather than a bare major version, since that
 // reads as the more polished, deliberate release number it's meant to be.
-const APP_VERSION = "1.3.0";
+const APP_VERSION = "1.4.0";
 // Derived from the page's actual current origin rather than hardcoded, so
 // this can never silently mismatch whatever domain/subdomain variant the
 // site is really being served from (e.g. bare novawatch.site vs
@@ -2652,6 +2652,13 @@ function openSettingsSheet() {
     if (modal.classList.contains("open")) return;
     modal.classList.add("open");
     lockBodyScroll("settingsModal");
+    // Same drifting poster wall as the sign-in screen, behind the profile.
+    const src = document.getElementById("authPosterWall");
+    const dst = document.getElementById("settingsPosterWall");
+    if (src && dst && !dst.childElementCount && src.childElementCount) {
+        dst.innerHTML = src.innerHTML;
+        dst.classList.add("ready");
+    }
 }
 
 function closeSettingsSheet() {
@@ -8615,6 +8622,30 @@ async function loadAuthPosterWall() {
 }
 window.addEventListener("load", () => setTimeout(loadAuthPosterWall, 300));
 
+// Keeps the sidebar's account chip (computers) in step with the profile
+// shown on Home, without touching the code that renders Home itself.
+function syncSidebarAccount() {
+    const name = document.getElementById("homeName");
+    const av = document.getElementById("largeAvatar");
+    const sn = document.getElementById("sidebarName");
+    const sa = document.getElementById("sidebarAvatar");
+    if (!sn || !sa) return;
+    if (name && name.textContent.trim()) sn.textContent = name.textContent.trim();
+    if (av) {
+        const img = av.querySelector("img");
+        const bg = av.style.backgroundImage;
+        if (img) sa.innerHTML = `<img src="${img.src}" alt="">`;
+        else if (bg && bg !== "none") { sa.textContent = ""; sa.style.backgroundImage = bg; }
+        else { sa.style.backgroundImage = ""; sa.textContent = av.textContent.trim().slice(0, 2) || "?"; }
+    }
+}
+window.addEventListener("load", () => {
+    syncSidebarAccount();
+    const targets = [document.getElementById("homeName"), document.getElementById("largeAvatar")].filter(Boolean);
+    const mo = new MutationObserver(syncSidebarAccount);
+    targets.forEach(t => mo.observe(t, { childList: true, subtree: true, characterData: true, attributes: true }));
+});
+
 /* =========================================================
    AUTOMATIC UPDATES
    Everyone - browser tabs and installed Home Screen / dock apps alike -
@@ -8628,7 +8659,7 @@ window.addEventListener("load", () => setTimeout(loadAuthPosterWall, 300));
    update never throws away half-written input - it applies as soon as
    they leave it.
 ========================================================= */
-const APP_BUILD = "2026-12-17.4";
+const APP_BUILD = "2026-12-17.5";
 let updatePending = false;
 let reloadingForUpdate = false;
 
