@@ -58,7 +58,7 @@ const TMDB_API_KEY = "c8dc4239290060d91afd45c40d8182b7";
 // release is cut. Displayed with a "v" prefix in Settings (see below) -
 // full semver-style "1.0.0" rather than a bare major version, since that
 // reads as the more polished, deliberate release number it's meant to be.
-const APP_VERSION = "1.4.0";
+const APP_VERSION = "1.5.0";
 // Derived from the page's actual current origin rather than hardcoded, so
 // this can never silently mismatch whatever domain/subdomain variant the
 // site is really being served from (e.g. bare novawatch.site vs
@@ -587,20 +587,26 @@ function renderAchievementsList() {
         return aUnlocked - bUnlocked;
     });
 
-    container.innerHTML = ordered.map(ach => {
+    const total = ACHIEVEMENTS.length;
+    const got = ACHIEVEMENTS.filter(a => unlocked.includes(a.id)).length;
+    const pct = total ? Math.round(got / total * 100) : 0;
+    container.innerHTML = `
+        <div class="ach-summary">
+            <div class="ach-summary-count"><strong>${got}</strong> of ${total} unlocked</div>
+            <div class="ach-summary-track"><div style="width:${pct}%"></div></div>
+        </div>
+    ` + ordered.map(ach => {
         const isUnlocked = unlocked.includes(ach.id);
         return `
-            <div class="analytics-card settings-card" style="padding: 14px; opacity: ${isUnlocked ? '1' : '0.55'};">
-                <div class="settings-row" style="padding: 0;">
-                    <div class="settings-row-icon" style="background: ${isUnlocked ? 'var(--glass-sheen), var(--orange-gradient)' : 'var(--surface-2)'}; color: ${isUnlocked ? 'white' : 'var(--text-muted)'};">
-                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ach.icon}</svg>
-                    </div>
-                    <div class="settings-row-text">
-                        <div class="settings-row-title">${escapeHTML(ach.title)}</div>
-                        <div class="settings-row-sub">${escapeHTML(ach.description)}</div>
-                    </div>
-                    ${isUnlocked ? '<svg class="icon icon-small" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' : ''}
+            <div class="flat-row ach-row ${isUnlocked ? 'unlocked' : 'locked'}">
+                <div class="settings-row-icon ach-icon">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ach.icon}</svg>
                 </div>
+                <div class="settings-row-text">
+                    <div class="settings-row-title">${escapeHTML(ach.title)}</div>
+                    <div class="settings-row-sub">${escapeHTML(ach.description)}</div>
+                </div>
+                <span class="ach-state">${isUnlocked ? 'Unlocked' : 'Locked'}</span>
             </div>
         `;
     }).join('');
@@ -679,14 +685,12 @@ function renderLibraryDisplayModal() {
         // notification-permission button - see
         // .hero-pill-btn.pill-on/.pill-off in app.css.
         return `
-            <div class="analytics-card settings-card" style="padding: 14px;">
-                <div class="settings-row" style="padding: 0;">
-                    <div class="settings-row-text">
-                        <div class="settings-row-title">${escapeHTML(cat.title)}</div>
-                        <div class="settings-row-sub">${escapeHTML(cat.sub)}</div>
-                    </div>
-                    <button class="hero-pill-btn ${isOn ? 'pill-on' : 'pill-off'}" onclick="setLibraryVisibilityPref('${cat.key}', ${!isOn})">${isOn ? 'On' : 'Off'}</button>
+            <div class="flat-row">
+                <div class="settings-row-text">
+                    <div class="settings-row-title">${escapeHTML(cat.title)}</div>
+                    <div class="settings-row-sub">${escapeHTML(cat.sub)}</div>
                 </div>
+                <button class="nv-switch ${isOn ? 'on' : ''}" role="switch" aria-checked="${isOn}" aria-label="${escapeHTML(cat.title)}" onclick="setLibraryVisibilityPref('${cat.key}', ${!isOn})"><span></span></button>
             </div>
         `;
     }).join('');
@@ -5981,6 +5985,7 @@ function renderContinueWatching(containerId = "continueWatchingList") {
     const movieItems = data.movieItems;
 
     if (tvItems.length === 0 && movieItems.length === 0) {
+        updateSidebarExtras();
         setInnerHTMLIfChanged(container, emptyState(
             "You're All Caught Up",
             "New episodes and unwatched movies from your library will show up here.",
@@ -6049,7 +6054,7 @@ function renderContinueWatching(containerId = "continueWatchingList") {
     // setInnerHTMLIfChanged above) risked attaching duplicate listeners.
     if (setInnerHTMLIfChanged(container, html)) {
         initContinueCardSwipe(container);
-    }
+    }    updateSidebarExtras();
 }
 
 /* =========================================================
@@ -8584,6 +8589,64 @@ if ("serviceWorker" in navigator) {
 }
 
 /* =========================================================
+   SIDEBAR EXTRAS (computers) + KEYBOARD SHORTCUTS
+   Counts beside each menu item, and an "Up next" poster above the
+   account chip. Cheap to recompute, so it simply runs whenever the
+   Continue Watching list re-renders (i.e. whenever the library changes).
+========================================================= */
+function updateSidebarExtras() {
+    try {
+        const setCount = (id, n) => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.textContent = n > 99 ? "99+" : (n > 0 ? String(n) : "");
+            el.classList.toggle("has", n > 0);
+        };
+        const cw = libraryLoaded ? getContinueWatchingItems() : { tvItems: [], movieItems: [] };
+        setCount("navCountHome", cw.tvItems.length + cw.movieItems.length);
+        setCount("navCountLibrary", (state.library || []).length);
+        let soon = 0;
+        try {
+            soon = getUpcomingItems().filter(e => daysUntil(e.type === 'tv' ? e.episode.releaseDate : e.item.releaseDate) <= 7).length;
+        } catch (e) {}
+        setCount("navCountUpcoming", soon);
+
+        const box = document.getElementById("sidebarUpNext");
+        if (!box) return;
+        const first = cw.tvItems[0] ? { type: 'tv', item: cw.tvItems[0].show, ep: cw.tvItems[0].episode }
+            : (cw.movieItems[0] ? { type: 'movie', item: cw.movieItems[0], ep: null } : null);
+        if (!first) { box.innerHTML = ""; box.classList.remove("has"); return; }
+        const it = first.item;
+        const poster = it.poster ? tmdbThumb(it.poster, 'w185') : '';
+        const sub = first.type === 'tv' ? `S${first.ep.season} · E${first.ep.number}` : 'Movie';
+        const html = `
+            <div class="sidebar-label">// up next</div>
+            <button class="sidebar-upnext-btn" onclick="openDetails('${it.id}')">
+                ${poster ? `<img src="${escapeHTML(poster)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : '<span class="sidebar-upnext-ph"></span>'}
+                <span class="sidebar-upnext-text">
+                    <span class="sidebar-upnext-title">${escapeHTML(it.title)}</span>
+                    <span class="sidebar-upnext-sub">${sub}</span>
+                </span>
+            </button>`;
+        if (box.innerHTML.trim() !== html.trim()) box.innerHTML = html;
+        box.classList.add("has");
+    } catch (e) { /* purely decorative */ }
+}
+
+document.addEventListener("keydown", (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const el = document.activeElement;
+    if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable)) return;
+    const app = document.querySelector(".app");
+    if (!app || getComputedStyle(app).display === "none") return;
+    if (document.querySelector(".modal.open, .confirm-overlay.open, .confirm-overlay.show")) return;
+    const pages = { "1": "home", "2": "discover", "3": "library", "4": "upcoming" };
+    if (pages[e.key]) { e.preventDefault(); showPage(pages[e.key]); }
+    else if (e.key === "/") { e.preventDefault(); showPage('discover', null, true); }
+    else if (e.key === ",") { e.preventDefault(); openSettingsSheet(); }
+});
+
+/* =========================================================
    SIGN-IN POSTER WALL
    Fills the sign-in showcase with this week's trending posters, in
    columns that drift slowly (alternate directions). Each column holds
@@ -8659,7 +8722,7 @@ window.addEventListener("load", () => {
    update never throws away half-written input - it applies as soon as
    they leave it.
 ========================================================= */
-const APP_BUILD = "2026-12-17.5";
+const APP_BUILD = "2026-12-17.6";
 let updatePending = false;
 let reloadingForUpdate = false;
 

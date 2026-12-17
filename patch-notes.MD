@@ -1,3 +1,16 @@
+# NovaWatch — v1.5.0
+
+## Changes
+
+- Phones: a modern floating navigation bar; the active page gets a blue pill behind its icon.
+- Computers: richer sidebar with a quick search button, counts beside Home, Library and Upcoming, an "Up next" poster that opens straight to the show, and your account at the bottom.
+- Keyboard shortcuts on computers: 1–4 switch pages, / searches, comma opens Settings.
+- Settings pages (Achievements, Library Display, Streaming Region, Avatar) are now flat white pages with no boxes; on computers they slide in from the right.
+- Achievements shows your progress at the top; Library Display uses on/off switches.
+- Confirm dialogs (Display Name, Delete Account) slide up from the bottom on phones.
+
+---
+
 # NovaWatch — v1.4.0
 
 ## Changes
