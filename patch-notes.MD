@@ -1,3 +1,13 @@
+# NovaWatch — v1.7.1
+
+## Changes
+
+- Computer menu: the selected page is shown with a soft blue highlight and a thin side marker instead of turning white. Icons and counts are no longer boxed, and nothing grows or moves on hover or when selected.
+- New, matching icons for Home, Explore, Library and Upcoming (menu and phone bar).
+- Spacing tidied on the sign-in screen, menus and Settings.
+
+---
+
 # NovaWatch — v1.7.0
 
 ## Settings, redesigned

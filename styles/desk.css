@@ -1185,3 +1185,73 @@ button.sv-row { cursor: pointer; }
     .sv-sections { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 56px; align-items: start; }
 }
 @media (max-width: 380px) { .sv-stat-v { font-size: 16px; } .sv-stat-k { font-size: 9px; } }
+
+/* =====================================================================
+   v1.7.1 — calmer menu: no white active state, no boxed icons or counts,
+   nothing changes size on hover/select
+   ===================================================================== */
+.nav-button, .nav-button .icon, .nav-button.active .icon, .nav-button:hover .icon, .nav-button:active .icon { transform: none !important; }
+@media (max-width: 1023px) {
+    .nav-button .icon, .nav-button.active .icon { stroke-width: 1.9 !important; }
+    .nav-button.active { font-weight: 600 !important; }
+}
+@media (min-width: 1024px) {
+    .bottom-nav { gap: 2px !important; padding: 20px 16px 18px !important; }
+    .sidebar-brand { margin-bottom: 22px !important; }
+    .sidebar-label { padding: 4px 4px 8px !important; }
+    .nav-button {
+        height: 48px !important; padding: 0 14px !important; gap: 14px !important; margin: 0 0 6px !important;
+        font-size: 15px !important; font-weight: 600 !important; letter-spacing: -.005em;
+        background: rgba(10,14,28,.62) !important; border: 1px solid rgba(255,255,255,.1) !important;
+        color: rgba(255,255,255,.88) !important; box-shadow: none !important; position: relative;
+    }
+    .nav-button .icon, .nav-button.active .icon, .nav-button:hover .icon {
+        width: 20px !important; height: 20px !important; padding: 0 !important; border-radius: 0 !important;
+        background: none !important; box-shadow: none !important; stroke: currentColor !important; stroke-width: 1.9 !important; flex: none;
+    }
+    .nav-button:hover { background: rgba(10,14,28,.78) !important; border-color: rgba(255,255,255,.22) !important; color: #fff !important; }
+    .nav-button.active {
+        background: rgba(42,95,214,.42) !important; border-color: rgba(140,175,255,.55) !important; color: #fff !important;
+    }
+    .nav-button.active::before {
+        content: ""; position: absolute; left: -1px; top: 12px; bottom: 12px; width: 3px; border-radius: 0 3px 3px 0;
+        background: #8FB4FF; display: block;
+    }
+    .nav-button.active .icon { stroke: #BFD4FF !important; }
+    .nav-count, .nav-count.has, .nav-button.active .nav-count {
+        background: none !important; border: 0 !important; padding: 0 !important; min-width: 0 !important; height: auto !important;
+        font: 600 13px var(--nv-mono) !important; color: rgba(255,255,255,.62) !important; line-height: 1 !important;
+    }
+    .nav-button.active .nav-count { color: rgba(255,255,255,.9) !important; }
+    body:has(#settingsModal.open) .nav-button.active { background: rgba(10,14,28,.62) !important; border-color: rgba(255,255,255,.1) !important; color: rgba(255,255,255,.88) !important; }
+    body:has(#settingsModal.open) .nav-button.active::before { display: none; }
+    body:has(#settingsModal.open) .nav-button.active .icon { stroke: currentColor !important; }
+    body:has(#settingsModal.open) .sidebar-account {
+        background: rgba(42,95,214,.42) !important; border-color: rgba(140,175,255,.55) !important; color: #fff !important;
+    }
+    body:has(#settingsModal.open) .sidebar-account .icon { stroke: #BFD4FF !important; }
+    body:has(#settingsModal.open) .sidebar-account-avatar { background-color: #fff !important; }
+    .sidebar-account { padding: 10px 12px !important; gap: 12px !important; }
+    .sidebar-account .icon { width: 19px !important; height: 19px !important; }
+    .sidebar-upnext-btn { padding: 10px !important; gap: 14px !important; margin-bottom: 10px !important; }
+    .sidebar-upnext .sidebar-label { padding-bottom: 8px !important; }
+}
+.nav-button .icon, .nav-button.active .icon { fill: none !important; }
+/* sign-in: every line of the form starts on the same left edge */
+#authScreen .auth-title { margin: 0 auto !important; }
+#authScreen .auth-subtitle { margin: 6px auto 20px !important; padding: 0 !important; }
+@media (min-width: 900px) {
+    #authScreen .auth-logo { margin: 0 0 22px calc((100% - min(100%, 420px)) / 2) !important; }
+}
+@media (min-width: 1400px) {
+    #authScreen .auth-logo { margin-left: calc((100% - min(100%, 460px)) / 2) !important; }
+}
+#authScreen .auth-error:empty { display: none; }
+#authScreen .auth-divider { margin: 20px auto 16px !important; }
+#authScreen .auth-mode-toggle { margin-bottom: 20px !important; }
+#authScreen .auth-form { margin: 0 auto !important; }
+#authScreen .auth-actions { margin-top: 2px !important; margin-bottom: 0 !important; }
+#authScreen .auth-terms-row { margin-top: 14px !important; }
+#authScreen .auth-divider { margin: 22px auto 16px !important; }
+#authScreen .auth-terms-row { margin-top: 12px !important; }
+#authScreen .auth-divider { margin: 14px auto 16px !important; }
