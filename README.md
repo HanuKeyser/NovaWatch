@@ -20,11 +20,15 @@ Live at `https://www.novawatch.site/`. Mobile-first by design — phones get the
 ├── styles/
 │   ├── tokens.css          Shared design tokens (colors, light/dark palette) — the one
 │   │                       source both HTML pages link, so they can't drift apart
-│   └── app.css             index.html's component styles
+│   ├── app.css             index.html's component styles
+│   └── desk.css            Novyra Desk design layer, loaded last: sidebar and phone bar shell,
+│                           Desk colours, fonts and surfaces (see Design system)
 ├── scripts/
 │   └── app.js              index.html's application logic (~8,700 lines, classic script —
 │                            not type="module", since the markup calls global functions
 │                            directly via inline onclick="...")
+├── firestore.rules         The Firestore security rules, ready to publish
+├── firestore-rules.md      What the rules allow and the Firebase setup expected
 ├── privacy-terms/
 │   └── index.html          Privacy Notice & Terms of Service, opened in-app as a full-
 │                            screen overlay (openPageOverlay('privacy-terms/'))
@@ -62,7 +66,7 @@ Currently on the free **Spark** plan. This is a real constraint on the feature s
 - `users/{uid}/_internal/{lastStreakReminder|lastContinueWatchingReminder|notifiedReleases}` — small dedup docs written server-side only, by `send-release-notifications.js`, never read or written from the client. Cleaned up alongside `library`/`archivedShows` on account deletion (`deleteAllUserData`) — easy to miss when auditing account deletion from the client code alone, since nothing in `app.js` itself ever touches this collection.
 - `usernames/{lowercased-username}` — `{uid, username}` reservation docs, used to enforce unique usernames (see below)
 
-**Security rules** live in their own document, `firestore-rules.md`, kept up to date separately from this file — check there for the current recommended ruleset and whether it's actually been applied in the Firebase console yet.
+**Security rules** are in `firestore.rules` (ready to publish) and explained in `firestore-rules.md`, which also lists the Firebase setup NovaWatch expects: Email/Password and Google sign-in, and the authorized domains. Check there whether they have been applied in the Firebase console yet.
 
 ---
 
@@ -124,13 +128,15 @@ Only the calendar DATE this produces is meant to be trusted per viewer timezone 
 
 **Upcoming** (4th bottom-nav tab) — every not-yet-released movie and TV episode from the library (every queued-up episode per show, not just the next one), in ONE combined chronological list. There is no TV/Movies split and no search box: `getUpcomingItems()` already merges both types and sorts by date, and what matters here is what lands next rather than what kind of thing it is. Rendered as rows using Explore's `.search-card` shape (`createUpcomingRowCard`) rather than poster tiles - an upcoming entry has to carry a date and an episode number, which a caption under a tile can't hold legibly - and bucketed by Today/Tomorrow/This Week/Later. Each row's caption reads `In 3 days | 14 Sep 2026`: countdown first, because on a list whose job is "what's next" the relative distance is what you scan for, with the exact date behind it. Tapping a card opens the usual details modal.
 
-**Bottom navigation** — a floating "Liquid Glass" pill bar, 4 tabs (Home/Explore/Library/Upcoming). An edge-to-edge, flush-to-the-bottom version was tried and reverted after not looking right on real devices - back to the original floating pill, with margin on every side. Supports both tapping a tab and dragging a finger across the bar to switch tabs, with the pill indicator tracking the finger continuously during a drag and settling into place on release. The indicator measures whichever button is active at render time, so it isn't hardcoded to any particular tab count.
+**Bottom navigation** — on phones a docked bar (on computers it becomes the left sidebar, see Design system); previously a floating "Liquid Glass" pill bar, 4 tabs (Home/Explore/Library/Upcoming). An edge-to-edge, flush-to-the-bottom version was tried and reverted after not looking right on real devices - back to the original floating pill, with margin on every side. Supports both tapping a tab and dragging a finger across the bar to switch tabs, with the pill indicator tracking the finger continuously during a drag and settling into place on release. The indicator measures whichever button is active at render time, so it isn't hardcoded to any particular tab count.
 
 **Change-aware list rendering** — Library, Continue Watching, and the episode list inside a show's details modal only touch the DOM when their content has genuinely changed, rather than rebuilding on every periodic background sync (or every time the modal refreshes) regardless. Rebuilding unconditionally was destroying and recreating every poster/thumbnail/episode-still image element each time, which read as flashing even though nothing had actually changed.
 
 ---
 
 ## Design system
+
+**Novyra Desk look (December 2026).** NovaWatch now follows Novyra Desk: white surfaces with 1px blue-grey lines, 14px corners, one brand blue (`--nv-blue: #2A5FD6`), Syne headings, Hanken Grotesk body and JetBrains Mono for small labels, light by default with dark as the second option. A "vibe coding" layer adds a dotted-grid canvas, `// section` labels, a gradient line across the top of the hero cards, and a command-bar style search. All of it lives in `styles/desk.css`, which loads after `app.css` and overrides the tokens, so no function or class name changed. The shell adapts by screen: phones get a docked bottom bar; tablets keep a floating bar; computers (1024px and up) get the Desk sidebar with the NovaWatch mark, a content column kept to a readable width, centred dialog panels instead of full-screen takeovers, and a split sign-in screen. The "Liquid Glass" description below is the previous design and is kept only as history of the token names, which `desk.css` now re-points.
 
 `tokens.css` defines the shared "Liquid Glass" visual language — translucent, blurred, low-opacity surfaces with a soft diagonal sheen — used consistently across the whole app (cards, sheets, buttons, the search bars, the bottom nav) rather than each surface inventing its own treatment. A defined corner-radius scale (`--radius-xs` through `--radius-2xl`) assigns a consistent roundness by component role — e.g. every poster thumbnail across every tab uses the same radius, regardless of which screen it appears on.
 

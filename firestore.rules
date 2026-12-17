@@ -1,0 +1,59 @@
+rules_version = '2';
+
+// NovaWatch Firestore rules. Paste into Firebase console > Firestore Database > Rules,
+// or deploy with `firebase deploy --only firestore:rules`.
+// Sign-in methods: Email/Password and Google. Server jobs (release notifications,
+// account purge) use admin credentials, which bypass these rules.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
+
+    // Profile doc. Clients can read, create and edit their own.
+    // Clients can never delete it: that would skip the 30-day recovery window,
+    // so only the purge job (admin credentials) removes it.
+    match /users/{uid} {
+      allow read, create, update: if isOwner(uid);
+      allow delete: if false;
+
+      // Library and archived shows: owner only.
+      match /library/{itemId} {
+        allow read, write: if isOwner(uid);
+      }
+      match /archivedShows/{showId} {
+        allow read, write: if isOwner(uid);
+      }
+
+      // Server-only bookkeeping (notification dedup). No client access.
+      match /_internal/{docId} {
+        allow read, write: if false;
+      }
+    }
+
+    // Unique username reservations, one doc per lowercase username.
+    // Anyone may GET a single name (so sign-up can say "taken" before an account
+    // exists) but nobody can list them. Only the owner can create, change or release.
+    match /usernames/{name} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if signedIn()
+                    && request.resource.data.keys().hasOnly(['uid', 'username'])
+                    && request.resource.data.uid == request.auth.uid
+                    && name.matches('^[a-z0-9._]{3,20}$')
+                    && request.resource.data.username is string
+                    && request.resource.data.username.lower() == name;
+      allow update: if signedIn()
+                    && resource.data.uid == request.auth.uid
+                    && request.resource.data.uid == request.auth.uid
+                    && request.resource.data.keys().hasOnly(['uid', 'username'])
+                    && request.resource.data.username.lower() == name;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // Everything else is closed.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

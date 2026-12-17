@@ -17,7 +17,7 @@
 // - not this file directly - is what actually gets registered; see the
 // conditional registration logic at the bottom of app.js for why.
 
-const CACHE_NAME = "novawatch-shell-v198";
+const CACHE_NAME = "novawatch-shell-v200";
 
 self.addEventListener("install", (event) => {
     // self.registration.scope is the actual folder this worker controls
@@ -35,6 +35,7 @@ self.addEventListener("install", (event) => {
         appShellUrl,
         appShellUrl + "styles/tokens.css",
         appShellUrl + "styles/app.css",
+        appShellUrl + "styles/desk.css",
         appShellUrl + "scripts/app.js"
     ];
     event.waitUntil(
@@ -60,6 +61,7 @@ self.addEventListener("fetch", (event) => {
     const isShellAsset = [
         "styles/tokens.css",
         "styles/app.css",
+        "styles/desk.css",
         "scripts/app.js"
     ].some((path) => event.request.url.endsWith(path));
 

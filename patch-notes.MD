@@ -1,3 +1,18 @@
+# NovaWatch — v1.1.0
+
+## New look
+
+- NovaWatch now matches Novyra Desk: white surfaces, blue accents, Syne and Hanken Grotesk type, light by default with dark as the second option.
+- On computers there's a sidebar, a wider content area, centred dialogs and a split sign-in page. On phones the bar sits docked at the bottom.
+- Small code-editor touches: a dotted background, `// section` labels and a command-style search bar.
+- Nothing about how NovaWatch works has changed.
+
+## Setup
+
+- Firestore rules are now in `firestore.rules`, with an explanation and the expected Firebase setup in `firestore-rules.md`.
+
+---
+
 # NovaWatch — v1.0.0
 
 Launched October 1, 2026.

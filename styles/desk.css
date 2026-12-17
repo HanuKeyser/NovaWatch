@@ -1,0 +1,405 @@
+/* NovaWatch in the Novyra Desk design language.
+   Loaded after tokens.css and app.css. It re-themes every screen and rebuilds the
+   layout shell: bottom bar on phones, Desk-style sidebar and centred dialogs on
+   computers. No NovaWatch function, class name or data path is changed.
+
+   Desk language: white surfaces, 1px blue-grey lines, 14px corners, one brand
+   blue, Syne headings, Hanken Grotesk body, calm shadows. Light first, dark second.
+   Code-editor touches: dotted canvas, mono "// labels", gradient hairlines. */
+
+:root {
+    --nv-blue: #2A5FD6;
+    --nv-blue-2: #6B4EFF;
+    --nv-cyan: #12B5E5;
+    --nv-ink: #101830;
+    --nv-line: #E1E7F3;
+    --nv-card: #FFFFFF;
+    --nv-canvas: #F5F7FC;
+    --nv-tint: #EEF3FF;
+    --nv-side: 248px;
+    --nv-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --nv-head: "Syne", "Hanken Grotesk", system-ui, sans-serif;
+    --nv-body: "Hanken Grotesk", -apple-system, BlinkMacSystemFont, "Inter", sans-serif;
+
+    --bg-base: var(--nv-canvas);
+    --bg-mesh: var(--nv-canvas);
+    --surface: var(--nv-card);
+    --surface-2: #EFF3FB;
+    --glass-border: var(--nv-line);
+    --glass-border-subtle: #EAEFF8;
+    --glass-shadow: 0 1px 2px rgba(16, 24, 48, 0.05), 0 12px 30px -14px rgba(16, 24, 48, 0.16);
+    --glass-shadow-sm: 0 1px 2px rgba(16, 24, 48, 0.05), 0 4px 14px -8px rgba(16, 24, 48, 0.12);
+    --glass-edge: none;
+    --glass-blur: none;
+    --glass-sheen: none;
+    --glass-chrome-fill: #FFFFFF;
+    --glass-chrome-blur: none;
+    --glass-chrome-border: var(--nv-line);
+    --glass-chrome-shadow: 0 -1px 0 var(--nv-line);
+
+    --blue: var(--nv-blue);
+    --blue-rgb: 42, 95, 214;
+    --on-blue: #FFFFFF;
+    --blue-ink: var(--nv-blue);
+    --blue-light: var(--nv-cyan);
+    --blue-dark: #1E48AD;
+    --blue-gradient: var(--nv-blue);
+    --flat-blue: var(--nv-blue);
+    --orange-gradient: #F59E0B;
+    --red-gradient: #E5484D;
+    --green-gradient: #15A36B;
+    --violet-gradient: var(--nv-blue-2);
+
+    --text: var(--nv-ink);
+    --text-secondary: #424C69;
+    --text-muted: #6A7590;
+    --border: var(--nv-line);
+    --success: #15803D;
+    --danger: #C62828;
+
+    --radius: 14px;
+    --radius-xs: 8px;
+    --radius-sm: 10px;
+    --radius-md: 14px;
+    --radius-lg: 16px;
+    --radius-2xl: 20px;
+}
+
+html[data-theme="dark"] {
+    --nv-ink: #E9EDF9;
+    --nv-line: #222B45;
+    --nv-card: #101731;
+    --nv-canvas: #0A0F20;
+    --nv-tint: #16224A;
+    --bg-base: var(--nv-canvas);
+    --bg-mesh: var(--nv-canvas);
+    --surface: var(--nv-card);
+    --surface-2: #162040;
+    --glass-border: var(--nv-line);
+    --glass-border-subtle: #1A2340;
+    --glass-shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 16px 36px -14px rgba(0, 0, 0, 0.75);
+    --glass-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.45), 0 6px 16px -8px rgba(0, 0, 0, 0.6);
+    --glass-chrome-fill: #0E1530;
+    --glass-chrome-shadow: 0 -1px 0 var(--nv-line);
+
+    --blue: #6B91FF;
+    --blue-rgb: 107, 145, 255;
+    --on-blue: #0A0F20;
+    --blue-ink: #8FACFF;
+    --blue-light: #4FD0F5;
+    --blue-dark: #6B91FF;
+    --blue-gradient: #6B91FF;
+    --flat-blue: #6B91FF;
+    --violet-gradient: #A592FF;
+
+    --text: #E9EDF9;
+    --text-secondary: #AAB3D0;
+    --text-muted: #7F89AA;
+    --border: var(--nv-line);
+    --success: #3DD598;
+    --danger: #FF6B70;
+}
+
+/* ================= canvas ================= */
+html, body { background-color: var(--bg-base); }
+body {
+    font-family: var(--nv-body);
+    color: var(--text);
+    background-image: radial-gradient(circle at 1px 1px, rgba(42, 95, 214, 0.12) 1px, transparent 0);
+    background-size: 22px 22px;
+    background-attachment: fixed;
+}
+html[data-theme="dark"] body {
+    background: var(--bg-base);
+    background-image: radial-gradient(circle at 1px 1px, rgba(107, 145, 255, 0.13) 1px, transparent 0);
+    background-size: 22px 22px;
+    background-attachment: fixed;
+}
+h1, h2, h3, .auth-title, .confirm-title, .category-title, .modal-title,
+.home-name, .stat-value { font-family: var(--nv-head); letter-spacing: -0.02em; }
+
+/* mono labels: "// continue watching" */
+.section-title, .category-title, .continue-group-title {
+    font-family: var(--nv-mono);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: lowercase;
+    color: var(--text-muted);
+}
+.section-title::before, .category-title::before { content: "// "; color: var(--nv-blue); }
+html[data-theme="dark"] .section-title::before,
+html[data-theme="dark"] .category-title::before { color: var(--blue); }
+.home-subtitle, .stat-label, .home-greeting {
+    font-family: var(--nv-mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+}
+
+/* ================= surfaces ================= */
+.card, .search-card, .continue-card, .upcoming-card, .stat, .hero-card,
+.analytics-card, .empty-state, .settings-row, .episode, .dormant-nudge,
+.confirm-card, .auth-overlay-card, .modal-sheet {
+    background: var(--surface);
+    border: 1px solid var(--nv-line);
+    box-shadow: var(--glass-shadow-sm);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+.hero-card, .analytics-card, .modal-sheet, .auth-overlay-card, .confirm-card {
+    border-radius: var(--radius-2xl);
+    box-shadow: var(--glass-shadow);
+}
+.hero-card, .analytics-card { position: relative; overflow: hidden; }
+.hero-card::after, .analytics-card::after {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; top: 0; height: 3px;
+    background: linear-gradient(90deg, var(--nv-blue), var(--nv-blue-2), var(--nv-cyan));
+    pointer-events: none;
+}
+.card:hover, .continue-card:hover, .search-card:hover, .upcoming-card:hover {
+    border-color: rgba(var(--blue-rgb), 0.5);
+    box-shadow: 0 10px 24px -14px rgba(var(--blue-rgb), 0.45);
+}
+.poster, .continue-poster, .search-card-poster {
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--nv-line);
+}
+
+/* ================= buttons ================= */
+.action-button, .auth-btn, .confirm-btn.primary, .empty-state-cta,
+.search-add-btn, .hero-pill-btn, .segmented-btn.active, .header-done-btn {
+    background: var(--nv-blue);
+    background-image: none;
+    color: #fff;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    font-family: var(--nv-body);
+    font-weight: 700;
+    box-shadow: 0 6px 16px -8px rgba(42, 95, 214, 0.65);
+}
+html[data-theme="dark"] .action-button, html[data-theme="dark"] .auth-btn,
+html[data-theme="dark"] .confirm-btn.primary, html[data-theme="dark"] .empty-state-cta,
+html[data-theme="dark"] .search-add-btn, html[data-theme="dark"] .hero-pill-btn,
+html[data-theme="dark"] .segmented-btn.active, html[data-theme="dark"] .header-done-btn {
+    background: var(--blue);
+    color: #0A0F20;
+    box-shadow: 0 6px 18px -8px rgba(107, 145, 255, 0.7);
+}
+.confirm-btn.cancel, .google-auth-btn, .settings-entry-btn {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--nv-line);
+    border-radius: var(--radius-sm);
+    box-shadow: none;
+}
+.google-auth-btn:hover, .settings-entry-btn:hover { border-color: rgba(var(--blue-rgb), 0.5); background: var(--nv-tint); }
+
+/* ================= chips, toggles, inputs ================= */
+.category-chip, .cinema-chip, .segmented-btn {
+    font-family: var(--nv-mono);
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 8px;
+    border: 1px solid var(--nv-line);
+    background: var(--surface);
+    color: var(--text-secondary);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+}
+.category-chip.active { background: var(--nv-tint); border-color: rgba(var(--blue-rgb), 0.5); color: var(--blue-ink); }
+.segmented-toggle { background: var(--surface-2); border: 1px solid var(--nv-line); border-radius: 12px; box-shadow: none; }
+
+.auth-input, input[type="text"], input[type="email"], input[type="password"],
+input[type="date"], input[type="search"], select, textarea {
+    font-family: var(--nv-body);
+    background: var(--surface);
+    border: 1px solid var(--nv-line);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    box-shadow: none;
+}
+.auth-input:focus, input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--nv-blue);
+    box-shadow: 0 0 0 3px rgba(var(--blue-rgb), 0.18);
+}
+
+/* search = command bar */
+.search-box {
+    position: relative;
+    background: var(--surface);
+    border: 1px solid var(--nv-line);
+    border-radius: 14px;
+    box-shadow: var(--glass-shadow-sm);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+.search-box:focus-within { border-color: var(--nv-blue); box-shadow: 0 0 0 3px rgba(var(--blue-rgb), 0.16); }
+.search-box input { font-family: var(--nv-mono); font-size: 14px; border: 0; box-shadow: none; background: transparent; }
+.search-box input:focus { box-shadow: none; }
+@media (hover: hover) and (pointer: fine) {
+    .search-box::after {
+        content: "/";
+        position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+        font-family: var(--nv-mono); font-size: 11px; color: var(--text-muted);
+        border: 1px solid var(--nv-line); border-radius: 6px; padding: 1px 7px;
+        background: var(--surface-2); pointer-events: none;
+    }
+    .search-box:focus-within::after { display: none; }
+}
+
+/* ================= settings rows, badges, toasts ================= */
+.settings-row-icon, .confirm-icon-badge, .dormant-nudge-icon, .error-toast-icon {
+    border-radius: 10px; box-shadow: none; border: 1px solid rgba(var(--blue-rgb), 0.22);
+}
+.settings-row-title { font-weight: 700; }
+.error-toast { background: var(--surface); border: 1px solid var(--nv-line); border-radius: 12px; font-family: var(--nv-mono); font-size: 12px; box-shadow: var(--glass-shadow); }
+.offline-banner, .username-check-status { font-family: var(--nv-mono); font-size: 12px; }
+.close-button { background: var(--surface); border: 1px solid var(--nv-line); box-shadow: none; }
+.confirm-overlay { background: rgba(16, 24, 48, 0.5); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.progress-bar-fill, .progress-fill, .continue-progress-fill { background: linear-gradient(90deg, var(--nv-blue), var(--nv-blue-2)); }
+.stat-value { font-weight: 800; letter-spacing: -0.03em; }
+::selection { background: rgba(var(--blue-rgb), 0.25); }
+
+/* ================= PHONE shell: docked bottom bar ================= */
+.bottom-nav {
+    left: 0; right: 0; bottom: 0;
+    transform: none;
+    width: 100%; max-width: none;
+    height: calc(64px + env(safe-area-inset-bottom, 0px));
+    padding: 6px 10px calc(6px + env(safe-area-inset-bottom, 0px));
+    gap: 4px;
+    background: var(--glass-chrome-fill);
+    border: 0;
+    border-top: 1px solid var(--nv-line);
+    border-radius: 0;
+    box-shadow: 0 -8px 24px -16px rgba(16, 24, 48, 0.2);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+.bottom-nav::before, .bottom-nav::after { display: none; }
+.nav-button { font-family: var(--nv-body); font-size: 11px; font-weight: 700; color: var(--text-muted); border-radius: 12px; }
+.nav-button.active { color: var(--blue-ink); background: var(--nv-tint); }
+.nav-indicator { display: none; }
+body { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+.error-toast { max-width: calc(100% - 28px); }
+
+/* phone polish: tighter page, calmer hero */
+@media (max-width: 767px) {
+    .page { padding-top: calc(20px + env(safe-area-inset-top, 0px)); }
+    .hero-card { border-radius: 18px; }
+    .modal-sheet { border-radius: 0; }
+}
+
+/* ================= TABLET ================= */
+@media (min-width: 768px) and (max-width: 1023px) {
+    .bottom-nav { left: 50%; right: auto; transform: translateX(-50%); width: 560px; bottom: 14px; border: 1px solid var(--nv-line); border-radius: 18px; padding-bottom: 6px; height: 66px; box-shadow: var(--glass-shadow); }
+}
+
+/* ================= COMPUTER shell: Desk sidebar ================= */
+@media (min-width: 1024px) {
+    body { padding-bottom: 0; }
+
+    .bottom-nav {
+        position: fixed;
+        left: 0; top: 0; bottom: 0; right: auto;
+        transform: none;
+        width: var(--nv-side); max-width: var(--nv-side);
+        height: auto;
+        display: flex; flex-direction: column; align-items: stretch;
+        gap: 4px;
+        padding: 84px 14px 14px;
+        border: 0; border-right: 1px solid var(--nv-line);
+        border-radius: 0;
+        box-shadow: none;
+        background: var(--glass-chrome-fill);
+        z-index: 100;
+    }
+    .bottom-nav::before {
+        display: flex;
+        content: "NovaWatch";
+        position: absolute; inset: auto;
+        top: 22px; left: 18px; right: 18px; height: 40px;
+        align-items: center;
+        padding-left: 48px;
+        font-family: var(--nv-head); font-weight: 800; font-size: 21px; letter-spacing: -0.03em;
+        color: var(--text);
+        background: url("https://www.novawatch.site/images/NovaWatch_App_Icon.png") left center / 38px 38px no-repeat;
+        border-radius: 0; box-shadow: none; animation: none; opacity: 1;
+    }
+    .nav-button {
+        flex-direction: row; justify-content: flex-start;
+        gap: 12px; height: 44px; padding: 0 14px;
+        font-size: 14px; border-radius: 10px;
+    }
+    .nav-button:hover { background: var(--surface-2); }
+    .nav-button.active { background: var(--nv-tint); color: var(--blue-ink); }
+    .nav-button .icon { width: 19px; height: 19px; flex: none; }
+
+    /* content column, offset by the sidebar and kept to a readable width */
+    .page {
+        margin-left: var(--nv-side);
+        padding: 36px 44px 48px;
+    }
+    .page > * { max-width: 1180px; margin-left: auto; margin-right: auto; }
+    .error-toast { left: calc(50% + var(--nv-side) / 2); }
+
+    .hero-card { padding: 26px 28px; }
+    .library-grid, .poster-picker-grid, .skeleton-grid {
+        grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+        gap: 26px 18px;
+    }
+    .tab-content-wrapper { gap: 30px; }
+
+    /* dialogs: centred Desk panels instead of full-screen takeovers */
+    .modal {
+        align-items: center; justify-content: center;
+        background: rgba(16, 24, 48, 0.45);
+        -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+    }
+    .modal-sheet:not(.modal-sheet-compact) {
+        width: min(1040px, 92vw);
+        height: min(880px, 92vh);
+        max-width: 1040px; max-height: 92vh;
+        border-radius: 20px;
+        overflow-y: auto;
+        box-shadow: 0 30px 80px -20px rgba(16, 24, 48, 0.45);
+    }
+    .modal-sheet-compact { border-radius: 20px; }
+}
+
+/* very wide screens: slightly roomier */
+@media (min-width: 1600px) {
+    :root { --nv-side: 264px; }
+    .page > * { max-width: 1320px; }
+}
+
+/* ================= SIGN-IN: Desk split layout ================= */
+#authScreen { background: var(--bg-base); }
+.auth-overlay-card { max-width: 420px; padding: 32px 28px; }
+.auth-logo { border-radius: 14px; }
+@media (min-width: 900px) {
+    #authScreen { padding-left: 46%; }
+    #authScreen::before {
+        content: "NovaWatch\A\A Everything you watch,\A in one place.";
+        white-space: pre;
+        position: fixed; left: 0; top: 0; bottom: 0; width: 46%;
+        display: flex; flex-direction: column; justify-content: flex-end;
+        padding: 56px;
+        box-sizing: border-box;
+        font-family: var(--nv-head); font-weight: 800; font-size: 40px; line-height: 1.15; letter-spacing: -0.03em;
+        color: #fff;
+        background:
+            radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.16) 1px, transparent 0) 0 0 / 22px 22px,
+            radial-gradient(520px 360px at 20% 8%, rgba(18, 181, 229, 0.55), transparent 70%),
+            linear-gradient(155deg, #2A5FD6 0%, #3B3FC4 60%, #6B4EFF 100%);
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .card, .continue-card, .search-card, .upcoming-card, .nav-button { transition: border-color .18s ease, background .18s ease, box-shadow .18s ease; }
+}
+.auth-overlay-card { margin: auto; }
