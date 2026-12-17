@@ -58,7 +58,7 @@ const TMDB_API_KEY = "c8dc4239290060d91afd45c40d8182b7";
 // release is cut. Displayed with a "v" prefix in Settings (see below) -
 // full semver-style "1.0.0" rather than a bare major version, since that
 // reads as the more polished, deliberate release number it's meant to be.
-const APP_VERSION = "1.2.0";
+const APP_VERSION = "1.3.0";
 // Derived from the page's actual current origin rather than hardcoded, so
 // this can never silently mismatch whatever domain/subdomain variant the
 // site is really being served from (e.g. bare novawatch.site vs
@@ -4300,7 +4300,7 @@ async function fetchDiscoverCategory(cat) {
             listContainer.innerHTML = emptyState("Nothing Here", "TMDB returned no titles for this category.", null, 'search');
             return;
         }
-        renderSearchResults(results);
+        renderSearchResults(results, { featuredLabel: cat.label });
     } catch (error) {
         console.error("Error fetching category:", error);
         listContainer.innerHTML = emptyState("Couldn't Load " + cat.label, "Please check your network connection.", null, 'search');
@@ -4534,7 +4534,7 @@ async function performTMDBSearch(query) {
     }
 }
 
-function renderSearchResults(results) {
+function renderSearchResults(results, opts = {}) {
     const listContainer = document.getElementById("searchResultsList");
 
     if (!results || results.length === 0) {
@@ -4542,7 +4542,18 @@ function renderSearchResults(results) {
         return;
     }
 
-    listContainer.innerHTML = results.map(item => {
+    // Browsing a category leads with its top title as a big banner (the
+    // same spotlight look Home uses), then the rest as cards.
+    let featuredHTML = "";
+    if (opts.featuredLabel) {
+        const idx = results.findIndex(r => r.backdrop_path);
+        if (idx >= 0) {
+            featuredHTML = createFeaturedBanner(results[idx], opts.featuredLabel);
+            results = results.filter((_, i) => i !== idx);
+        }
+    }
+
+    listContainer.innerHTML = featuredHTML + results.map(item => {
         // Type comes from the ITEM now, not from a global toggle. Combined
         // search returns TV and movies in one list (TMDB tags each result
         // with media_type), so a single global type would mislabel half of
@@ -4591,6 +4602,51 @@ function renderSearchResults(results) {
             </div>
         `;
     }).join("");
+}
+
+function createFeaturedBanner(item, label) {
+    const itemType = item.media_type === 'movie' || item.media_type === 'tv' ? item.media_type : currentSearchType;
+    const isMovie = itemType === 'movie';
+    const title = isMovie ? item.title : item.name;
+    const airDate = isMovie ? item.release_date : item.first_air_date;
+    const year = airDate ? airDate.substring(0, 4) : '';
+    const slug = isMovie ? `movie-${item.id}` : "tv-" + (item.name || "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    const isAdded = state.library.some(s => s.id === slug || s.tmdbId === item.id);
+    const rating = item.vote_average ? ` · ★ ${Number(item.vote_average).toFixed(1)}` : '';
+    const art = `https://image.tmdb.org/t/p/w1280${item.backdrop_path}`;
+    const poster = item.poster_path ? `https://image.tmdb.org/t/p/w342${item.poster_path}` : '';
+    return `
+        <div class="spotlight spotlight-featured" onclick="openSearchResultDetails(${item.id}, '${itemType}')" role="button" tabindex="0">
+            <div class="spotlight-art" style="background-image:url('${art}')"></div>
+            <div class="spotlight-shade"></div>
+            ${poster ? `<img class="spotlight-poster" src="${poster}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none'">` : ''}
+            <div class="spotlight-body">
+                <div class="spotlight-kicker">#1 in ${escapeHTML(label)}</div>
+                <div class="spotlight-title">${escapeHTML(title || '')}</div>
+                <div class="spotlight-meta">${escapeHTML(year)}${year ? ' · ' : ''}${isMovie ? 'Movie' : 'TV show'}${rating}</div>
+                <div class="spotlight-overview">${escapeHTML(item.overview || '')}</div>
+                <div class="spotlight-actions">
+                    ${isAdded
+                        ? `<button class="spotlight-btn primary" disabled onclick="event.stopPropagation()"><svg class="icon icon-small" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg>In library</button>`
+                        : `<button class="spotlight-btn primary" onclick="event.stopPropagation(); addFeaturedToLibrary(${item.id}, '${itemType}', this)"><svg class="icon icon-small" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add to library</button>`}
+                    <button class="spotlight-btn" onclick="event.stopPropagation(); openSearchResultDetails(${item.id}, '${itemType}')">Details</button>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+async function addFeaturedToLibrary(id, type, btn) {
+    btn.disabled = true;
+    btn.textContent = "Adding…";
+    const proxy = document.createElement("button");
+    try { await importMediaData(id, type, proxy); } catch (e) {}
+    if (proxy.classList.contains("added") || state.library.some(s => s.tmdbId === id)) {
+        btn.innerHTML = `<svg class="icon icon-small" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg>In library`;
+    } else {
+        btn.disabled = false;
+        btn.innerHTML = `<svg class="icon icon-small" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add to library`;
+    }
 }
 
 async function openSearchResultDetails(tmdbId, type) {
@@ -5856,6 +5912,45 @@ function createContinueCard(type, item, episode) {
     `;
 }
 
+// Big "Up next" card at the top of Home - backdrop art, poster, what's
+// next and how far along you are, with mark-watched one tap away. Tapping
+// anywhere else opens the details page.
+function createSpotlightCard(type, item, episode) {
+    const art = item.backdrop || item.poster || '';
+    const poster = item.poster ? tmdbThumb(item.poster, 'w342') : '';
+    const prog = type === 'tv' ? getTVProgress(item) : null;
+    const epId = type === 'tv' ? episode.id : '';
+    const kicker = type === 'tv' ? 'Up next' : 'On your list';
+    const meta = type === 'tv'
+        ? `S${episode.season} · E${episode.number}${episode.title ? ` · ${escapeHTML(episode.title)}` : ''}`
+        : `${escapeHTML(item.year || '')}${item.runtime ? ` · ${escapeHTML(item.runtime)}` : ''} · Movie`;
+    const progressHTML = (prog && prog.total > 0) ? `
+        <div class="spotlight-progress">
+            <div class="spotlight-track"><div style="width:${prog.percentage}%"></div></div>
+            <span>${prog.watched} of ${prog.total} watched</span>
+        </div>` : '';
+    return `
+        <div class="spotlight" onclick="openDetails('${item.id}')" role="button" tabindex="0" aria-label="Open ${escapeHTML(item.title)}">
+            <div class="spotlight-art" style="background-image:url('${escapeHTML(art)}')"></div>
+            <div class="spotlight-shade"></div>
+            ${poster ? `<img class="spotlight-poster" src="${escapeHTML(poster)}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none'">` : ''}
+            <div class="spotlight-body">
+                <div class="spotlight-kicker">${kicker}</div>
+                <div class="spotlight-title">${escapeHTML(item.title)}</div>
+                <div class="spotlight-meta">${meta}</div>
+                ${progressHTML}
+                <div class="spotlight-actions">
+                    <button class="spotlight-btn primary" onclick="event.stopPropagation(); markContinueItemWatched('${type}', '${item.id}', '${epId}')">
+                        <svg class="icon icon-small" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg>
+                        Mark watched
+                    </button>
+                    <button class="spotlight-btn" onclick="event.stopPropagation(); openDetails('${item.id}')">Details</button>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
 function renderContinueWatching(containerId = "continueWatchingList") {
     const container = document.getElementById(containerId);
     if (!container) return;
@@ -5889,6 +5984,19 @@ function renderContinueWatching(containerId = "continueWatchingList") {
 
     let html = "";
 
+    // Spotlight: the first thing to continue gets a big artwork card with
+    // its own one-tap action, so Home opens on "what to watch next"
+    // instead of a list. It's left out of the list below so it isn't
+    // shown twice.
+    let spotTv = tvItems, spotMovies = movieItems;
+    if (tvItems.length > 0) {
+        html += createSpotlightCard('tv', tvItems[0].show, tvItems[0].episode);
+        spotTv = tvItems.slice(1);
+    } else if (movieItems.length > 0) {
+        html += createSpotlightCard('movie', movieItems[0], null);
+        spotMovies = movieItems.slice(1);
+    }
+
     const dormantShow = getDormantShowToNudge();
     if (dormantShow) {
         const daysDormant = Math.floor((Date.now() - getLastShowActivity(dormantShow).getTime()) / (24 * 60 * 60 * 1000));
@@ -5910,20 +6018,20 @@ function renderContinueWatching(containerId = "continueWatchingList") {
         `;
     }
 
-    if (tvItems.length > 0) {
+    if (spotTv.length > 0) {
         html += `
             <div class="continue-group">
                 <div class="continue-group-title"><span>TV Shows</span></div>
-                ${tvItems.map(entry => createContinueCard('tv', entry.show, entry.episode)).join("")}
+                ${spotTv.map(entry => createContinueCard('tv', entry.show, entry.episode)).join("")}
             </div>
         `;
     }
 
-    if (movieItems.length > 0) {
+    if (spotMovies.length > 0) {
         html += `
             <div class="continue-group">
                 <div class="continue-group-title"><span>Movies</span></div>
-                ${movieItems.map(movie => createContinueCard('movie', movie, null)).join("")}
+                ${spotMovies.map(movie => createContinueCard('movie', movie, null)).join("")}
             </div>
         `;
     }
@@ -6935,6 +7043,17 @@ function updateModalContent() {
     }
 
     document.getElementById("modalTitle").textContent = currentItem.title;
+    const heroPoster = document.getElementById("modalHeroPoster");
+    if (heroPoster) {
+        if (currentItem.poster) {
+            heroPoster.src = tmdbThumb(currentItem.poster, 'w342');
+            heroPoster.style.display = '';
+            heroPoster.onerror = () => { heroPoster.style.display = 'none'; };
+        } else {
+            heroPoster.removeAttribute('src');
+            heroPoster.style.display = 'none';
+        }
+    }
 
     let metaHTML = "";
 
@@ -8458,6 +8577,45 @@ if ("serviceWorker" in navigator) {
 }
 
 /* =========================================================
+   SIGN-IN POSTER WALL
+   Fills the sign-in showcase with this week's trending posters, in
+   columns that drift slowly (alternate directions). Each column holds
+   its posters twice so the loop is seamless. If TMDB can't be reached
+   the panel simply keeps its blue gradient.
+========================================================= */
+async function loadAuthPosterWall() {
+    const wall = document.getElementById("authPosterWall");
+    if (!wall || wall.dataset.loaded) return;
+    wall.dataset.loaded = "1";
+    try {
+        const urls = [];
+        for (const path of ["trending/all/week", "trending/tv/day"]) {
+            const res = await fetch(`https://api.themoviedb.org/3/${path}?api_key=${TMDB_API_KEY}`);
+            if (!res.ok) continue;
+            const data = await res.json();
+            (data.results || []).forEach(r => {
+                if (r.poster_path) {
+                    const u = `https://image.tmdb.org/t/p/w342${r.poster_path}`;
+                    if (!urls.includes(u)) urls.push(u);
+                }
+            });
+        }
+        if (urls.length < 6) return;
+        const cols = 5;
+        let html = "";
+        for (let c = 0; c < cols; c++) {
+            const list = [];
+            for (let i = 0; i < 7; i++) list.push(urls[(c * 7 + i * 3 + c) % urls.length]);
+            const imgs = list.map(u => `<img src="${u}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`).join("");
+            html += `<div class="auth-wall-col${c % 2 ? ' down' : ''}" style="animation-duration:${70 + c * 9}s"><div>${imgs}</div><div>${imgs}</div></div>`;
+        }
+        wall.innerHTML = html;
+        requestAnimationFrame(() => wall.classList.add("ready"));
+    } catch (e) { /* offline - gradient only */ }
+}
+window.addEventListener("load", () => setTimeout(loadAuthPosterWall, 300));
+
+/* =========================================================
    AUTOMATIC UPDATES
    Everyone - browser tabs and installed Home Screen / dock apps alike -
    gets a new release without doing anything:
@@ -8470,7 +8628,7 @@ if ("serviceWorker" in navigator) {
    update never throws away half-written input - it applies as soon as
    they leave it.
 ========================================================= */
-const APP_BUILD = "2026-12-17.2";
+const APP_BUILD = "2026-12-17.3";
 let updatePending = false;
 let reloadingForUpdate = false;
 

@@ -92,6 +92,26 @@
 
 <!-- DEDICATED AUTH OVERLAY -->
 <div id="authScreen">
+    <!-- Showcase panel: a slowly drifting wall of this week's trending
+         posters (filled in by loadAuthPosterWall() in app.js) behind the
+         brand message. Full-height panel on computers, a band above the
+         form on phones. Purely decorative, so hidden from screen readers. -->
+    <div class="auth-showcase" aria-hidden="true">
+        <div class="auth-wall" id="authPosterWall"></div>
+        <div class="auth-showcase-shade"></div>
+        <div class="auth-showcase-copy">
+            <div class="auth-showcase-brand">
+                <img src="https://www.novawatch.site/images/NovaWatch_App_Icon.png" alt="">
+                <span>NovaWatch</span>
+            </div>
+            <div class="auth-showcase-headline">Everything you watch.<br><span>One place.</span></div>
+            <div class="auth-showcase-points">
+                <span>Track every episode</span>
+                <span>See what airs next</span>
+                <span>Get release alerts</span>
+            </div>
+        </div>
+    </div>
     <div class="auth-overlay-card">
         <img src="https://www.novawatch.site/images/NovaWatch_App_Icon.png" alt="NovaWatch Logo" class="auth-logo">
         <h1 class="auth-title">Welcome to NovaWatch</h1>
@@ -465,6 +485,7 @@
         <div id="modalBackdropHeader" class="modal-backdrop-header">
             <div class="modal-backdrop-overlay"></div>
             <div class="modal-hero-title-container">
+                <img id="modalHeroPoster" class="modal-hero-poster" alt="" style="display:none;">
                 <h2 id="modalTitle" class="modal-title"></h2>
             </div>
         </div>

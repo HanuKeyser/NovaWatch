@@ -1,3 +1,15 @@
+# NovaWatch — v1.3.0
+
+## Changes
+
+- Sign-in page: a slowly drifting wall of this week's trending posters behind the brand message, full height on computers and a band above the form on phones.
+- Home opens on a big "Up next" card with the show's artwork, your progress and one-tap Mark watched.
+- Explore categories lead with their top title as a banner you can add straight to your library.
+- Show and movie pages put the poster beside the title and fill the screen on computers.
+- Pages now use the full width on computers, with one card, corner and shadow style everywhere.
+
+---
+
 # NovaWatch — v1.2.0
 
 ## Changes
