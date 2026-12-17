@@ -1255,3 +1255,230 @@ button.sv-row { cursor: pointer; }
 #authScreen .auth-divider { margin: 22px auto 16px !important; }
 #authScreen .auth-terms-row { margin-top: 12px !important; }
 #authScreen .auth-divider { margin: 14px auto 16px !important; }
+
+/* =====================================================================
+   v1.8 — "graphite" for sign-in, menus and Settings: the frosted grey of
+   the menu buttons, between light and dark. Smooth motion throughout.
+   ===================================================================== */
+:root {
+    --gf-bg: #0E1220;            /* page behind */
+    --gf-panel: #151A29;         /* main graphite surface */
+    --gf-raise: rgba(255,255,255,.06);
+    --gf-raise-2: rgba(255,255,255,.1);
+    --gf-line: rgba(255,255,255,.1);
+    --gf-text: #F2F4FA;
+    --gf-sub: #A9B1C6;
+    --gf-mute: #7C8499;
+    --gf-accent: #8FB4FF;
+    --gf-ease: cubic-bezier(.2,.8,.2,1);
+}
+@keyframes nvFadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes nvFade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+
+/* ---------- Sign-in & account gates ---------- */
+#authScreen, #verifyScreen, #recoveryScreen, #chooseUsernameScreen { background: var(--gf-bg) !important; color: var(--gf-text); }
+.auth-showcase { background: #0B0F1C !important; }
+.auth-showcase-shade {
+    background: linear-gradient(180deg, rgba(8,10,20,.15) 0%, rgba(8,10,20,.35) 45%, rgba(8,10,20,.85) 100%) !important;
+}
+.auth-wall.ready { opacity: .9 !important; }
+.auth-showcase-headline span { color: #9FC1FF !important; }
+.auth-showcase-points span { background: rgba(10,14,28,.55) !important; border-color: rgba(255,255,255,.2) !important; }
+.auth-showcase-copy { animation: nvFadeUp .6s var(--gf-ease) both .1s; }
+
+#authScreen .auth-overlay-card,
+#verifyScreen .auth-overlay-card, #recoveryScreen .auth-overlay-card, #chooseUsernameScreen .auth-overlay-card {
+    background: var(--gf-panel) !important; color: var(--gf-text);
+}
+#authScreen .auth-overlay-card > * { animation: nvFadeUp .45s var(--gf-ease) both; }
+#authScreen .auth-overlay-card > :nth-child(2) { animation-delay: .04s; }
+#authScreen .auth-overlay-card > :nth-child(3) { animation-delay: .08s; }
+#authScreen .auth-overlay-card > :nth-child(4) { animation-delay: .12s; }
+#authScreen .auth-overlay-card > :nth-child(5) { animation-delay: .16s; }
+#authScreen .auth-overlay-card > :nth-child(n+6) { animation-delay: .2s; }
+.auth-title { color: var(--gf-text) !important; }
+.auth-subtitle, #verifyScreen p, #recoveryScreen p, #chooseUsernameScreen p, #editDisplayNameModal .confirm-message, #deleteAccountModal .confirm-message, #addToHomeScreenModal .confirm-message { color: var(--gf-sub) !important; }
+#authScreen .auth-logo, #verifyScreen .auth-logo, #chooseUsernameScreen .auth-logo {
+    background: #fff; padding: 8px; box-sizing: border-box; border-radius: 14px !important; object-fit: contain;
+}
+/* tabs: underline slides in/out */
+#authScreen .auth-mode-toggle { border-bottom-color: var(--gf-line) !important; }
+#authScreen .auth-mode-toggle .segmented-btn { color: var(--gf-mute) !important; transition: color .25s ease; }
+#authScreen .auth-mode-toggle .segmented-btn:hover { color: var(--gf-sub) !important; }
+#authScreen .auth-mode-toggle .segmented-btn.active { color: var(--gf-text) !important; }
+#authScreen .auth-mode-toggle .segmented-btn::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 2px;
+    background: var(--gf-accent); transform: scaleX(0); transition: transform .3s var(--gf-ease);
+}
+#authScreen .auth-mode-toggle .segmented-btn.active::after { transform: scaleX(1); }
+/* fields */
+#authScreen .auth-input, #verifyScreen .auth-input, #recoveryScreen .auth-input, #chooseUsernameScreen .auth-input, .confirm-card .auth-input {
+    background: var(--gf-raise) !important; border: 1px solid var(--gf-line) !important; color: var(--gf-text) !important;
+    transition: border-color .2s ease, background .2s ease, box-shadow .2s ease;
+}
+#authScreen .auth-input { animation: nvFade .3s ease; }
+.auth-input::placeholder { color: var(--gf-mute) !important; }
+#authScreen .auth-input:focus, #chooseUsernameScreen .auth-input:focus, .confirm-card .auth-input:focus {
+    background: var(--gf-raise-2) !important; border-color: var(--gf-accent) !important; box-shadow: 0 0 0 3px rgba(143,180,255,.18) !important; outline: none;
+}
+.auth-btn { background: #3567E8 !important; color: #fff !important; border: 0 !important; box-shadow: 0 10px 24px -14px rgba(53,103,232,.9) !important; transition: background .2s ease, transform .15s ease, box-shadow .2s ease; }
+.auth-btn:hover { background: #4475F2 !important; }
+.auth-btn:active { transform: scale(.985); }
+.auth-btn.secondary { background: var(--gf-raise) !important; color: var(--gf-text) !important; border: 1px solid var(--gf-line) !important; box-shadow: none !important; }
+.auth-btn.secondary:hover { background: var(--gf-raise-2) !important; }
+.google-auth-btn { background: #fff !important; color: #111827 !important; border: 0 !important; transition: background .2s ease, transform .15s ease; }
+.google-auth-btn:hover { background: #EEF2FA !important; }
+.google-auth-btn:active { transform: scale(.985); }
+.auth-divider { color: var(--gf-mute) !important; }
+.auth-divider::before, .auth-divider::after { background: var(--gf-line) !important; border-color: var(--gf-line) !important; }
+.auth-forgot-link { color: var(--gf-accent) !important; transition: color .2s ease; }
+.auth-forgot-link:hover { color: #B8CFFF !important; }
+.auth-terms-row label { color: var(--gf-sub) !important; }
+.auth-terms-row a { color: var(--gf-accent) !important; }
+.auth-terms-checkbox { accent-color: #3567E8; }
+.auth-error { color: #FF8F8F !important; }
+#verifyScreen .auth-overlay-card b, #verifyScreen .auth-overlay-card strong { color: var(--gf-text); }
+
+/* desktop: posters fill the whole screen, the form is a frosted graphite panel */
+@media (min-width: 900px) {
+    #authScreen .auth-showcase { position: fixed !important; inset: 0 !important; height: 100% !important; flex: none !important; width: 100% !important; }
+    #authScreen .auth-showcase-shade {
+        background: linear-gradient(90deg, rgba(8,10,20,.55) 0%, rgba(8,10,20,.2) 35%, rgba(8,10,20,.35) 55%, rgba(8,10,20,.6) 100%),
+                    linear-gradient(180deg, transparent 50%, rgba(8,10,20,.75) 100%) !important;
+    }
+    #authScreen .auth-showcase-copy { right: auto !important; max-width: 46%; }
+    #authScreen .auth-overlay-card {
+        margin-left: auto !important; width: clamp(460px, 42%, 620px) !important; flex: none !important;
+        background: rgba(17,21,34,.78) !important; border-left: 1px solid var(--gf-line) !important;
+        -webkit-backdrop-filter: blur(26px) saturate(150%); backdrop-filter: blur(26px) saturate(150%);
+        animation: nvFade .5s ease both;
+    }
+}
+/* gates (verify / restore / username) */
+#verifyScreen .auth-overlay-card, #recoveryScreen .auth-overlay-card, #chooseUsernameScreen .auth-overlay-card {
+    border: 1px solid var(--gf-line) !important; border-radius: 22px !important; animation: nvFadeUp .4s var(--gf-ease) both;
+}
+
+/* ---------- Menus: smooth state changes ---------- */
+.nav-button { transition: background .22s ease, border-color .22s ease, color .22s ease !important; }
+.nav-button .icon { transition: stroke .22s ease, color .22s ease !important; }
+@media (min-width: 1024px) {
+    .nav-button::before { transform: scaleY(0); transition: transform .28s var(--gf-ease); display: block; }
+    .nav-button.active::before { transform: scaleY(1); }
+    .sidebar-account, .sidebar-upnext-btn { transition: background .22s ease, border-color .22s ease, color .22s ease !important; }
+    .sidebar-brand { animation: nvFade .5s ease both; }
+}
+@media (max-width: 1023px) {
+    .nav-button.active::before { animation: nvGrow .28s var(--gf-ease); }
+}
+@keyframes nvGrow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.page.active { animation: nvFade .25s ease; }
+
+/* ---------- Settings in graphite ---------- */
+#settingsModal .modal-sheet, .settings-v2 { background: var(--gf-bg) !important; }
+#settingsModal.open .settings-v2 { animation: nvFade .3s ease; }
+#settingsModal.open .sv-hero-inner, #settingsModal.open .sv-stats { animation: nvFadeUp .45s var(--gf-ease) both; }
+#settingsModal.open .sv-stats { animation-delay: .06s; }
+#settingsModal.open .sv-tile { animation: nvFadeUp .45s var(--gf-ease) both; }
+#settingsModal.open .sv-tile:nth-child(2) { animation-delay: .04s; }
+#settingsModal.open .sv-tile:nth-child(3) { animation-delay: .08s; }
+#settingsModal.open .sv-tile:nth-child(4) { animation-delay: .12s; }
+#settingsModal.open .sv-section { animation: nvFadeUp .5s var(--gf-ease) both .12s; }
+.sv-body { background: var(--gf-panel) !important; color: var(--gf-text); box-shadow: 0 -1px 0 var(--gf-line); }
+.sv-label { color: var(--gf-accent) !important; }
+.sv-row { border-bottom-color: var(--gf-line) !important; border-radius: 12px !important; padding: 12px 12px !important; margin: 0 -12px !important; width: calc(100% + 24px) !important; transition: background .2s ease; }
+.sv-section .sv-row { border-bottom: 0 !important; }
+.sv-section .sv-row + .sv-row { box-shadow: 0 -1px 0 var(--gf-line); }
+button.sv-row:hover { background: rgba(255,255,255,.05) !important; }
+button.sv-row:hover + .sv-row, .sv-row:hover { box-shadow: none; }
+button.sv-row:active { background: rgba(255,255,255,.08) !important; }
+.sv-ic { background: rgba(255,255,255,.07) !important; transition: background .2s ease; }
+.sv-ic .icon { stroke: #A8C2FF !important; }
+button.sv-row:hover .sv-ic { background: rgba(143,180,255,.16) !important; }
+.sv-row-title { color: var(--gf-text) !important; }
+button.sv-row:hover .sv-row-title { color: #fff !important; }
+.sv-row-sub { color: var(--gf-sub) !important; }
+.sv-chev { stroke: var(--gf-mute) !important; }
+.sv-row.danger .sv-ic { background: rgba(255,90,90,.12) !important; }
+.sv-row.danger .sv-ic .icon { stroke: #FF8F8F !important; }
+.sv-row.danger .sv-row-title { color: #FF8F8F !important; }
+.sv-pill, .sv-row .hero-pill-btn {
+    background: rgba(255,255,255,.08) !important; color: var(--gf-text) !important; border: 1px solid rgba(255,255,255,.16) !important;
+    transition: background .2s ease, border-color .2s ease;
+}
+button.sv-row:hover .sv-pill, .sv-row .hero-pill-btn:not(:disabled):hover { background: rgba(255,255,255,.14) !important; }
+.sv-row .hero-pill-btn.pill-on { background: rgba(34,197,94,.14) !important; color: #7EE2A1 !important; border-color: rgba(34,197,94,.35) !important; }
+.sv-row .hero-pill-btn.pill-off { background: rgba(255,90,90,.12) !important; color: #FF8F8F !important; border-color: rgba(255,90,90,.3) !important; }
+.sv-row .hero-pill-btn:disabled { opacity: 1; }
+.sv-row .settings-row-value { color: var(--gf-sub) !important; }
+.sv-tile { transition: transform .25s var(--gf-ease), box-shadow .25s ease !important; box-shadow: 0 16px 30px -18px rgba(0,0,0,.8) !important; }
+.sv-close { transition: background .2s ease, transform .2s ease; }
+.sv-close:hover { background: rgba(10,14,28,.8); }
+/* sections flow like a masonry so no column ends in a big empty gap */
+@media (min-width: 1024px) {
+    .sv-sections { display: block !important; columns: 2; column-gap: 56px; }
+    .sv-section { break-inside: avoid; display: inline-block; width: 100%; margin-bottom: 8px; }
+    .sv-section .sv-label { margin-top: 18px; }
+}
+
+/* ---------- Settings sub-pages & dialogs in graphite ---------- */
+#achievementsModal .modal-sheet, #libraryDisplayModal .modal-sheet, #regionPickerModal .modal-sheet, #avatarPickerModal .modal-sheet {
+    background: var(--gf-panel) !important; color: var(--gf-text);
+}
+#achievementsModal .poster-picker-title, #libraryDisplayModal .poster-picker-title, #regionPickerModal .poster-picker-title, #avatarPickerModal .poster-picker-title { color: var(--gf-text) !important; }
+#libraryDisplayModal .modal-content > p { color: var(--gf-sub) !important; }
+#achievementsModal .close-button, #libraryDisplayModal .close-button, #regionPickerModal .close-button, #avatarPickerModal .close-button, .confirm-card .close-button {
+    background: rgba(255,255,255,.08) !important; border: 1px solid var(--gf-line) !important; box-shadow: none !important; transition: background .2s ease;
+}
+#achievementsModal .close-button .icon, #libraryDisplayModal .close-button .icon, #regionPickerModal .close-button .icon, #avatarPickerModal .close-button .icon, .confirm-card .close-button .icon { stroke: var(--gf-text) !important; }
+#achievementsModal .close-button:hover, #libraryDisplayModal .close-button:hover, #regionPickerModal .close-button:hover, #avatarPickerModal .close-button:hover { background: rgba(255,255,255,.14) !important; }
+@media (max-width: 1023px) {
+    #achievementsModal.open .modal-sheet, #libraryDisplayModal.open .modal-sheet, #regionPickerModal.open .modal-sheet, #avatarPickerModal.open .modal-sheet { animation: nvFadeUp .32s var(--gf-ease); }
+}
+.flat-row { border-bottom-color: var(--gf-line) !important; }
+.flat-row .settings-row-title { color: var(--gf-text) !important; }
+.flat-row .settings-row-sub { color: var(--gf-sub) !important; }
+.ach-summary { border-bottom-color: var(--gf-line) !important; }
+.ach-summary-count { color: var(--gf-sub) !important; }
+.ach-summary-count strong { color: var(--gf-text) !important; }
+.ach-summary-track { background: rgba(255,255,255,.1) !important; }
+.ach-row.unlocked .ach-icon { background: rgba(249,115,22,.16) !important; }
+.ach-row.unlocked .ach-icon .icon { stroke: #FDBA74 !important; }
+.ach-row.locked .ach-icon { background: rgba(255,255,255,.06) !important; }
+.ach-row.locked .ach-icon .icon { stroke: var(--gf-mute) !important; }
+.ach-row.locked .settings-row-title { color: var(--gf-sub) !important; }
+.ach-row.unlocked .ach-state { background: rgba(34,197,94,.14) !important; color: #7EE2A1 !important; }
+.ach-row.locked .ach-state { background: rgba(255,255,255,.06) !important; color: var(--gf-mute) !important; }
+.nv-switch { background: rgba(255,255,255,.18) !important; transition: background .25s ease !important; }
+.nv-switch span { transition: transform .25s var(--gf-ease) !important; }
+.nv-switch.on { background: #3567E8 !important; }
+.region-option-row { color: var(--gf-text) !important; border-bottom-color: var(--gf-line) !important; transition: color .15s ease; }
+.region-option-row:hover, .region-option-row.selected { color: var(--gf-accent) !important; }
+.region-option-row:active { background: rgba(255,255,255,.05) !important; }
+#regionPickerModal .search-box { background: var(--gf-raise) !important; border: 1px solid var(--gf-line) !important; box-shadow: none !important; }
+#regionPickerModal .search-box input { color: var(--gf-text) !important; }
+#regionPickerModal .search-box input::placeholder { color: var(--gf-mute) !important; }
+#regionPickerModal .search-box .icon { stroke: var(--gf-mute) !important; }
+.avatar-picker-option { transition: transform .2s var(--gf-ease), box-shadow .2s ease; }
+.avatar-picker-option:hover { transform: translateY(-2px); }
+.avatar-picker-option.selected { box-shadow: 0 0 0 3px var(--gf-panel), 0 0 0 5px var(--gf-accent) !important; }
+#editDisplayNameModal .confirm-card, #deleteAccountModal .confirm-card, #addToHomeScreenModal .confirm-card {
+    background: var(--gf-panel) !important; color: var(--gf-text); border: 1px solid var(--gf-line) !important;
+}
+#editDisplayNameModal .confirm-title, #deleteAccountModal .confirm-title, #addToHomeScreenModal .confirm-title { color: var(--gf-text) !important; }
+#editDisplayNameModal .confirm-btn.cancel, #deleteAccountModal .confirm-btn.cancel, #addToHomeScreenModal .confirm-btn.cancel {
+    background: var(--gf-raise) !important; color: var(--gf-text) !important; border: 1px solid var(--gf-line) !important; box-shadow: none !important;
+}
+#deleteAccountModal .confirm-btn.danger { background: #E5484D !important; color: #fff !important; border: 0 !important; }
+.confirm-btn { transition: background .2s ease, transform .15s ease !important; }
+.confirm-btn:active { transform: scale(.98); }
+.confirm-overlay { animation: nvFade .2s ease; }
+@media (min-width: 768px) { .confirm-card { animation: nvFadeUp .28s var(--gf-ease); } }
+#editDisplayNameModal .confirm-card::before, #deleteAccountModal .confirm-card::before, #addToHomeScreenModal .confirm-card::before { background: rgba(255,255,255,.2) !important; }
+#settingsModal .sv-row .hero-pill-btn, #settingsModal .sv-row .hero-pill-btn:disabled { background: rgba(255,255,255,.08) !important; color: var(--gf-text) !important; border: 1px solid rgba(255,255,255,.16) !important; opacity: 1 !important; }
+#settingsModal .sv-row .hero-pill-btn.pill-on, #settingsModal .sv-row .hero-pill-btn.pill-on:disabled { background: rgba(34,197,94,.14) !important; color: #7EE2A1 !important; border-color: rgba(34,197,94,.35) !important; }
+#settingsModal .sv-row .hero-pill-btn.pill-off, #settingsModal .sv-row .hero-pill-btn.pill-off:disabled { background: rgba(255,90,90,.12) !important; color: #FF8F8F !important; border-color: rgba(255,90,90,.3) !important; }
+#settingsModal .sv-row .hero-pill-btn.pill-neutral { color: var(--gf-sub) !important; }
+/* account gates: content straight on graphite, no card */
+#verifyScreen .auth-overlay-card, #recoveryScreen .auth-overlay-card, #chooseUsernameScreen .auth-overlay-card { border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }

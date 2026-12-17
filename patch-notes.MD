@@ -1,3 +1,14 @@
+# NovaWatch — v1.8.0
+
+## Changes
+
+- New "graphite" look for sign-in, the menus and Settings: the frosted grey of the menu buttons, between light and dark.
+- Sign-in: no more blue tint; the posters fill the whole screen on computers with the form on a frosted graphite panel. Verify email, restore account and choose username match.
+- Settings: graphite page, sections flow in balanced columns (no big empty gaps), rows highlight on hover, and the Settings pages and dialogs (Achievements, Library Display, Region, Avatar, Display Name, Delete Account, Install) match.
+- Smooth animations: sign-in content fades in, the Sign In / Join underline slides, menu states fade, Settings content eases in, switches and dialogs animate.
+
+---
+
 # NovaWatch — v1.7.1
 
 ## Changes
