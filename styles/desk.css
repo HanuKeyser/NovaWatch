@@ -65,53 +65,12 @@
     --radius-2xl: 20px;
 }
 
-html[data-theme="dark"] {
-    --nv-ink: #E9EDF9;
-    --nv-line: #222B45;
-    --nv-card: #101731;
-    --nv-canvas: #0A0F20;
-    --nv-tint: #16224A;
-    --bg-base: var(--nv-canvas);
-    --bg-mesh: var(--nv-canvas);
-    --surface: var(--nv-card);
-    --surface-2: #162040;
-    --glass-border: var(--nv-line);
-    --glass-border-subtle: #1A2340;
-    --glass-shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 16px 36px -14px rgba(0, 0, 0, 0.75);
-    --glass-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.45), 0 6px 16px -8px rgba(0, 0, 0, 0.6);
-    --glass-chrome-fill: #0E1530;
-    --glass-chrome-shadow: 0 -1px 0 var(--nv-line);
-
-    --blue: #6B91FF;
-    --blue-rgb: 107, 145, 255;
-    --on-blue: #0A0F20;
-    --blue-ink: #8FACFF;
-    --blue-light: #4FD0F5;
-    --blue-dark: #6B91FF;
-    --blue-gradient: #6B91FF;
-    --flat-blue: #6B91FF;
-    --violet-gradient: #A592FF;
-
-    --text: #E9EDF9;
-    --text-secondary: #AAB3D0;
-    --text-muted: #7F89AA;
-    --border: var(--nv-line);
-    --success: #3DD598;
-    --danger: #FF6B70;
-}
-
 /* ================= canvas ================= */
 html, body { background-color: var(--bg-base); }
 body {
     font-family: var(--nv-body);
     color: var(--text);
     background-image: radial-gradient(circle at 1px 1px, rgba(42, 95, 214, 0.12) 1px, transparent 0);
-    background-size: 22px 22px;
-    background-attachment: fixed;
-}
-html[data-theme="dark"] body {
-    background: var(--bg-base);
-    background-image: radial-gradient(circle at 1px 1px, rgba(107, 145, 255, 0.13) 1px, transparent 0);
     background-size: 22px 22px;
     background-attachment: fixed;
 }
@@ -133,9 +92,6 @@ h1, h2, h3, .auth-title, .confirm-title, .category-title, .modal-title,
     margin-right: 6px;
     color: var(--nv-blue);
 }
-html[data-theme="dark"] .section-title::before,
-html[data-theme="dark"] .category-title::before,
-html[data-theme="dark"] .continue-group-title::before { color: var(--blue); }
 .home-subtitle, .stat-label, .home-greeting {
     font-family: var(--nv-mono);
     font-size: 11px;
@@ -192,14 +148,6 @@ html[data-theme="dark"] .continue-group-title::before { color: var(--blue); }
     font-weight: 700;
     box-shadow: 0 1px 2px rgba(42, 95, 214, 0.3), 0 6px 14px -10px rgba(42, 95, 214, 0.55);
 }
-html[data-theme="dark"] .action-button, html[data-theme="dark"] .auth-btn,
-html[data-theme="dark"] .confirm-btn.primary, html[data-theme="dark"] .empty-state-cta,
-html[data-theme="dark"] .search-add-btn, html[data-theme="dark"] .hero-pill-btn,
-html[data-theme="dark"] .segmented-btn.active, html[data-theme="dark"] .header-done-btn {
-    background: var(--blue);
-    color: #0A0F20;
-    box-shadow: 0 6px 18px -8px rgba(107, 145, 255, 0.7);
-}
 .confirm-btn.cancel, .google-auth-btn, .settings-entry-btn {
     background: var(--surface);
     color: var(--text);
@@ -217,13 +165,6 @@ html[data-theme="dark"] .segmented-btn.active, html[data-theme="dark"] .header-d
     border-top: 1px solid var(--nv-line);
 }
 .dormant-nudge-actions .confirm-btn { white-space: nowrap; }
-
-/* button variants keep their meaning in both themes */
-.action-button.danger, .confirm-btn.danger { background: var(--danger); color: #fff; box-shadow: 0 1px 2px rgba(198, 40, 40, 0.3); }
-.action-button.warning { background: #F59E0B; color: #2A1800; box-shadow: 0 1px 2px rgba(245, 158, 11, 0.3); }
-html[data-theme="dark"] .action-button.danger, html[data-theme="dark"] .confirm-btn.danger { background: #FF6B70; color: #1A0A0A; }
-html[data-theme="dark"] .action-button.warning { background: #FBBF24; color: #2A1800; }
-#episodeModalTitle { font-family: var(--nv-body); font-weight: 800; }
 
 /* ================= chips, toggles, inputs ================= */
 .category-chip, .cinema-chip, .segmented-btn {
@@ -448,3 +389,81 @@ body { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
     .card, .continue-card, .search-card, .upcoming-card, .nav-button { transition: border-color .18s ease, background .18s ease, box-shadow .18s ease; }
 }
 .auth-overlay-card { margin: auto; }
+
+/* ================= HOME: mobile-first (TV Time / Bingers style) =================
+   Phone is the base: a quiet identity row, one compact stats strip, then the
+   shows to continue - the thing people open the app for - right away. */
+.tab-content-wrapper { gap: 20px; }
+.hero-card { order: 1; background: none; border: 0; box-shadow: none; padding: 2px 2px 0; border-radius: 0; backdrop-filter: none; -webkit-backdrop-filter: none; overflow: visible; }
+.hero-card::after { display: none; }
+.analytics-section { order: 2; }
+.tab-content-wrapper > div:not(.hero-card):not(.analytics-section) { order: 3; }
+.hero-profile { gap: 14px; }
+.large-avatar { width: 52px; height: 52px; border-radius: 16px; font-size: 22px; }
+.home-name { font-size: 24px; line-height: 1.1; }
+.home-subtitle { display: none; }
+.settings-entry-btn { width: 44px; height: 44px; }
+
+.analytics-section > .section-header { display: none; }
+.analytics-card { padding: 14px 14px 6px; border-radius: 16px; gap: 6px; }
+.analytics-main { padding-bottom: 12px; gap: 12px; }
+.analytics-icon-badge { width: 38px; height: 38px; }
+#dashboardStats.stats { grid-template-columns: repeat(4, 1fr); }
+#dashboardStats .stat { padding: 8px 2px 10px; gap: 2px; }
+#dashboardStats .stat::before { display: none; }
+#dashboardStats .stat::after { display: none; }
+#dashboardStats .stat + .stat { border-left: 1px solid var(--nv-line); }
+#dashboardStats .stat .icon { width: 16px; height: 16px; }
+#dashboardStats .stat-value { font-size: 20px; }
+#dashboardStats .stat-label { font-size: 9px; letter-spacing: 0.04em; }
+@media (min-width: 1024px) {
+    .tab-content-wrapper { gap: 26px; }
+    .hero-card { padding: 0; }
+    .large-avatar { width: 60px; height: 60px; font-size: 26px; border-radius: 18px; }
+    .home-name { font-size: 30px; }
+    .analytics-card { padding: 20px 24px 10px; border-radius: 18px; }
+    #dashboardStats .stat { padding: 14px 4px 16px; }
+    #dashboardStats .stat-value { font-size: 28px; }
+    #dashboardStats .stat-label { font-size: 11px; }
+}
+
+/* ================= Buttons & dialogs: one strong action, the rest quiet ================= */
+.action-button.trailer, .action-button.warning, .action-button.danger {
+    background: #fff; box-shadow: none; border: 1px solid var(--nv-line);
+}
+.action-button.trailer { color: var(--nv-blue); background: var(--nv-tint); border-color: #D5E0FA; }
+.action-button.warning { color: #9A5B00; background: #FFF6E5; border-color: #F6DDAE; }
+.action-button.danger  { color: #C62828; background: #FFF0F0; border-color: #F6CFCF; }
+.confirm-btn.danger { background: #D32F2F; color: #fff; }
+.dormant-nudge-actions .confirm-btn.danger { background: #FFF0F0; color: #C62828; border: 1px solid #F6CFCF; box-shadow: none; }
+.modal-title, .confirm-title { font-weight: 700; font-size: 26px; letter-spacing: -0.01em; }
+#episodeModalTitle { font-family: var(--nv-body); font-weight: 800; font-size: 20px; }
+.modal-title, .confirm-title { font-weight: 600 !important; font-size: 24px; letter-spacing: -0.01em; }
+.achievement-card::after, #achievementsModal .analytics-card::after, #libraryDisplayModal .analytics-card::after { display: none; }
+.search-results-grid > .empty-state, .search-results-grid > .empty-state-card { grid-column: 1 / -1; }
+@media (min-width: 1024px) {
+    #settingsModal .modal-sheet, #achievementsModal .modal-sheet, #libraryDisplayModal .modal-sheet {
+        width: min(640px, 92vw) !important; height: auto !important; max-height: min(860px, 92vh);
+    }
+}
+.poster-picker-title { font-family: var(--nv-head); font-weight: 600 !important; font-size: 24px; letter-spacing: -0.01em; }
+#discoverList .empty-state, .search-results-grid .empty-state { grid-column: 1 / -1; width: 100%; max-width: none; }
+@media (min-width: 1024px) { #discoverList { max-width: none; } }
+@media (min-width: 1024px) { .category-row { padding-left: 0 !important; padding-right: 0 !important; margin-left: 0 !important; margin-right: 0 !important; } }
+
+/* Tablet (768-1023): denser posters, two-column lists */
+@media (min-width: 768px) and (max-width: 1023px) {
+    .library-grid, .poster-picker-grid, .skeleton-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 14px; }
+    .search-results-grid, .continue-group { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-content: start; }
+    .search-results-grid > *, .continue-group > * { margin: 0; min-width: 0; }
+    .continue-group > .continue-group-title { grid-column: 1 / -1; }
+    .search-results-grid > .empty-state { grid-column: 1 / -1; }
+    .tab-content-wrapper, .page > * { max-width: 920px; margin-inline: auto; }
+}
+
+/* Auth sub-screens: consistent title weight, button size and spacing */
+.auth-title { font-weight: 600 !important; font-size: 26px; letter-spacing: -0.015em; }
+.auth-btn { min-height: 48px; display: inline-flex; align-items: center; justify-content: center; }
+#verifyScreen .auth-btn, #recoveryScreen .auth-btn, #chooseUsernameScreen .auth-btn { width: 100%; }
+#verifyScreen .auth-btn + *, #verifyScreen .auth-btn.secondary { margin-top: 10px; }
+#recoveryScreen .auth-title, #verifyScreen .auth-title, #chooseUsernameScreen .auth-title { margin-bottom: 8px; }

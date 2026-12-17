@@ -8,24 +8,11 @@
      itself by env(safe-area-inset-top) - got 0 and sat too close to the
      notch. index.html already had this; this page had drifted. -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#e8edf4" id="metaThemeColor">
-<script>
-// Same shared localStorage key as the main app, so this page (opened
-// in-app via the full-screen page overlay) always matches whatever theme
-// is currently selected there, instead of always rendering light. 'auto'
-// and no saved value at all are treated the same - both fall back to the
-// OS-level preference, matching index.html's logic exactly.
-(function () {
-    try {
-        var saved = localStorage.getItem('novawatch-theme');
-        var theme = (saved === 'light' || saved === 'dark') ? saved : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-        if (theme === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
-    } catch (e) { /* localStorage unavailable - just default to light */ }
-})();
-</script>
+<meta name="theme-color" content="#F5F7FC" id="metaThemeColor">
 <title>Privacy Notice &amp; Terms of Service</title>
 <link rel="icon" type="image/png" href="https://www.novawatch.site/images/NovaWatch_Favicon_Icon.png">
 <link rel="stylesheet" href="../styles/tokens.css">
+<link rel="stylesheet" href="../styles/desk.css">
 <style>
 /* This page never had a universal reset - the browser's default 8px
    <body> margin was showing through as a visible border/gap around the
@@ -190,20 +177,6 @@ a {
 
 a:hover {
     text-decoration: underline;
-}
-
-html[data-theme="dark"] .hero {
-    background: var(--glass-sheen), linear-gradient(135deg, rgba(40, 44, 56, 0.85) 0%, rgba(20, 30, 48, 0.75) 100%);
-    border-color: rgba(10, 132, 255, 0.25);
-    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.12);
-}
-
-
-html[data-theme="dark"] .overlay-close-button {
-    /* Opaque dark equivalent of the light fill above - same occlusion
-       reason. Matches the dark page background rather than the glass
-       surface token, which is translucent by design. */
-    background: var(--glass-sheen), #1a1f2b;
 }
 </style>
 </head>

@@ -58,7 +58,7 @@ const TMDB_API_KEY = "c8dc4239290060d91afd45c40d8182b7";
 // release is cut. Displayed with a "v" prefix in Settings (see below) -
 // full semver-style "1.0.0" rather than a bare major version, since that
 // reads as the more polished, deliberate release number it's meant to be.
-const APP_VERSION = "1.1.0";
+const APP_VERSION = "1.2.0";
 // Derived from the page's actual current origin rather than hardcoded, so
 // this can never silently mismatch whatever domain/subdomain variant the
 // site is really being served from (e.g. bare novawatch.site vs
@@ -95,76 +95,6 @@ let state = {
     // computeAchievementStats derives separately.
     currentStreak: 0
 };
-
-/* =========================================================
-   THEME (LIGHT / DARK / AUTO)
-   Applied via a data-theme attribute on <html>, which the dark-mode CSS
-   block keys off - see the inline head script for the same logic applied
-   synchronously before first paint. Stored in localStorage rather than
-   Firestore since it's a device-level display preference, not account
-   data, and this way it costs nothing extra against the free Spark plan.
-   'auto' is stored explicitly (not just "no saved value") so Settings can
-   show it as the selected option, and so setupOSThemeListener() below
-   knows to keep following the OS after an explicit Light/Dark choice has
-   been made and then cleared back to Auto.
-========================================================= */
-let osThemeMediaQuery = null;
-
-function setTheme(theme) {
-    let effectiveTheme = theme;
-    if (theme === 'auto') {
-        effectiveTheme = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
-        setupOSThemeListener();
-    }
-
-    if (effectiveTheme === 'dark') {
-        document.documentElement.setAttribute('data-theme', 'dark');
-    } else {
-        document.documentElement.removeAttribute('data-theme');
-    }
-    try {
-        localStorage.setItem('novawatch-theme', theme);
-    } catch (e) { /* localStorage unavailable - theme just won't persist */ }
-
-    const metaTheme = document.getElementById('metaThemeColor');
-    if (metaTheme) metaTheme.setAttribute('content', effectiveTheme === 'dark' ? '#0A0E1C' : '#F6F8FC');
-
-    syncThemeToggleUI();
-}
-
-// Live-updates the site if the OS theme changes while Auto is active and
-// the tab stays open - e.g. the phone switching to dark mode at sunset.
-// Only registers once; re-checks localStorage on every OS change so it
-// correctly stops acting the moment the user picks an explicit Light or
-// Dark instead (rather than needing to be torn down and re-created).
-function setupOSThemeListener() {
-    if (osThemeMediaQuery || !window.matchMedia) return;
-    osThemeMediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-    osThemeMediaQuery.addEventListener('change', () => {
-        let saved = null;
-        try { saved = localStorage.getItem('novawatch-theme'); } catch (e) {}
-        if (saved === 'auto') setTheme('auto');
-    });
-}
-
-function getSavedThemeMode() {
-    try {
-        const saved = localStorage.getItem('novawatch-theme');
-        return (saved === 'light' || saved === 'dark') ? saved : 'auto';
-    } catch (e) {
-        return 'auto';
-    }
-}
-
-function syncThemeToggleUI() {
-    const mode = getSavedThemeMode();
-    const lightBtn = document.getElementById('themeToggleLightBtn');
-    const darkBtn = document.getElementById('themeToggleDarkBtn');
-    const autoBtn = document.getElementById('themeToggleAutoBtn');
-    if (lightBtn) lightBtn.classList.toggle('active', mode === 'light');
-    if (darkBtn) darkBtn.classList.toggle('active', mode === 'dark');
-    if (autoBtn) autoBtn.classList.toggle('active', mode === 'auto');
-}
 
 /* =========================================================
    AVATAR PICKER
@@ -1187,12 +1117,6 @@ document.addEventListener("DOMContentLoaded", () => {
     // above for the full reasoning.
     restoreCachedIdentitySnapshot();
 
-    // The inline head script already applied the right theme before first
-    // paint (saved choice, or OS preference if none saved yet) - this just
-    // keeps it live-following the OS afterward when no explicit Light/Dark
-    // choice exists, and syncs the Settings toggle to match.
-    if (getSavedThemeMode() === 'auto') setupOSThemeListener();
-    syncThemeToggleUI();
 
     initOneSignal();
 
@@ -1272,7 +1196,6 @@ document.addEventListener("DOMContentLoaded", () => {
     loadLibraryPrefs();
     initSearchPage();
     setAuthMode('signin');
-    syncThemeToggleUI();
     checkNotificationPermissionState();
     populateRegionOptions();
 
@@ -8521,15 +8444,69 @@ if ("serviceWorker" in navigator) {
         // registers its own combined service worker itself
         // (OneSignalSDKWorker.js at the site root, which importScripts
         // both OneSignal's worker code and this app's own
-        // service-worker.js - see that file's header comment). A second,
-        // separate registration of service-worker.js directly here would
-        // fight it for control of the same scope. Only register directly
-        // while OneSignal isn't set up yet, so offline caching and
-        // installability still work before that's configured.
+        // service-worker.js). A second, separate registration here would
+        // fight it for control of the same scope, so only register
+        // directly while OneSignal isn't set up yet. updateViaCache:"none"
+        // makes the browser skip its HTTP cache when checking the worker
+        // (and its imports) for a new version.
         if (!isOneSignalConfigured()) {
-            navigator.serviceWorker.register("service-worker.js").catch(err => {
+            navigator.serviceWorker.register("service-worker.js", { updateViaCache: "none" }).catch(err => {
                 console.warn("Service worker registration failed:", err);
             });
         }
     });
 }
+
+/* =========================================================
+   AUTOMATIC UPDATES
+   Everyone - browser tabs and installed Home Screen / dock apps alike -
+   gets a new release without doing anything:
+     1. version.json is fetched with no-store on open, when the app comes
+        back to the foreground, and every 10 minutes. If its build id no
+        longer matches the running one, the page reloads itself (and asks
+        the service worker to refresh first, so the reload is fresh).
+     2. When a new service worker takes control, the page reloads once.
+   Reloads are held back while the person is typing in a field, so an
+   update never throws away half-written input - it applies as soon as
+   they leave it.
+========================================================= */
+const APP_BUILD = "2026-12-17.2";
+let updatePending = false;
+let reloadingForUpdate = false;
+
+function applyUpdateWhenSafe() {
+    if (reloadingForUpdate) return;
+    const el = document.activeElement;
+    const typing = el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA");
+    if (typing) { updatePending = true; return; }
+    reloadingForUpdate = true;
+    window.location.reload();
+}
+
+async function checkForAppUpdate() {
+    try {
+        if ("serviceWorker" in navigator) {
+            const reg = await navigator.serviceWorker.getRegistration();
+            if (reg) reg.update().catch(() => {});
+        }
+        const res = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
+        if (!res.ok) return;
+        const info = await res.json();
+        if (info && info.build && info.build !== APP_BUILD) applyUpdateWhenSafe();
+    } catch (e) { /* offline - try again next time */ }
+}
+
+if ("serviceWorker" in navigator) {
+    const hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (hadController) applyUpdateWhenSafe();
+    });
+}
+document.addEventListener("focusout", () => {
+    if (updatePending) setTimeout(() => { updatePending = false; applyUpdateWhenSafe(); }, 400);
+});
+document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") checkForAppUpdate();
+});
+window.addEventListener("load", () => { setTimeout(checkForAppUpdate, 1500); });
+setInterval(checkForAppUpdate, 10 * 60 * 1000);

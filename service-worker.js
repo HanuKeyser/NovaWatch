@@ -17,7 +17,7 @@
 // - not this file directly - is what actually gets registered; see the
 // conditional registration logic at the bottom of app.js for why.
 
-const CACHE_NAME = "novawatch-shell-v201";
+const CACHE_NAME = "novawatch-shell-v202";
 
 self.addEventListener("install", (event) => {
     // self.registration.scope is the actual folder this worker controls
@@ -72,8 +72,11 @@ self.addEventListener("fetch", (event) => {
     // anything else.
     if (event.request.mode !== "navigate" && !isShellAsset) return;
 
+    // cache:"reload" bypasses the browser's HTTP cache (GitHub Pages sends
+    // max-age=600), so a new release is picked up immediately.
+    const fresh = event.request.url;
     event.respondWith(
-        fetch(event.request).catch(() =>
+        fetch(fresh, { cache: "reload" }).catch(() =>
             event.request.mode === "navigate"
                 ? caches.match(self.registration.scope)
                 : caches.match(event.request)

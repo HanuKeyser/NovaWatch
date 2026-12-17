@@ -1,3 +1,15 @@
+# NovaWatch — v1.2.0
+
+## Changes
+
+- Dark mode has been removed. NovaWatch is now always light, in the Novyra Desk style.
+- Updates now arrive automatically for everyone, including people who added NovaWatch to their Home Screen or dock.
+- Home now puts your shows first, with a compact header and a single stats strip. Phone is the base layout, with denser grids on tablets and a sidebar on computers.
+- Quieter buttons in show and movie pages: one strong action, the rest softly tinted.
+- Fixed text running off the edge of the blue panel on the sign-in page.
+
+---
+
 # NovaWatch — v1.1.0
 
 ## New look

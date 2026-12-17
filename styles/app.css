@@ -760,19 +760,6 @@ img {
     box-shadow: 0 0 0 4px rgba(var(--blue-rgb), 0.15), var(--glass-shadow-sm);
 }
 
-/* Dark mode needs a softer focus treatment than light. A 1px border at
-   full-saturation --blue sits against a near-black field here rather
-   than a pale one, so the same value that reads as a subtle accent in
-   light mode reads as a hard, high-contrast outline in dark - closer to
-   a browser default ring than to this app's own language. Dropping the
-   border to a translucent blue lets the field's own edge show through
-   underneath, and widening/strengthening the outer glow slightly keeps
-   the focus state just as obvious without the hard edge doing the work. */
-html[data-theme="dark"] .search-box:focus-within {
-    border-color: rgba(var(--blue-rgb), 0.55);
-    box-shadow: 0 0 0 5px rgba(var(--blue-rgb), 0.18), var(--glass-shadow-sm);
-}
-
 .search-box input {
     width: 100%;
     padding: 15px 46px 15px 48px;
@@ -1455,10 +1442,6 @@ html[data-theme="dark"] .search-box:focus-within {
     background: var(--green-gradient);
 }
 
-html[data-theme="dark"] .continue-progress {
-    background: rgba(255, 255, 255, 0.10);
-}
-
 .continue-overview {
     font-size: 12.5px;
     color: var(--text-secondary);
@@ -1848,11 +1831,6 @@ html[data-theme="dark"] .continue-progress {
 
 .modal-sheet-compact .modal-backdrop-header {
     border-radius: var(--radius-2xl) var(--radius-2xl) 0 0;
-}
-
-html[data-theme="dark"] .modal-sheet-compact {
-    background: var(--glass-sheen), rgba(28, 28, 30, 0.6);
-    box-shadow: 0 30px 70px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.09);
 }
 
 .modal.open {
@@ -3188,15 +3166,6 @@ html[data-theme="dark"] .modal-sheet-compact {
     box-shadow: 0 3px 8px rgba(var(--blue-rgb), 0.3);
 }
 
-/* Dark-mode counterpart for .large-avatar's fill - was previously a
-   3-stop gradient with its own dark-mode-adjusted lightest stop; both
-   are solid --blue now (see that rule's comment), so this override
-   just lets it shift with --blue between light and dark same as
-   everywhere else that token is used. */
-html[data-theme="dark"] .large-avatar {
-    background: var(--blue);
-}
-
 .avatar-edit-badge .icon-small {
     width: 11px;
     height: 11px;
@@ -3797,270 +3766,6 @@ html[data-theme="dark"] .large-avatar {
        light-mode red in dark mode. */
     border: 1px solid var(--danger) !important;
     box-shadow: 0 0 0 2px rgba(255, 59, 48, 0.12);
-}
-/* =========================================================
-   DARK MODE
-   Overriding the same design tokens every component already reads from
-   (var(--surface), var(--text), etc.) covers the large majority of the
-   app automatically, since the whole system was built on top of these
-   variables rather than one-off colors. A handful of components layer in
-   an extra hardcoded light-mode fill alongside the tokens (mostly for a
-   specific visual effect - a hero gradient, a shimmer, a full-bleed sheet
-   background) - those get their own targeted override below so nothing
-   is left reading as a light card in dark mode.
-
-   Colors follow Apple's own dark-mode conventions where there's a direct
-   equivalent (System Blue/Green/Red/Orange all get their brighter dark-
-   mode variants) rather than just dimming the light-mode values, and
-   glass surfaces use a light tint at low opacity over the dark base
-   (rather than dark-on-dark) since that's what actually reads as "frosted
-   glass" once the backdrop behind it is dark instead of pale.
-========================================================= */
-
-/* Targeted fixes for components with a hardcoded light-mode fill layered
-   alongside the tokens above (see comment block header). */
-html[data-theme="dark"] .modal-sheet {
-    background: linear-gradient(165deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0) 32%), var(--bg-mesh);
-    /* Same seam fix as the light-mode rule - see the long comment there.
-       This override restates `background`, so without restating the
-       attachment/size alongside it the dark theme would keep the broken
-       `fixed` behaviour and the hard horizontal line with it. */
-    background-attachment: scroll;
-    background-size: cover;
-    background-repeat: no-repeat;
-}
-
-html[data-theme="dark"] .modal-backdrop-overlay {
-    /* Same seam fix as light mode - dark had the identical fault, ending
-       on #121214 while the sheet beneath is #0a0d14. */
-    background: linear-gradient(180deg, rgba(10, 13, 20, 0) 0%, var(--bg-base) 100%);
-}
-
-html[data-theme="dark"] .confirm-card {
-    background: var(--glass-sheen), rgba(28, 28, 30, 0.58);
-    box-shadow: 0 30px 70px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.09);
-}
-
-html[data-theme="dark"] .rewatch-icon-badge {
-    box-shadow: 0 8px 20px rgba(var(--blue-rgb), 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.18);
-}
-
-html[data-theme="dark"] .hero-card {
-    background: linear-gradient(150deg, rgba(40, 44, 56, 0.5) 0%, rgba(20, 30, 48, 0.42) 100%);
-    border-color: rgba(var(--blue-rgb), 0.18);
-    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.09);
-}
-
-html[data-theme="dark"] #authScreen .segmented-btn.active {
-    box-shadow: 0 4px 12px rgba(var(--blue-rgb), 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 0 0 1px rgba(255, 255, 255, 0.1);
-}
-
-/* No dark-mode override for .appearance-icon-tile. The two that used to
-   be here re-inverted the old dark gradient and re-coloured its icon;
-   --violet-gradient is identical in both themes, like every other accent
-   fill, and .settings-row-icon already sets --on-blue for the glyph. */
-
-/* No dark-mode override for .auth-overlay-card. It used to restate the
-   card's fill and shadow for dark, so removing the card treatment in the
-   base rule alone would have left dark mode still showing a floating
-   panel while light mode didn't. Deleted rather than zeroed out - there
-   is no card in either theme now. */
-
-html[data-theme="dark"] .continue-card {
-    background: var(--glass-sheen), rgba(255, 255, 255, 0.06);
-    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.14);
-}
-
-/* Same treatment as .continue-card just above - the dormant nudge sits
-   directly among those cards and shares their surface recipe, but its
-   base rule hardcodes a light-mode 46%-white fill and a full-opacity
-   white inner highlight, so without this it rendered as a bright, almost
-   solid card against the dark background while every card around it went
-   translucent. */
-html[data-theme="dark"] .dormant-nudge-card {
-    background: var(--glass-sheen), rgba(255, 255, 255, 0.06);
-    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.14);
-}
-
-/* No dark-mode background for .stat - it isn't a card in either theme
-   now (see its base rule). The hairlines use var(--border), which already
-   flips per theme, so nothing extra is needed here. */
-
-/* No background override here anymore either - see the light-mode
-   .search-box:focus-within comment for why. */
-
-html[data-theme="dark"] .bottom-nav {
-    background:
-        radial-gradient(150px 80px at 18% -10%, rgba(255, 255, 255, 0.14), transparent 65%),
-        linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0) 55%),
-        var(--glass-sheen),
-        rgba(40, 40, 46, 0.32);
-    /* Matches the dark --glass-chrome-blur token - see the light-mode
-       .bottom-nav rule for why this restates the value by hand, and the
-       token comment for why the saturation came down. */
-    backdrop-filter: blur(80px) saturate(160%);
-    -webkit-backdrop-filter: blur(80px) saturate(160%);
-    box-shadow:
-        0 2px 8px rgba(0, 0, 0, 0.45),
-        0 30px 66px rgba(0, 0, 0, 0.72),
-        inset 0 -14px 22px -16px rgba(255, 255, 255, 0.09);
-}
-
-html[data-theme="dark"] .nav-indicator {
-    background: rgba(255, 255, 255, 0.05);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3), inset 0 1px 2px rgba(255, 255, 255, 0.22), inset 0 -6px 10px -6px rgba(0, 0, 0, 0.15);
-}
-
-html[data-theme="dark"] .nav-indicator.dragging {
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45), inset 0 1px 2px rgba(255, 255, 255, 0.3), inset 0 -6px 10px -6px rgba(0, 0, 0, 0.15);
-}
-
-html[data-theme="dark"] .skeleton {
-    background: linear-gradient(90deg, var(--surface-2) 25%, rgba(255, 255, 255, 0.1) 50%, var(--surface-2) 75%);
-}
-
-html[data-theme="dark"] /* =========================================================
-   TABLET / LARGER SCREENS
-   Everything above this line is untouched below 768px - phones get
-   byte-for-byte the same CSS they always have. This block only ever
-   applies at 768px and up (roughly iPad Mini/Air portrait width and
-   larger), comfortably above even the widest phone in portrait (a
-   Pro Max is still only ~430px), so there's no risk of this firing on
-   a large phone by mistake.
-
-   The goal isn't a separate tablet layout - same bottom nav, same page
-   structure, same components - it's making sure an iPad doesn't just
-   get a stretched phone screen with dead space down both sides, which
-   is what it got before this block existed. Widens the content column
-   a meaningful amount (not to the full width of a large iPad - a very
-   wide single column of text/cards stops being comfortable to scan
-   well before that point), gives poster grids room for a 4th column
-   since images benefit from more width in a way text doesn't need to,
-   and widens the nav bar to match without stretching it so far its 4
-   buttons read as sparse.
-
-   The existing PWA install setup (manifest.json, the apple-mobile-web-
-   app-* meta tags, viewport-fit=cover) already works identically on
-   iPadOS's own "Add to Home Screen" - nothing further was needed there
-   specifically for tablets to install and launch standalone the same
-   way they do on iPhone.
-========================================================= */
-@media (min-width: 768px) {
-    /* .app itself no longer caps width at any tier (see its base rule) -
-       this block still exists for everything else that genuinely does
-       need to change at tablet width and up (nav bar, grid columns,
-       modal sizing). */
-    .bottom-nav {
-        max-width: 620px;
-    }
-
-    /* Same "match the nav bar's own scaling" reasoning as the 1280px
-       block below - kept together with .bottom-nav's own rule here
-       rather than only starting at the next block, so the toasts and
-       the nav are in sync from the very first widening step onward. */
-    .error-toast {
-        max-width: 620px;
-    }
-
-    /* The two real poster grids (Library/Upcoming's category blocks,
-       and the custom-poster picker) - not every 3-column grid in the
-       app. The segmented/three-way toggles and modal action-button
-       rows stay exactly as they are - their column count is tied to a
-       fixed number of items, not to how much space happens to be
-       available, so widening them would just stretch buttons
-       unnecessarily rather than showing more content. .skeleton-grid
-       is included purely so the loading placeholder matches
-       .poster-picker-grid's real column count instead of misaligning
-       for a moment while it loads. */
-    .library-grid,
-    .poster-picker-grid,
-    .skeleton-grid {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-
-    /* Continue Watching's cards are swipeable list ROWS (a fixed 80px
-       poster + a text block that fills whatever's left) - built for a
-       single narrow column, so simply letting that column keep growing
-       wider (as the .app block above does) just stretches each card's
-       own text further, not showing any more actual content. Two
-       columns here instead means the extra width goes toward showing
-       more shows at once, the way it actually should - true from
-       tablet width up, not just laptop/desktop, since an iPad in
-       portrait already has plenty of room for this. .continue-card-
-       wrap's own existing margin-bottom still spaces rows vertically -
-       only column-gap is added here, not a full grid gap, so nothing
-       doubles up. The group title spans both columns as a single
-       heading above them, not squeezed into just the first one. */
-    .continue-group {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        column-gap: 12px;
-        /* Without this, grid's own default row-track sizing (align-
-           content: normal, which resolves to stretch) fills any extra
-           height .page/.app happen to have with invisible empty row
-           space rather than leaving the grid exactly as tall as its
-           real content - a large, genuinely scrollable empty gap under
-           otherwise normal-looking cards, worse the shorter the actual
-           content is relative to the viewport. Real bug this was
-           reported against directly, not a defensive guess. */
-        align-content: start;
-    }
-
-    .continue-group-title {
-        grid-column: 1 / -1;
-    }
-
-    /* Same reasoning as .continue-group just above - Discover's search
-       results and For You recommendations (#searchResultsList) are
-       built from the same "fixed-width poster + a text block that
-       fills whatever's left" row (.search-card), so they'd stretch the
-       exact same way without this. Unlike .continue-card-wrap, a
-       .search-card has no margin of its own for vertical spacing
-       between rows (adjacent cards just relied on normal block flow
-       stacking), so a small row gap is added here alongside the column
-       gap, rather than relying on a margin that doesn't exist. */
-    .search-results-grid {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 4px 12px;
-        align-content: start;
-    }
-
-    /* .modal is its own fixed, full-viewport overlay (inset: 0),
-       completely independent of .app - always full-bleed edge to edge,
-       same as .app itself now is too (see .app's own base rule). That's
-       the right call for both's actual hero imagery, but .modal-
-       content's text/rows still needs its own cap regardless (a
-       paragraph or a settings row shouldn't stretch just because the
-       monitor does - see the max-width rule for it below), and the
-       backdrop hero image needed its own fix here too: at a fixed
-       240px tall regardless of width, a full-bleed image goes from a
-       reasonable ~2.5:1 crop on a phone to a much more extreme one as
-       the box gets wider with nothing to compensate - past a certain
-       width, `background-size: cover` was cropping away most of a
-       poster's actual subject (a face, in practice) just to fill an
-       increasingly short, wide strip. Scaling the height up alongside
-       each wider block keeps the crop roughly the same reasonable
-       ratio instead of degrading further. */
-    .modal-backdrop-header {
-        height: 280px;
-    }
-
-    /* .modal-content holds the actual reading content under that
-       header - a synopsis paragraph, or rows of settings/achievements/
-       episodes - and none of that benefits from stretching to match
-       the viewport the way a poster grid does. A paragraph at 100+
-       characters per line is genuinely harder to read, not easier, and
-       a settings row stretched that wide just leaves its icon and
-       label bunched on the left with empty space trailing off to the
-       right. Capped at a fixed comfortable-reading width here and left
-       exactly there through every wider block below - unlike the
-       poster grids, this shouldn't keep growing just because the
-       monitor does. */
-    .modal-content {
-        max-width: 720px;
-        margin: 0 auto;
-    }
 }
 
 /* =========================================================
