@@ -8628,7 +8628,7 @@ window.addEventListener("load", () => setTimeout(loadAuthPosterWall, 300));
    update never throws away half-written input - it applies as soon as
    they leave it.
 ========================================================= */
-const APP_BUILD = "2026-12-17.3";
+const APP_BUILD = "2026-12-17.4";
 let updatePending = false;
 let reloadingForUpdate = false;
 

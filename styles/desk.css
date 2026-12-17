@@ -607,3 +607,67 @@ body { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
     #detailsModal .modal-content > * { max-width: 920px; }
     #detailsModal .modal-content .season-selector-wrapper, #detailsModal .modal-content .episode-list, #detailsModal #modalEpisodes { max-width: none; }
 }
+
+/* =====================================================================
+   Sign-in v2: no card — the form sits directly on a full white panel
+   ===================================================================== */
+#authScreen, #verifyScreen, #recoveryScreen, #chooseUsernameScreen { background: #fff !important; }
+#authScreen .auth-overlay-card,
+#verifyScreen .auth-overlay-card, #recoveryScreen .auth-overlay-card, #chooseUsernameScreen .auth-overlay-card {
+    background: #fff !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important;
+    backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+}
+#authScreen .auth-overlay-card::after { display: none; }
+/* phone: white sheet with rounded top edge sliding over the poster band */
+#authScreen .auth-overlay-card {
+    margin: -28px 0 0 !important; width: 100% !important; max-width: none !important;
+    border-radius: 24px 24px 0 0 !important; padding: 28px 22px calc(28px + env(safe-area-inset-bottom, 0px)) !important;
+    flex: 1 0 auto; align-self: stretch;
+}
+#authScreen .auth-overlay-card > * { max-width: 440px; margin-left: auto; margin-right: auto; width: 100%; }
+#authScreen .auth-title { font-size: 26px; text-align: left; margin: 0; }
+#authScreen .auth-subtitle { text-align: left; margin: 6px auto 22px; }
+#authScreen .auth-showcase-copy { bottom: 48px; }
+#verifyScreen .auth-overlay-card, #recoveryScreen .auth-overlay-card, #chooseUsernameScreen .auth-overlay-card {
+    margin: auto !important; width: min(440px, 100%) !important; padding: 32px 22px !important;
+}
+@media (min-width: 900px) {
+    #authScreen .auth-overlay-card {
+        margin: 0 !important; border-radius: 0 !important; min-height: 100vh; min-height: 100dvh;
+        display: flex; flex-direction: column; justify-content: center;
+        padding: 56px clamp(40px, 6vw, 96px) !important; flex: 1 1 auto;
+    }
+    #authScreen .auth-overlay-card > * { max-width: 420px; }
+    #authScreen .auth-logo { display: block; width: 52px; height: 52px; margin: 0 auto 22px 0 !important; }
+    #authScreen .auth-title { font-size: 34px; letter-spacing: -.02em; }
+    #authScreen .auth-subtitle { font-size: 16px; margin-bottom: 28px; }
+}
+/* Sign In / Join as tabs that belong to the form (no pill box) */
+#authScreen .auth-mode-toggle {
+    background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; border-radius: 0 !important;
+    border-bottom: 1px solid var(--nv-line) !important; gap: 0; margin-bottom: 22px;
+}
+#authScreen .auth-mode-toggle .segmented-btn {
+    background: none !important; box-shadow: none !important; border: 0 !important; border-radius: 0 !important;
+    font: 700 15px var(--nv-body) !important; color: var(--text-secondary) !important;
+    padding: 12px 0 13px !important; position: relative; height: auto;
+}
+#authScreen .auth-mode-toggle .segmented-btn.active { color: var(--nv-blue) !important; }
+#authScreen .auth-mode-toggle .segmented-btn.active::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 2px; background: var(--nv-blue);
+}
+#authScreen .auth-input { background: #F7F9FD; }
+#authScreen .auth-input:focus { background: #fff; }
+@media (min-width: 900px) {
+    .auth-showcase { flex: 0 0 50% !important; }
+    #authScreen .auth-overlay-card { min-width: 0; }
+}
+@media (min-width: 1400px) { .auth-showcase { flex-basis: 56% !important; } }
+#authScreen .auth-subtitle { margin-bottom: 18px !important; }
+#authScreen .auth-mode-toggle { margin-top: 0 !important; }
+#authScreen .auth-divider { margin: 18px auto !important; }
+#authScreen .auth-actions { margin-bottom: 0; }
+@media (min-width: 1400px) {
+    #authScreen .auth-overlay-card > * { max-width: 460px; }
+    #authScreen .auth-title { font-size: 38px; }
+}
