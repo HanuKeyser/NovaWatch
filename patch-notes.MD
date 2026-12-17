@@ -1,3 +1,14 @@
+# NovaWatch — v1.9.0
+
+## Changes
+
+- Upcoming, redesigned in graphite: the next release fills the top with its artwork, a big "days to go" count and quick stats; below it, everything coming up is laid out day by day as flat rows (no cards), two columns on computers.
+- Borders in the sign-in screen, menus and Settings now use one graphite edge colour instead of white.
+- The phone navigation bar is now graphite, matching the computer menu.
+- Removed the keyboard shortcuts row from Settings (the shortcuts still work).
+
+---
+
 # NovaWatch — v1.8.0
 
 ## Changes

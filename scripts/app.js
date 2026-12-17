@@ -58,7 +58,7 @@ const TMDB_API_KEY = "c8dc4239290060d91afd45c40d8182b7";
 // release is cut. Displayed with a "v" prefix in Settings (see below) -
 // full semver-style "1.0.0" rather than a bare major version, since that
 // reads as the more polished, deliberate release number it's meant to be.
-const APP_VERSION = "1.8.0";
+const APP_VERSION = "1.9.0";
 // Derived from the page's actual current origin rather than hardcoded, so
 // this can never silently mismatch whatever domain/subdomain variant the
 // site is really being served from (e.g. bare novawatch.site vs
@@ -6204,26 +6204,117 @@ function renderUpcomingBuckets(container, entries) {
     if (!container) return;
 
     if (!libraryLoaded) {
-        setInnerHTMLIfChanged(container, skeletonRows(3));
+        setInnerHTMLIfChanged(container, `<div class="up-v2"><div class="up-body">${skeletonRows(3)}</div></div>`);
         return;
     }
 
     if (entries.length === 0) {
-        setInnerHTMLIfChanged(container, emptyState(
-            "Nothing Upcoming",
-            "New episodes and film releases from your library will show up here.",
-            { label: "Browse Explore", onclick: "showPage('discover', null, true)" }
-        ));
+        setInnerHTMLIfChanged(container, `
+            <div class="up-v2">
+                <header class="up-hero up-hero-empty">
+                    <div class="up-hero-shade"></div>
+                    <div class="up-hero-inner">
+                        <div class="up-kicker">// upcoming</div>
+                        <div class="up-hero-title">Nothing on the way yet</div>
+                        <div class="up-hero-meta">New episodes and film releases from your library will line up here, day by day.</div>
+                        <div class="up-hero-actions">
+                            <button class="up-btn primary" onclick="showPage('discover', null, true)">Browse Explore</button>
+                        </div>
+                    </div>
+                </header>
+            </div>`);
         return;
     }
 
-    const buckets = bucketUpcomingItems(entries);
-    let html = "";
-    if (buckets.today.length > 0) html += renderUpcomingCategoryBlock("Today", buckets.today);
-    if (buckets.tomorrow.length > 0) html += renderUpcomingCategoryBlock("Tomorrow", buckets.tomorrow);
-    if (buckets.thisWeek.length > 0) html += renderUpcomingCategoryBlock("This Week", buckets.thisWeek);
-    if (buckets.later.length > 0) html += renderUpcomingCategoryBlock("Later", buckets.later);
-    setInnerHTMLIfChanged(container, html);
+    const dateOf = (e) => e.type === 'tv' ? e.episode.releaseDate : e.item.releaseDate;
+    const next = entries[0];
+    const nextDate = dateOf(next);
+    const nd = new Date(nextDate);
+    const days = daysUntil(nextDate);
+    const bigNum = days <= 0 ? "Today" : (days === 1 ? "Tomorrow" : String(days));
+    const bigUnit = days > 1 ? "days to go" : "";
+    const art = next.item.backdrop || next.item.poster || "";
+    const nextMeta = next.type === 'tv'
+        ? `S${next.episode.season} · E${next.episode.number}${next.episode.title ? ` · ${escapeHTML(next.episode.title)}` : ''}`
+        : `${escapeHTML(next.item.year || '')} · Movie`;
+    const weekCount = entries.filter(e => daysUntil(dateOf(e)) <= 7).length;
+    const showCount = new Set(entries.map(e => e.item.id)).size;
+
+    // Group by the viewer's local calendar day.
+    const groups = [];
+    const byKey = {};
+    entries.forEach(e => {
+        const d = new Date(dateOf(e));
+        const key = isNaN(d) ? "tba" : `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+        if (!byKey[key]) { byKey[key] = { d, items: [] }; groups.push(byKey[key]); }
+        byKey[key].items.push(e);
+    });
+
+    const row = (e) => {
+        const it = e.item;
+        const poster = it.poster ? tmdbThumb(it.poster, 'w185') : '';
+        const sub = e.type === 'tv'
+            ? `S${e.episode.season} · E${e.episode.number}${e.episode.title ? ` · ${escapeHTML(e.episode.title)}` : ''}`
+            : `Movie release${it.year ? ` · ${escapeHTML(it.year)}` : ''}`;
+        return `
+            <button class="up-row" data-id="${it.id}" onclick="handleCardClick(event, '${it.id}')">
+                ${poster ? `<img class="up-row-poster" src="${escapeHTML(poster)}" alt="" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'">` : `<span class="up-row-poster"></span>`}
+                <span class="up-row-text">
+                    <span class="up-row-title">${escapeHTML(it.title)}</span>
+                    <span class="up-row-sub">${sub}</span>
+                </span>
+                <span class="up-row-tag ${e.type === 'tv' ? 'tv' : 'movie'}">${e.type === 'tv' ? 'Episode' : 'Movie'}</span>
+            </button>`;
+    };
+
+    const dayHTML = groups.map(g => {
+        const d = g.d;
+        const valid = !isNaN(d);
+        const n = valid ? daysUntil(d.toISOString()) : null;
+        const rel = !valid ? "Date to be announced" : (n <= 0 ? "Today" : n === 1 ? "Tomorrow" : `In ${n} days`);
+        return `
+            <section class="up-day">
+                <div class="up-day-head">
+                    <span class="up-day-num">${valid ? d.getDate() : "—"}</span>
+                    <span class="up-day-txt">
+                        <span class="up-day-name">${valid ? d.toLocaleDateString(undefined, { weekday: "long" }) : "TBA"}</span>
+                        <span class="up-day-rel">${valid ? d.toLocaleDateString(undefined, { month: "long" }) + " · " : ""}${rel}</span>
+                    </span>
+                    <span class="up-day-count">${g.items.length}</span>
+                </div>
+                <div class="up-day-rows">${g.items.map(row).join("")}</div>
+            </section>`;
+    }).join("");
+
+    setInnerHTMLIfChanged(container, `
+        <div class="up-v2">
+            <header class="up-hero">
+                <div class="up-hero-art" style="background-image:url('${escapeHTML(art)}')"></div>
+                <div class="up-hero-shade"></div>
+                <div class="up-hero-inner">
+                    <div class="up-kicker">// next release</div>
+                    <div class="up-hero-title">${escapeHTML(next.item.title)}</div>
+                    <div class="up-hero-meta">${nextMeta}</div>
+                    <div class="up-hero-when">${isNaN(nd) ? "Date to be announced" : nd.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}</div>
+                    <div class="up-hero-actions">
+                        <button class="up-btn primary" onclick="openDetails('${next.item.id}')">View details</button>
+                    </div>
+                </div>
+                <div class="up-hero-count">
+                    <span class="up-hero-big">${bigNum}</span>
+                    <span class="up-hero-unit">${bigUnit}</span>
+                </div>
+                <div class="up-stats">
+                    <div class="sv-stat"><span class="sv-stat-v">${weekCount}</span><span class="sv-stat-k">this week</span></div>
+                    <div class="sv-stat"><span class="sv-stat-v">${entries.length}</span><span class="sv-stat-k">releases</span></div>
+                    <div class="sv-stat"><span class="sv-stat-v">${showCount}</span><span class="sv-stat-k">titles</span></div>
+                </div>
+            </header>
+            <div class="up-body">
+                <div class="up-label">// coming up</div>
+                <div class="up-days">${dayHTML}</div>
+            </div>
+        </div>`);
 }
 
 // One combined section. getUpcomingItems() already merges TV and movies and
@@ -8891,7 +8982,7 @@ window.addEventListener("load", () => {
    update never throws away half-written input - it applies as soon as
    they leave it.
 ========================================================= */
-const APP_BUILD = "2026-12-17.11";
+const APP_BUILD = "2026-12-17.12";
 let updatePending = false;
 let reloadingForUpdate = false;
 
