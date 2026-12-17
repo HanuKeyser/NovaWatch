@@ -58,7 +58,7 @@ const TMDB_API_KEY = "c8dc4239290060d91afd45c40d8182b7";
 // release is cut. Displayed with a "v" prefix in Settings (see below) -
 // full semver-style "1.0.0" rather than a bare major version, since that
 // reads as the more polished, deliberate release number it's meant to be.
-const APP_VERSION = "1.10.0";
+const APP_VERSION = "1.11.0";
 // Derived from the page's actual current origin rather than hardcoded, so
 // this can never silently mismatch whatever domain/subdomain variant the
 // site is really being served from (e.g. bare novawatch.site vs
@@ -176,35 +176,83 @@ function cacheIdentitySnapshot(displayName, avatarId, username) {
 function clearCachedIdentitySnapshot() {
     try {
         localStorage.removeItem(IDENTITY_CACHE_KEY);
-        localStorage.removeItem(LIBRARY_CACHE_KEY);
+        clearCachedLibrary();
     } catch (e) { /* non-fatal */ }
 }
 
-/* Library snapshot cache: the last library this device saw, keyed by
-   account, so the library paints instantly on open instead of waiting
-   for Firestore. The real server copy replaces it moments later. */
-const LIBRARY_CACHE_KEY = "novawatch-cachedLibrary";
+/* Library snapshot cache: the last library this device saw, kept in
+   IndexedDB (no 5 MB limit, so big libraries fit too) and keyed by
+   account. On open it paints instantly, before Firebase has even
+   restored the session; the live server copy replaces it moments later. */
+const LIBRARY_CACHE_KEY = "novawatch-cachedLibrary"; // legacy localStorage key
+const LAST_UID_KEY = "novawatch-lastUid";
 let libraryCacheTimer = null;
+function nvIdb() {
+    return new Promise((resolve, reject) => {
+        if (!("indexedDB" in window)) return reject(new Error("no idb"));
+        const req = indexedDB.open("novawatch", 1);
+        req.onupgradeneeded = () => req.result.createObjectStore("kv");
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+    });
+}
+async function nvIdbGet(key) {
+    const db = await nvIdb();
+    return new Promise((resolve) => {
+        const r = db.transaction("kv", "readonly").objectStore("kv").get(key);
+        r.onsuccess = () => resolve(r.result);
+        r.onerror = () => resolve(undefined);
+    });
+}
+async function nvIdbSet(key, value) {
+    const db = await nvIdb();
+    return new Promise((resolve) => {
+        const tx = db.transaction("kv", "readwrite");
+        tx.objectStore("kv").put(value, key);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+    });
+}
 function cacheLibrarySnapshot(uid) {
     clearTimeout(libraryCacheTimer);
     libraryCacheTimer = setTimeout(() => {
-        try {
-            const json = JSON.stringify({ uid, at: Date.now(), library: state.library || [] });
-            if (json.length > 3500000) { localStorage.removeItem(LIBRARY_CACHE_KEY); return; }
-            localStorage.setItem(LIBRARY_CACHE_KEY, json);
-        } catch (e) {
-            try { localStorage.removeItem(LIBRARY_CACHE_KEY); } catch (e2) {}
-        }
+        try { localStorage.setItem(LAST_UID_KEY, uid); } catch (e) {}
+        nvIdbSet("library", { uid, at: Date.now(), library: state.library || [] }).catch(() => {});
     }, 800);
 }
-function readCachedLibrary(uid) {
+async function readCachedLibraryAsync(uid) {
     try {
-        const raw = localStorage.getItem(LIBRARY_CACHE_KEY);
-        if (!raw) return null;
-        const data = JSON.parse(raw);
+        const data = await nvIdbGet("library");
         if (!data || data.uid !== uid || !Array.isArray(data.library)) return null;
         return data.library;
     } catch (e) { return null; }
+}
+function clearCachedLibrary() {
+    try { localStorage.removeItem(LIBRARY_CACHE_KEY); localStorage.removeItem(LAST_UID_KEY); } catch (e) {}
+    nvIdbSet("library", null).catch(() => {});
+}
+
+// Paints the app straight away for someone who was signed in last time,
+// from the cached library, instead of a blank screen while Firebase loads.
+let authResolvedOnce = false;
+let serverLibraryArrived = false;
+let bootedFromCacheUid = null;
+async function bootFromCache() {
+    let uid = null;
+    try { uid = localStorage.getItem(LAST_UID_KEY); } catch (e) {}
+    if (!uid) return;
+    const lib = await readCachedLibraryAsync(uid);
+    if (authResolvedOnce) return; // Firebase already answered - it wins.
+    const mainApp = document.querySelector(".app");
+    const authScreen = document.getElementById("authScreen");
+    if (authScreen) authScreen.style.display = "none";
+    if (mainApp) mainApp.style.display = "block";
+    if (lib && lib.length) {
+        state.library = lib;
+        libraryLoaded = true;
+        bootedFromCacheUid = uid;
+    }
+    try { showPage('home'); } catch (e) {}
 }
 
 // Called as the very first thing on boot, before Firebase Auth or
@@ -1149,6 +1197,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // let alone before Firestore responds. See CACHED IDENTITY SNAPSHOT
     // above for the full reasoning.
     restoreCachedIdentitySnapshot();
+    bootFromCache();
 
 
     initOneSignal();
@@ -2687,6 +2736,7 @@ function openSettingsSheet() {
     lockBodyScroll("settingsModal");
     try { renderSettingsExtras(); } catch (e) { console.warn("Settings extras:", e); }
     // Same drifting poster wall as the sign-in screen, behind the profile.
+    try { refreshPosterWalls(); } catch (e) {}
     const src = document.getElementById("authPosterWall");
     const dst = document.getElementById("settingsPosterWall");
     if (src && dst && !dst.childElementCount && src.childElementCount) {
@@ -3929,6 +3979,7 @@ function dedupeAndCleanLibrary(rawLibrary, uid) {
 
 if (auth) {
     auth.onAuthStateChanged(async (user) => {
+        authResolvedOnce = true;
         currentUser = user;
         const authScreen = document.getElementById("authScreen");
         const mainApp = document.querySelector(".app");
@@ -4044,8 +4095,10 @@ async function proceedToApp(user, authScreen, mainApp) {
             renderAvatarInto(settingsAvatarEl, initial);
 
             // Always land on Home on load/refresh, regardless of whichever
-            // tab the user was last on.
-            libraryLoaded = false;
+            // tab the user was last on. Keeps a cached library that's
+            // already on screen instead of flashing back to skeletons.
+            serverLibraryArrived = false;
+            if (!(bootedFromCacheUid === user.uid && state.library && state.library.length)) libraryLoaded = false;
             showPage('home');
             updateNavIndicator(false);
 
@@ -4057,12 +4110,16 @@ async function proceedToApp(user, authScreen, mainApp) {
             const openedSharedItem = openSharedItemFromURL();
             if (!openedSharedItem) openShortcutTabFromURL();
 
-            // Paint the library this device saw last, straight away.
-            const cachedLibrary = readCachedLibrary(user.uid);
-            if (cachedLibrary && cachedLibrary.length) {
-                state.library = cachedLibrary;
-                libraryLoaded = true;
-                refreshActivePage();
+            // Paint the library this device saw last, straight away (if
+            // bootFromCache didn't already).
+            if (!(bootedFromCacheUid === user.uid && state.library && state.library.length)) {
+                readCachedLibraryAsync(user.uid).then(cached => {
+                    if (cached && cached.length && !serverLibraryArrived) {
+                        state.library = cached;
+                        libraryLoaded = true;
+                        refreshActivePage();
+                    }
+                });
             }
 
             try {
@@ -4156,6 +4213,7 @@ async function proceedToApp(user, authScreen, mainApp) {
                     console.error("Library dedupe/cleanup failed, using library as-is:", dedupeErr);
                 }
                 state.library = dedupedLibrary;
+                serverLibraryArrived = true;
                
                 if (!state.profiles || state.profiles.length === 0) {
                     state.profiles = [{ id: "profile-main", name: displayName, initials: initial, avatarId: randomAvatarId() }];
@@ -4359,7 +4417,7 @@ async function fetchDiscoverCategory(cat) {
     if (!listContainer) return;
 
     if (heading) heading.textContent = cat.label;
-    listContainer.innerHTML = skeletonRows();
+    listContainer.innerHTML = skeletonSpotlight() + skeletonRows(6);
 
     try {
         const response = await fetch(`https://api.themoviedb.org/3/${cat.path}?api_key=${TMDB_API_KEY}`);
@@ -4688,7 +4746,7 @@ function renderSearchResults(results, opts = {}) {
     }).join("");
 }
 
-function createFeaturedBanner(item, label) {
+function createFeaturedBanner(item, label, kicker = null) {
     const itemType = item.media_type === 'movie' || item.media_type === 'tv' ? item.media_type : currentSearchType;
     const isMovie = itemType === 'movie';
     const title = isMovie ? item.title : item.name;
@@ -4705,7 +4763,7 @@ function createFeaturedBanner(item, label) {
             <div class="spotlight-shade"></div>
             ${poster ? `<img class="spotlight-poster" src="${poster}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none'">` : ''}
             <div class="spotlight-body">
-                <div class="spotlight-kicker">#1 in ${escapeHTML(label)}</div>
+                <div class="spotlight-kicker">${escapeHTML(kicker || `#1 in ${label}`)}</div>
                 <div class="spotlight-title">${escapeHTML(title || '')}</div>
                 <div class="spotlight-meta">${escapeHTML(year)}${year ? ' · ' : ''}${isMovie ? 'Movie' : 'TV show'}${rating}</div>
                 <div class="spotlight-overview">${escapeHTML(item.overview || '')}</div>
@@ -5718,14 +5776,7 @@ function renderLibraryHero() {
     const cell = (v, k) => `<div class="sv-stat"><span class="sv-stat-v">${v}</span><span class="sv-stat-k">${k}</span></div>`;
     setInnerHTMLIfChanged(document.getElementById("libStats"),
         cell(shows.length, "shows") + cell(movies.length, "movies") + cell(inProg, "in progress") + cell(done, "finished"));
-    const posters = lib.filter(i => i.poster).slice(0, 24).map(i => tmdbThumb(i.poster, 'w185'));
-    const mosaic = document.getElementById("libMosaic");
-    if (mosaic) {
-        const html = posters.length >= 4
-            ? posters.concat(posters).slice(0, 24).map(u => `<img src="${escapeHTML(u)}" alt="" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'">`).join("")
-            : "";
-        setInnerHTMLIfChanged(mosaic, html);
-    }
+    try { refreshPosterWalls(); } catch (e) {}
 }
 
 function renderLibrarySection(containerId = "libraryCategories", inputId = "librarySearchInput") {
@@ -5743,7 +5794,7 @@ function renderLibrarySection(containerId = "libraryCategories", inputId = "libr
 
     // Same "still loading, not actually empty" guard as renderContinueWatching.
     if (!items.length && !libraryLoaded) {
-        setInnerHTMLIfChanged(container, skeletonRows());
+        setInnerHTMLIfChanged(container, containerId === "libraryCategories" ? skeletonPosterGrid(6) + skeletonPosterGrid(6) : skeletonRows());
         return;
     }
 
@@ -5934,7 +5985,7 @@ function cardCaption(item) {
     const p = getTVProgress(item);
     if (p.total === 0) return rel ? escapeHTML(getCountdown(rel)) : 'Coming soon';
     if (p.watched >= p.total) return isTVFinished(item) ? 'Finished' : 'Up to date';
-    return `${p.watched}/${p.total} episodes`;
+    return `${p.watched}/${p.total} eps`;
 }
 
 /* =========================================================
@@ -6100,7 +6151,7 @@ function renderContinueWatching(containerId = "continueWatchingList") {
         // screens while the real content "pops" into 2-3 columns the
         // moment it arrives, since the grid CSS is scoped to .continue-
         // group specifically, not this container itself.
-        setInnerHTMLIfChanged(container, `<div class="continue-group">${skeletonRows(3)}</div>`);
+        setInnerHTMLIfChanged(container, `${skeletonSpotlight()}<div class="continue-group">${skeletonRows(3)}</div>`);
         return;
     }
 
@@ -6110,27 +6161,28 @@ function renderContinueWatching(containerId = "continueWatchingList") {
 
     if (tvItems.length === 0 && movieItems.length === 0) {
         updateSidebarExtras();
-        setInnerHTMLIfChanged(container, emptyState(
-            "You're All Caught Up",
-            "New episodes and unwatched movies from your library will show up here.",
-            { label: "Browse Explore", onclick: "showPage('discover', null, true)" }
-        ));
+        const tryPick = getDiscoverPick();
+        setInnerHTMLIfChanged(container, tryPick
+            ? `<div class="try-new">${createFeaturedBanner(tryPick, "", "Try something new")}<p class="try-new-note">You're all caught up - here's something trending to start next.</p></div>`
+            : emptyState(
+                "You're All Caught Up",
+                "New episodes and unwatched movies from your library will show up here.",
+                { label: "Browse Explore", onclick: "showPage('discover', null, true)" }
+            ));
         return;
     }
 
     let html = "";
 
-    // Spotlight: the first thing to continue gets a big artwork card with
-    // its own one-tap action, so Home opens on "what to watch next"
-    // instead of a list. It's left out of the list below so it isn't
-    // shown twice.
+    // Spotlight: a random title from your Continue Watching list (kept
+    // the same until it leaves the list), shown big with its own one-tap
+    // action. It's left out of the list below so it isn't shown twice.
+    const spot = pickSpotlight(data);
     let spotTv = tvItems, spotMovies = movieItems;
-    if (tvItems.length > 0) {
-        html += createSpotlightCard('tv', tvItems[0].show, tvItems[0].episode);
-        spotTv = tvItems.slice(1);
-    } else if (movieItems.length > 0) {
-        html += createSpotlightCard('movie', movieItems[0], null);
-        spotMovies = movieItems.slice(1);
+    if (spot) {
+        html += createSpotlightCard(spot.type, spot.item, spot.ep);
+        if (spot.type === 'tv') spotTv = tvItems.filter(e => e.show.id !== spot.item.id);
+        else spotMovies = movieItems.filter(m => m.id !== spot.item.id);
     }
 
     const dormantShow = getDormantShowToNudge();
@@ -6311,17 +6363,41 @@ function renderUpcomingCategoryBlock(title, entries) {
     `;
 }
 
+
+function renderCinemaSection() {
+    const list = getCinemaReleases();
+    if (!list || !list.length) return "";
+    const rows = list.map(m => {
+        const d = new Date(m.release_date + "T12:00:00");
+        const n = daysUntil(d.toISOString());
+        const when = n <= 0 ? "Today" : n === 1 ? "Tomorrow" : d.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+        const inLib = (state.library || []).some(s => s.tmdbId === m.id && s.type === 'movie');
+        return `
+            <button class="up-row" onclick="openSearchResultDetails(${m.id}, 'movie')">
+                ${m.poster_path ? `<img class="up-row-poster" src="https://image.tmdb.org/t/p/w185${m.poster_path}" alt="" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'">` : `<span class="up-row-poster"></span>`}
+                <span class="up-row-text">
+                    <span class="up-row-title">${escapeHTML(m.title || '')}</span>
+                    <span class="up-row-sub">${when}${inLib ? ' · In your library' : ''}</span>
+                </span>
+                <span class="up-row-tag movie">Cinema</span>
+            </button>`;
+    }).join("");
+    return `<div class="up-label up-cinema-label">// coming to cinemas</div><div class="up-cinema">${rows}</div>`;
+}
+
+let upcomingHeroKey = null;
 function renderUpcomingBuckets(container, entries) {
     if (!container) return;
 
     if (!libraryLoaded) {
-        setInnerHTMLIfChanged(container, `<div class="up-v2"><div class="up-body">${skeletonRows(3)}</div></div>`);
+        setInnerHTMLIfChanged(container, skeletonUpcoming());
         return;
     }
 
+    const cinemaHTML = renderCinemaSection();
     if (entries.length === 0) {
         setInnerHTMLIfChanged(container, `
-            <div class="up-v2">
+            <div class="up-v2${cinemaHTML ? ' has-cinema' : ''}">
                 <header class="up-hero up-hero-empty">
                     <div class="up-hero-shade"></div>
                     <div class="up-hero-inner">
@@ -6333,12 +6409,22 @@ function renderUpcomingBuckets(container, entries) {
                         </div>
                     </div>
                 </header>
+                ${cinemaHTML ? `<div class="up-body">${cinemaHTML}</div>` : ''}
             </div>`);
         return;
     }
 
     const dateOf = (e) => e.type === 'tv' ? e.episode.releaseDate : e.item.releaseDate;
-    const next = entries[0];
+    // The hero shows one title from the soonest release day - a random one
+    // when several land that day, kept the same while you stay on the page.
+    const dayKey = (e) => { const d = new Date(dateOf(e)); return isNaN(d) ? "tba" : d.toDateString(); };
+    const firstDay = dayKey(entries[0]);
+    const sameDay = entries.filter(e => dayKey(e) === firstDay);
+    let next = sameDay.find(e => `${e.item.id}:${e.type === 'tv' ? e.episode.id : ''}` === upcomingHeroKey);
+    if (!next) {
+        next = sameDay[Math.floor(Math.random() * sameDay.length)];
+        upcomingHeroKey = `${next.item.id}:${next.type === 'tv' ? next.episode.id : ''}`;
+    }
     const nextDate = dateOf(next);
     const nd = new Date(nextDate);
     const days = daysUntil(nextDate);
@@ -6424,6 +6510,7 @@ function renderUpcomingBuckets(container, entries) {
             <div class="up-body">
                 <div class="up-label">// coming up</div>
                 <div class="up-days">${dayHTML}</div>
+                ${cinemaHTML}
             </div>
         </div>`);
 }
@@ -8958,6 +9045,135 @@ function openInstallInstructions() {
 }
 
 /* =========================================================
+   SPOTLIGHT PICK, "TRY SOMETHING NEW", POSTER WALLS
+========================================================= */
+let spotlightPickKey = null;
+function pickSpotlight(cw) {
+    const all = [
+        ...cw.tvItems.map(e => ({ type: 'tv', item: e.show, ep: e.episode })),
+        ...cw.movieItems.map(m => ({ type: 'movie', item: m, ep: null }))
+    ];
+    if (!all.length) return null;
+    let pick = all.find(x => `${x.type}:${x.item.id}` === spotlightPickKey);
+    if (!pick) {
+        pick = all[Math.floor(Math.random() * all.length)];
+        spotlightPickKey = `${pick.type}:${pick.item.id}`;
+    }
+    return pick;
+}
+
+let trendingCache = null, trendingLoading = null, discoverPick = null;
+function isInLibrary(r) {
+    return (state.library || []).some(s => s.tmdbId === r.id && ((s.type === 'movie') === (r.media_type === 'movie')));
+}
+function loadTrendingCache() {
+    if (trendingCache) return Promise.resolve(trendingCache);
+    if (trendingLoading) return trendingLoading;
+    trendingLoading = fetch(`https://api.themoviedb.org/3/trending/all/week?api_key=${TMDB_API_KEY}`)
+        .then(r => r.ok ? r.json() : { results: [] })
+        .then(d => {
+            trendingCache = (d.results || []).filter(r => (r.media_type === 'tv' || r.media_type === 'movie') && r.backdrop_path && r.poster_path);
+            return trendingCache;
+        })
+        .catch(() => { trendingCache = []; return trendingCache; })
+        .finally(() => { trendingLoading = null; });
+    return trendingLoading;
+}
+function getDiscoverPick() {
+    if (discoverPick && !isInLibrary(discoverPick)) return discoverPick;
+    if (!trendingCache) {
+        loadTrendingCache().then(() => {
+            if (document.getElementById("homePage").classList.contains("active")) renderContinueWatching();
+            updateSidebarExtras();
+        });
+        return null;
+    }
+    const pool = trendingCache.filter(r => !isInLibrary(r));
+    discoverPick = pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
+    return discoverPick;
+}
+
+// Poster walls (sidebar, Settings, Library header): an endless drift of
+// the posters in YOUR library, topped up with trending titles when the
+// library is still small. The sign-in screen always uses trending.
+let trendingPosterUrls = [];
+let wallSignature = "";
+function buildWallHTML(urls, cols = 5, per = 7) {
+    let html = "";
+    for (let c = 0; c < cols; c++) {
+        const list = [];
+        for (let i = 0; i < per; i++) list.push(urls[(c * per + i) % urls.length]);
+        const imgs = list.map(u => `<img src="${u}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`).join("");
+        html += `<div class="auth-wall-col${c % 2 ? ' down' : ''}" style="animation-duration:${70 + c * 9}s"><div>${imgs}</div><div>${imgs}</div></div>`;
+    }
+    return html;
+}
+function shuffleCopy(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+}
+function refreshPosterWalls() {
+    const lib = [...new Set((state.library || []).filter(i => i.poster).map(i => tmdbThumb(i.poster, 'w342')))];
+    const urls = lib.length >= 10 ? lib : [...lib, ...trendingPosterUrls.filter(u => !lib.includes(u))];
+    if (urls.length < 6) return;
+    const sig = urls.length + ":" + urls.slice(0, 30).join("|");
+    if (sig === wallSignature) return;
+    wallSignature = sig;
+    const html = buildWallHTML(shuffleCopy(urls));
+    ["sidebarPosterWall", "settingsPosterWall", "libMosaic"].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.innerHTML = html;
+        requestAnimationFrame(() => el.classList.add("ready"));
+    });
+}
+
+/* =========================================================
+   SKELETONS sized like the real content
+========================================================= */
+function skeletonPosterGrid(count = 9) {
+    return `<div class="category-block sk-block">
+        <div class="skeleton sk-label"></div>
+        <div class="library-grid">${Array.from({ length: count }, () => `
+            <div class="sk-poster-wrap"><div class="skeleton sk-poster"></div><div class="skeleton sk-line" style="width:72%"></div><div class="skeleton sk-line sk-thin" style="width:48%"></div></div>`).join("")}
+        </div></div>`;
+}
+function skeletonSpotlight() { return `<div class="skeleton sk-spotlight"></div>`; }
+function skeletonUpcoming() {
+    return `<div class="up-v2"><header class="up-hero sk-hero"><div class="skeleton sk-line" style="width:120px"></div><div class="skeleton sk-title"></div><div class="skeleton sk-line" style="width:180px"></div><div class="skeleton sk-btn"></div></header>
+        <div class="up-body"><div class="skeleton sk-label"></div>${Array.from({ length: 4 }, () => `
+            <div class="sk-up-row"><div class="skeleton sk-up-poster"></div><div class="sk-up-lines"><div class="skeleton sk-line" style="width:55%"></div><div class="skeleton sk-line sk-thin" style="width:35%"></div></div></div>`).join("")}</div></div>`;
+}
+
+/* =========================================================
+   UPCOMING: films coming to cinemas (TMDB, your region)
+========================================================= */
+let cinemaCache = null, cinemaLoading = false;
+function getCinemaReleases() {
+    if (cinemaCache) return cinemaCache;
+    if (!cinemaLoading) {
+        cinemaLoading = true;
+        const region = state.region ? `&region=${encodeURIComponent(state.region)}` : "";
+        fetch(`https://api.themoviedb.org/3/movie/upcoming?api_key=${TMDB_API_KEY}${region}`)
+            .then(r => r.ok ? r.json() : { results: [] })
+            .then(d => {
+                const today = new Date(); today.setHours(0, 0, 0, 0);
+                cinemaCache = (d.results || [])
+                    .filter(m => m.release_date && new Date(m.release_date + "T12:00:00") >= today)
+                    .sort((x, y) => x.release_date.localeCompare(y.release_date))
+                    .slice(0, 12);
+            })
+            .catch(() => { cinemaCache = []; })
+            .finally(() => {
+                cinemaLoading = false;
+                if (document.getElementById("upcomingPage").classList.contains("active")) renderUpcomingSection();
+            });
+    }
+    return null;
+}
+
+/* =========================================================
    SIDEBAR EXTRAS (computers) + KEYBOARD SHORTCUTS
    Counts beside each menu item, and an "Up next" poster above the
    account chip. Cheap to recompute, so it simply runs whenever the
@@ -8982,14 +9198,23 @@ function updateSidebarExtras() {
 
         const box = document.getElementById("sidebarUpNext");
         if (!box) return;
-        const first = cw.tvItems[0] ? { type: 'tv', item: cw.tvItems[0].show, ep: cw.tvItems[0].episode }
-            : (cw.movieItems[0] ? { type: 'movie', item: cw.movieItems[0], ep: null } : null);
-        if (!first) { box.innerHTML = ""; box.classList.remove("has"); return; }
-        const it = first.item;
-        const poster = it.poster ? tmdbThumb(it.poster, 'w185') : '';
-        const sub = first.type === 'tv' ? `S${first.ep.season} · E${first.ep.number}` : 'Movie';
+        try { refreshPosterWalls(); } catch (e) {}
+        const first = libraryLoaded ? pickSpotlight(cw) : null;
+        let label = "// up next", it, poster, sub;
+        if (first) {
+            it = first.item;
+            poster = it.poster ? tmdbThumb(it.poster, 'w185') : '';
+            sub = first.type === 'tv' ? `S${first.ep.season} · E${first.ep.number}` : 'Movie';
+        } else {
+            const t = libraryLoaded ? getDiscoverPick() : null;
+            if (!t) { box.innerHTML = ""; box.classList.remove("has"); return; }
+            label = "// try something new";
+            it = { title: t.title || t.name };
+            poster = t.poster_path ? `https://image.tmdb.org/t/p/w185${t.poster_path}` : '';
+            sub = (t.media_type === 'movie' ? 'Movie' : 'TV show') + ' · Trending';
+        }
         const html = `
-            <div class="sidebar-label">// up next</div>
+            <div class="sidebar-label">${label}</div>
             <button class="sidebar-upnext-btn" onclick="goToUpNext()">
                 ${poster ? `<img src="${escapeHTML(poster)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : '<span class="sidebar-upnext-ph"></span>'}
                 <span class="sidebar-upnext-text">
@@ -9053,6 +9278,8 @@ async function loadAuthPosterWall() {
                 }
             });
         }
+        trendingPosterUrls = urls.slice();
+        try { refreshPosterWalls(); } catch (e) {}
         if (urls.length < 6) return;
         const cols = 5;
         let html = "";
@@ -9064,8 +9291,7 @@ async function loadAuthPosterWall() {
         }
         wall.innerHTML = html;
         requestAnimationFrame(() => wall.classList.add("ready"));
-        const side = document.getElementById("sidebarPosterWall");
-        if (side) { side.innerHTML = html; requestAnimationFrame(() => side.classList.add("ready")); }
+
     } catch (e) { /* offline - gradient only */ }
 }
 window.addEventListener("load", () => setTimeout(loadAuthPosterWall, 300));
@@ -9107,7 +9333,7 @@ window.addEventListener("load", () => {
    update never throws away half-written input - it applies as soon as
    they leave it.
 ========================================================= */
-const APP_BUILD = "2026-12-17.14";
+const APP_BUILD = "2026-12-17.15";
 let updatePending = false;
 let reloadingForUpdate = false;
 

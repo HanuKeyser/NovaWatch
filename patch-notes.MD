@@ -1,3 +1,19 @@
+# NovaWatch — v1.11.0
+
+## Faster start
+
+- If you were signed in last time, NovaWatch now opens straight into the app with your library instead of a blank screen while it connects. The saved copy lives in the browser's database, so big libraries fit too.
+- Loading placeholders now match the real layout: poster tiles in Library, the big card on Home, the header and rows in Upcoming, and the banner in Explore.
+
+## New
+
+- Home's big card and the menu's Up next pick a random show or film from your Continue Watching list. With nothing to continue, both show "Try something new" - a random trending title you can add straight away.
+- The drifting posters in the menu, Settings and the Library header now come from your own library (topped up with trending titles); sign-in uses trending.
+- Upcoming: the next-release header picks a random title when several release on the same day, and a new "Coming to cinemas" list shows upcoming films for your region.
+- Show, film and episode pages redesigned in graphite: flat actions, season tabs, episode rows and a bottom sheet for episodes on phones.
+
+---
+
 # NovaWatch — v1.10.0
 
 ## Library, redesigned

@@ -1776,3 +1776,141 @@ body:has(#libraryPage.active), html:has(#libraryPage.active) { background: var(-
 }
 #posterPickerModal .empty-state, #posterPickerModal .empty-state * , #libraryPage .empty-state { color: var(--gf-text) !important; }
 #posterPickerModal .empty-state p, #libraryPage .empty-state p { color: var(--gf-sub) !important; }
+
+/* =====================================================================
+   v1.11 — sized skeletons, try something new, cinemas, library wall,
+   graphite show / movie / episode pages
+   ===================================================================== */
+/* skeleton shimmer (works on light and graphite) */
+.skeleton { position: relative; overflow: hidden; border-radius: 10px; background: rgba(120,135,170,.16) !important; }
+.skeleton::after {
+    content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.14), transparent);
+    animation: nvShimmer 1.3s ease-in-out infinite;
+}
+@keyframes nvShimmer { to { transform: translateX(100%); } }
+.sk-label { width: 120px; height: 12px; margin: 6px 0 14px; }
+.sk-poster-wrap { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.sk-poster { width: 100%; aspect-ratio: 2 / 3; border-radius: 12px; }
+.sk-line { height: 11px; border-radius: 6px; }
+.sk-thin { height: 9px; }
+.sk-spotlight { width: 100%; min-height: 232px; border-radius: 20px; margin-bottom: 18px; }
+@media (min-width: 768px) { .sk-spotlight { min-height: 300px; } }
+@media (min-width: 1024px) { .sk-spotlight { min-height: 360px; border-radius: 22px; } }
+.search-results-grid > .sk-spotlight { grid-column: 1 / -1; }
+.sk-hero { gap: 10px; }
+.sk-title { width: 60%; max-width: 420px; height: 38px; border-radius: 10px; }
+.sk-btn { width: 130px; height: 42px; border-radius: 12px; margin-top: 6px; }
+.sk-up-row { display: flex; align-items: center; gap: 14px; padding: 10px 0; }
+.sk-up-poster { width: 46px; height: 69px; border-radius: 9px; flex: none; }
+.sk-up-lines { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+#libraryPage .sk-block { animation: none; }
+
+/* try something new (Home when nothing to continue) */
+.try-new .spotlight { margin-bottom: 8px; }
+.try-new-note { font-size: 13px; color: var(--text-secondary); margin: 4px 2px 0; }
+
+/* coming to cinemas */
+.up-cinema-label { margin-top: 26px; }
+.up-cinema { margin-top: 8px; }
+@media (min-width: 1024px) { .up-cinema { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); column-gap: 32px; } }
+.up-v2.has-cinema .up-hero-empty { min-height: 60vh !important; }
+
+/* library header: endless poster drift */
+.lib-mosaic { display: flex !important; gap: 10px; grid-template-columns: none !important; opacity: 0; transition: opacity 1s ease; transform: rotate(-9deg) scale(1.1) !important; inset: -80px -40px !important; }
+.lib-mosaic.ready { opacity: .8; }
+.lib-mosaic .auth-wall-col img { border-radius: 9px; }
+
+/* ---------- Show / movie page ---------- */
+#detailsModal .modal-sheet { background: var(--gf-panel) !important; color: var(--gf-text); border: 0 !important; }
+#detailsModal .modal-backdrop-header { background-color: #0B0F1C !important; }
+#detailsModal .modal-backdrop-overlay, #episodeDetailsModal .modal-backdrop-overlay {
+    background: linear-gradient(180deg, rgba(8,10,20,.1) 0%, rgba(8,10,20,.35) 45%, var(--gf-panel) 100%) !important;
+}
+#detailsModal .modal-title, #episodeDetailsModal .modal-title { color: #fff !important; text-shadow: 0 2px 18px rgba(0,0,0,.5); }
+#detailsModal .modal-hero-poster { border-color: var(--gf-panel) !important; box-shadow: 0 18px 34px -12px rgba(0,0,0,.8) !important; }
+#detailsModal .close-button, #episodeDetailsModal .close-button {
+    background: rgba(10,14,28,.6) !important; border: 1px solid var(--gf-line-strong) !important; box-shadow: none !important;
+    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); transition: background .2s ease;
+}
+#detailsModal .close-button:hover, #episodeDetailsModal .close-button:hover { background: rgba(10,14,28,.85) !important; }
+#detailsModal .close-button .icon, #episodeDetailsModal .close-button .icon { stroke: #fff !important; }
+#detailsModal .modal-meta, #episodeDetailsModal .modal-meta { color: var(--gf-sub) !important; }
+#detailsModal .modal-meta span, #episodeDetailsModal .modal-meta span { color: inherit; }
+#detailsModal .content-rating-badge { border-color: var(--gf-line-strong) !important; color: var(--gf-text) !important; }
+#detailsModal .modal-description, #episodeDetailsModal .modal-description { color: #D5DAE6 !important; line-height: 1.6; }
+#detailsModal .modal-extra-info, #detailsModal .modal-extra-info * { color: var(--gf-sub) !important; }
+#detailsModal .modal-watch-on { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+#detailsModal .watch-on-title { color: var(--gf-accent) !important; font: 500 12.5px var(--nv-mono) !important; text-transform: lowercase; }
+#detailsModal .watch-on-title::before { content: "// "; }
+#detailsModal .watch-on-providers * { color: var(--gf-sub) !important; }
+#detailsModal .watch-on-providers img { border-radius: 10px; }
+#detailsModal .watch-on-attribution { color: var(--gf-mute) !important; }
+/* actions: one bright primary, the rest graphite */
+#detailsModal .action-button, #episodeDetailsModal .action-button {
+    background: var(--gf-raise) !important; color: var(--gf-text) !important; border: 1px solid var(--gf-line-strong) !important;
+    box-shadow: none !important; border-radius: 12px !important; transition: background .2s ease, border-color .2s ease, transform .15s ease !important;
+}
+#detailsModal .action-button:hover, #episodeDetailsModal .action-button:hover { background: var(--gf-raise-2) !important; border-color: #3D4660 !important; }
+#detailsModal .action-button:active, #episodeDetailsModal .action-button:active { transform: scale(.98); }
+#detailsModal .action-button.primary, #episodeDetailsModal .action-button.primary { background: #3567E8 !important; border-color: #3567E8 !important; color: #fff !important; }
+#detailsModal .action-button.primary:hover, #episodeDetailsModal .action-button.primary:hover { background: #4475F2 !important; }
+#detailsModal .action-button.trailer { color: #A8C2FF !important; }
+#detailsModal .action-button.warning { color: #FDBA74 !important; }
+#detailsModal .action-button.danger { color: #FF8F8F !important; }
+#detailsModal #modalAddLibBtn[style*="success"] { color: #7EE2A1 !important; background: rgba(34,197,94,.1) !important; border-color: rgba(34,197,94,.3) !important; }
+/* seasons as underline tabs */
+#detailsModal .season-selector-wrapper { border-bottom: 1px solid var(--gf-line); margin: 26px 0 8px !important; }
+#detailsModal .season-selector { gap: 22px !important; padding: 0 !important; }
+#detailsModal .season-button {
+    position: relative; background: none !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important;
+    color: var(--gf-mute) !important; font: 700 14px var(--nv-body) !important; padding: 10px 0 12px !important; transform: none !important;
+    transition: color .25s ease; white-space: nowrap;
+}
+#detailsModal .season-button:hover { color: var(--gf-sub) !important; }
+#detailsModal .season-button.active { color: var(--gf-text) !important; }
+#detailsModal .season-button::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--gf-accent); border-radius: 2px; transform: scaleX(0); transition: transform .3s var(--gf-ease); }
+#detailsModal .season-button.active::after { transform: scaleX(1); }
+#detailsModal .season-rewatch-button { background: rgba(255,255,255,.06) !important; border: 1px solid var(--gf-line-strong) !important; box-shadow: none !important; }
+#detailsModal .season-rewatch-button .icon { stroke: var(--gf-sub) !important; }
+/* episodes as flat rows */
+#detailsModal .episode {
+    background: none !important; border: 0 !important; box-shadow: none !important; border-radius: 12px !important;
+    padding: 12px !important; margin: 0 -12px !important; transition: background .2s ease;
+}
+#detailsModal .episode + .episode { box-shadow: 0 -1px 0 var(--gf-line) !important; border-radius: 0 !important; }
+#detailsModal .episode:hover { background: rgba(255,255,255,.04) !important; border-radius: 12px !important; }
+#detailsModal .episode-still { border-radius: 10px !important; background: rgba(255,255,255,.05) !important; }
+#detailsModal .episode-title { color: var(--gf-text) !important; }
+#detailsModal .episode-overview { color: var(--gf-sub) !important; }
+#detailsModal .episode-meta, #detailsModal .episode-meta * { color: var(--gf-mute) !important; }
+#detailsModal .episode-meta [style*="success"], #detailsModal .episode-meta .watched, #detailsModal .episode-meta .episode-watched { color: #7EE2A1 !important; }
+#detailsModal .episode-meta a, #detailsModal .episode-meta button { color: #A8C2FF !important; }
+#detailsModal .episode-up-next { background: rgba(53,103,232,.1) !important; box-shadow: inset 3px 0 0 #8FB4FF !important; border-radius: 12px !important; }
+#detailsModal .episode-future { opacity: .7; }
+#detailsModal .episode .icon, #detailsModal .episode-check, #detailsModal .episode button.icon-button { stroke: var(--gf-sub); }
+#detailsModal .empty-state { background: none !important; border: 0 !important; box-shadow: none !important; }
+#detailsModal .empty-state, #detailsModal .empty-state * { color: var(--gf-text) !important; }
+#detailsModal .skeleton-row { background: none !important; border: 0 !important; box-shadow: none !important; }
+@media (min-width: 1024px) {
+    #detailsModal { left: var(--nv-side) !important; width: auto !important; background: rgba(10,16,40,.35) !important; }
+    #detailsModal .modal-sheet { width: min(1100px, 94%) !important; height: 94vh !important; border-radius: 22px !important; box-shadow: 0 40px 80px -30px rgba(0,0,0,.7) !important; }
+}
+
+/* ---------- Episode page ---------- */
+#episodeDetailsModal .modal-sheet { background: var(--gf-panel) !important; color: var(--gf-text); border: 1px solid var(--gf-line-strong) !important; }
+#episodeDetailsModal .modal-backdrop-header { background-color: #0B0F1C !important; }
+@media (max-width: 767px) {
+    #episodeDetailsModal.modal-compact { align-items: flex-end !important; padding: 0 !important; }
+    #episodeDetailsModal .modal-sheet-compact { width: 100% !important; max-width: none !important; margin: 0 !important; border-radius: 24px 24px 0 0 !important; border-bottom: 0 !important; animation: nvSheetUp .3s var(--gf-ease); max-height: 88vh; }
+}
+@media (min-width: 768px) { #episodeDetailsModal .modal-sheet-compact { animation: nvFadeUp .28s var(--gf-ease); } }
+#detailsModal.open .modal-sheet { animation: nvFadeUp .32s var(--gf-ease); }
+
+/* confirm overlays used on these pages */
+#markPreviousEpisodesModal .confirm-card, #rewatchCountModal .confirm-card { background: var(--gf-panel) !important; color: var(--gf-text); border: 1px solid var(--gf-line-strong) !important; }
+#markPreviousEpisodesModal .confirm-title, #rewatchCountModal .confirm-title { color: var(--gf-text) !important; }
+#markPreviousEpisodesModal .confirm-message, #rewatchCountModal .confirm-message, #rewatchCountModal p { color: var(--gf-sub) !important; }
+#markPreviousEpisodesModal .confirm-btn.cancel, #rewatchCountModal .confirm-btn.cancel { background: var(--gf-raise) !important; color: var(--gf-text) !important; border: 1px solid var(--gf-line-strong) !important; box-shadow: none !important; }
+#markPreviousEpisodesModal .confirm-btn.primary, #rewatchCountModal .confirm-btn.primary { background: #3567E8 !important; color: #fff !important; border: 0 !important; }
+#rewatchCountModal input, #rewatchCountModal .auth-input { background: var(--gf-raise) !important; color: var(--gf-text) !important; border: 1px solid var(--gf-line-strong) !important; }
