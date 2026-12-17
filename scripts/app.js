@@ -58,7 +58,7 @@ const TMDB_API_KEY = "c8dc4239290060d91afd45c40d8182b7";
 // release is cut. Displayed with a "v" prefix in Settings (see below) -
 // full semver-style "1.0.0" rather than a bare major version, since that
 // reads as the more polished, deliberate release number it's meant to be.
-const APP_VERSION = "1.9.1";
+const APP_VERSION = "1.10.0";
 // Derived from the page's actual current origin rather than hardcoded, so
 // this can never silently mismatch whatever domain/subdomain variant the
 // site is really being served from (e.g. bare novawatch.site vs
@@ -176,7 +176,35 @@ function cacheIdentitySnapshot(displayName, avatarId, username) {
 function clearCachedIdentitySnapshot() {
     try {
         localStorage.removeItem(IDENTITY_CACHE_KEY);
+        localStorage.removeItem(LIBRARY_CACHE_KEY);
     } catch (e) { /* non-fatal */ }
+}
+
+/* Library snapshot cache: the last library this device saw, keyed by
+   account, so the library paints instantly on open instead of waiting
+   for Firestore. The real server copy replaces it moments later. */
+const LIBRARY_CACHE_KEY = "novawatch-cachedLibrary";
+let libraryCacheTimer = null;
+function cacheLibrarySnapshot(uid) {
+    clearTimeout(libraryCacheTimer);
+    libraryCacheTimer = setTimeout(() => {
+        try {
+            const json = JSON.stringify({ uid, at: Date.now(), library: state.library || [] });
+            if (json.length > 3500000) { localStorage.removeItem(LIBRARY_CACHE_KEY); return; }
+            localStorage.setItem(LIBRARY_CACHE_KEY, json);
+        } catch (e) {
+            try { localStorage.removeItem(LIBRARY_CACHE_KEY); } catch (e2) {}
+        }
+    }, 800);
+}
+function readCachedLibrary(uid) {
+    try {
+        const raw = localStorage.getItem(LIBRARY_CACHE_KEY);
+        if (!raw) return null;
+        const data = JSON.parse(raw);
+        if (!data || data.uid !== uid || !Array.isArray(data.library)) return null;
+        return data.library;
+    } catch (e) { return null; }
 }
 
 // Called as the very first thing on boot, before Firebase Auth or
@@ -2963,13 +2991,16 @@ async function confirmDeleteAccount() {
 // render function that can be re-triggered by something other than a
 // direct user action (a sync, a periodic refresh), not just the ones
 // wired to a button tap.
+// Compares against the last string this function wrote rather than
+// reading el.innerHTML back, which forces the browser to re-serialize the
+// whole subtree (slow on a big library grid).
+const lastWrittenHTML = new WeakMap();
 function setInnerHTMLIfChanged(el, html) {
     if (!el) return false;
-    if (el.innerHTML !== html) {
-        el.innerHTML = html;
-        return true;
-    }
-    return false;
+    if (lastWrittenHTML.get(el) === html && el.childElementCount + el.childNodes.length > 0) return false;
+    el.innerHTML = html;
+    lastWrittenHTML.set(el, html);
+    return true;
 }
 
 function refreshActivePage() {
@@ -3019,18 +3050,44 @@ function refreshItemFromTMDB(item) {
 // (watched flags, favourites, stop/finished state, lastWatchedAt, etc).
 // Only items whose TMDB data actually changed are written back to Firebase
 // (saveItem uses merge:true), so unaffected library entries cost nothing.
-async function checkLibraryForUpdates() {
+// Items refreshed within this window are skipped by the automatic pass
+// (the details page still refreshes its own title the moment it opens).
+// A manual refresh from Settings passes force=true to do everything.
+const ITEM_REFRESH_MIN_AGE_MS = 6 * 60 * 60 * 1000;
+const ITEM_REFRESH_LOG_KEY = "novawatch-itemRefreshLog";
+function readItemRefreshLog() {
+    try { return JSON.parse(localStorage.getItem(ITEM_REFRESH_LOG_KEY) || "{}") || {}; } catch (e) { return {}; }
+}
+function writeItemRefreshLog(log) {
+    try { localStorage.setItem(ITEM_REFRESH_LOG_KEY, JSON.stringify(log)); } catch (e) {}
+}
+
+async function checkLibraryForUpdates(force = false) {
     if (!state.library || state.library.length === 0) return;
     if (isSyncingLibrary) return;
     isSyncingLibrary = true;
     let updated = false;
 
     try {
-        for (let item of state.library) {
-            if (!item.tmdbId) continue;
-            const result = await refreshItemFromTMDB(item);
-            if (result.changed) updated = true;
-        }
+        const log = readItemRefreshLog();
+        const t = now();
+        const queue = state.library.filter(item => item.tmdbId && (force || !log[item.id] || (t - log[item.id]) > ITEM_REFRESH_MIN_AGE_MS));
+        // A few titles at a time instead of one by one - several times
+        // faster on a big library, without flooding TMDB's rate limit.
+        const CONCURRENCY = 4;
+        let index = 0;
+        const worker = async () => {
+            while (index < queue.length) {
+                const item = queue[index++];
+                try {
+                    const result = await refreshItemFromTMDB(item);
+                    if (result.changed) updated = true;
+                    if (!result.failed) log[item.id] = now();
+                } catch (e) { /* skip this one, keep going */ }
+            }
+        };
+        await Promise.all(Array.from({ length: Math.min(CONCURRENCY, queue.length) }, worker));
+        writeItemRefreshLog(log);
 
         if (updated) {
             refreshActivePage();
@@ -4000,6 +4057,14 @@ async function proceedToApp(user, authScreen, mainApp) {
             const openedSharedItem = openSharedItemFromURL();
             if (!openedSharedItem) openShortcutTabFromURL();
 
+            // Paint the library this device saw last, straight away.
+            const cachedLibrary = readCachedLibrary(user.uid);
+            if (cachedLibrary && cachedLibrary.length) {
+                state.library = cachedLibrary;
+                libraryLoaded = true;
+                refreshActivePage();
+            }
+
             try {
                 // The profile doc and the library collection are independent
                 // reads - fetching them in parallel rather than one after
@@ -4107,8 +4172,13 @@ async function proceedToApp(user, authScreen, mainApp) {
                     showToast("Welcome back!", "success");
                 }
 
-                // Trigger Background Updates & Notifications
-                await checkLibraryForUpdates();
+                cacheLibrarySnapshot(user.uid);
+
+                // TMDB metadata refresh runs in the background shortly
+                // after the app is up - it used to be awaited here, which
+                // held back the live listener (and kept the device busy)
+                // for as long as it took to re-fetch every title.
+                setTimeout(() => { checkLibraryForUpdates(); }, 4000);
 
                 // Listen for real-time changes. Tear down any listener left
                 // over from a prior sign-in in this same tab first - see
@@ -4170,6 +4240,7 @@ async function proceedToApp(user, authScreen, mainApp) {
                         });
 
                         state.library = updatedLibrary;
+                        cacheLibrarySnapshot(user.uid);
 
                         // Re-point currentItem/currentEpisode at the FRESH
                         // objects. Both hold direct references into
@@ -5638,7 +5709,27 @@ function applyLibrarySort(items) {
    library, so they share a block. TV-only concepts (In Progress, Up to
    Date, Stopped Watching) simply have no movie members, which is fine -
    empty blocks are never rendered. */
+function renderLibraryHero() {
+    const lib = state.library || [];
+    const shows = lib.filter(i => i.type !== 'movie');
+    const movies = lib.filter(i => i.type === 'movie');
+    const inProg = shows.filter(i => { if (i.isStopped) return false; const p = getTVProgress(i); return p.watched > 0 && p.watched < p.total; }).length;
+    const done = shows.filter(i => !i.isStopped && isTVFinished(i)).length + movies.filter(i => i.watched).length;
+    const cell = (v, k) => `<div class="sv-stat"><span class="sv-stat-v">${v}</span><span class="sv-stat-k">${k}</span></div>`;
+    setInnerHTMLIfChanged(document.getElementById("libStats"),
+        cell(shows.length, "shows") + cell(movies.length, "movies") + cell(inProg, "in progress") + cell(done, "finished"));
+    const posters = lib.filter(i => i.poster).slice(0, 24).map(i => tmdbThumb(i.poster, 'w185'));
+    const mosaic = document.getElementById("libMosaic");
+    if (mosaic) {
+        const html = posters.length >= 4
+            ? posters.concat(posters).slice(0, 24).map(u => `<img src="${escapeHTML(u)}" alt="" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'">`).join("")
+            : "";
+        setInnerHTMLIfChanged(mosaic, html);
+    }
+}
+
 function renderLibrarySection(containerId = "libraryCategories", inputId = "librarySearchInput") {
+    if (containerId === "libraryCategories") { try { renderLibraryHero(); } catch (e) {} }
     const container = document.getElementById(containerId);
     const searchInput = document.getElementById(inputId);
     const query = searchInput ? searchInput.value.trim().toLowerCase() : "";
@@ -5822,8 +5913,28 @@ function createCard(item) {
                 `}
                 ${progressBarHTML}
             </div>
+            <div class="card-cap">
+                <span class="card-cap-title">${escapeHTML(item.title)}</span>
+                <span class="card-cap-sub">${cardCaption(item)}</span>
+            </div>
         </div>
     `;
+}
+
+// The small line under each library poster: how far along you are for a
+// show, the year (and whether you've seen it) for a film, or when an
+// unreleased title is due.
+function cardCaption(item) {
+    const rel = getCardReleaseDate(item);
+    if (item.type === 'movie') {
+        if (!item.watched && rel && !isReleased(rel)) return escapeHTML(getCountdown(rel));
+        return `${escapeHTML(item.year || '')}${item.watched ? ' · Watched' : ''}`;
+    }
+    if (item.isStopped) return 'Stopped';
+    const p = getTVProgress(item);
+    if (p.total === 0) return rel ? escapeHTML(getCountdown(rel)) : 'Coming soon';
+    if (p.watched >= p.total) return isTVFinished(item) ? 'Finished' : 'Up to date';
+    return `${p.watched}/${p.total} episodes`;
 }
 
 /* =========================================================
@@ -8800,7 +8911,7 @@ async function refreshLibraryFromSettings() {
     label.dataset.busy = "1";
     label.textContent = "Refreshing…";
     try {
-        await checkLibraryForUpdates();
+        await checkLibraryForUpdates(true);
         if (line) line.textContent = `Up to date · checked ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
     } catch (e) {
         if (line) line.textContent = "Couldn't reach TMDB. Check your connection and try again.";
@@ -8996,7 +9107,7 @@ window.addEventListener("load", () => {
    update never throws away half-written input - it applies as soon as
    they leave it.
 ========================================================= */
-const APP_BUILD = "2026-12-17.13";
+const APP_BUILD = "2026-12-17.14";
 let updatePending = false;
 let reloadingForUpdate = false;
 

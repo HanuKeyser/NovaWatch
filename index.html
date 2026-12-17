@@ -311,33 +311,34 @@
      2. LIBRARY TAB (TV Shows + Movies)
 ================================================     -->
 <main id="libraryPage" class="page">
-    <!-- One combined library. The TV/Movies toggle is gone: the category
-         buckets already carried the meaning people actually sort by
-         (In Progress, Unwatched, Finished...), and splitting by media type
-         on top of that meant checking two places to answer "what have I
-         not finished". Categories merge by meaning - TV "Finished" and
-         movie "Watched" are the same idea and are now one block. -->
-    <div class="library-toolbar">
-        <div class="search-box">
-            <svg class="icon search-icon" viewBox="0 0 24 24">
-                <circle cx="11" cy="11" r="7"/>
-                <path d="M20 20l-4-4"/>
-            </svg>
-            <input id="librarySearchInput" type="text" inputmode="search" placeholder="Search your library..." autocomplete="off" enterkeyhint="search" aria-label="Search your library">
-            <button class="search-clear-btn" type="button" onclick="clearSearch('librarySearchInput')" aria-label="Clear search">
-                <svg class="icon icon-small" viewBox="0 0 24 24"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>
-            </button>
+    <div class="lib-v2">
+        <!-- Header: a mosaic of your own posters behind your library numbers. -->
+        <header class="lib-hero">
+            <div class="lib-mosaic" id="libMosaic" aria-hidden="true"></div>
+            <div class="lib-hero-shade"></div>
+            <div class="lib-hero-inner">
+                <div class="up-kicker">// your library</div>
+                <div class="lib-title">Library</div>
+                <div class="up-stats lib-stats" id="libStats"></div>
+            </div>
+        </header>
+        <div class="lib-body">
+            <div class="library-toolbar">
+                <div class="search-box">
+                    <svg class="icon search-icon" viewBox="0 0 24 24">
+                        <circle cx="11" cy="11" r="7"/>
+                        <path d="M20 20l-4-4"/>
+                    </svg>
+                    <input id="librarySearchInput" type="text" inputmode="search" placeholder="Search your library..." autocomplete="off" enterkeyhint="search" aria-label="Search your library">
+                    <button class="search-clear-btn" type="button" onclick="clearSearch('librarySearchInput')" aria-label="Clear search">
+                        <svg class="icon icon-small" viewBox="0 0 24 24"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>
+                    </button>
+                </div>
+            </div>
+            <div class="category-row" id="libraryFilterRow"></div>
+            <div id="libraryCategories"></div>
         </div>
     </div>
-
-    <!-- Filter + sort. Combining the TV/Movies tabs made the categories
-         easier to reason about but made a small number of movies harder to
-         FIND among a large number of shows - this restores "show me only
-         movies" as a filter rather than as a separate mode. Ordering is
-         fixed A-Z inside each category - see applyLibrarySort. -->
-    <div class="category-row" id="libraryFilterRow"></div>
-
-    <div id="libraryCategories"></div>
 </main>
 
 <!-- =====================================================

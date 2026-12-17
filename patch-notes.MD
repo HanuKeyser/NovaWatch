@@ -1,3 +1,19 @@
+# NovaWatch — v1.10.0
+
+## Library, redesigned
+
+- Graphite Library with a mosaic of your own posters behind your numbers (shows, movies, in progress, finished).
+- Search and All / TV Shows / Movies filters as clean underline tabs; posters with the title and your progress underneath - no cards.
+- Change Poster (long-press a poster) matches the new look and slides in from the side on computers.
+
+## Faster
+
+- Your library now appears instantly when you open NovaWatch: the last copy is kept on the device and replaced by the live one a moment later.
+- The background refresh from TMDB no longer holds up the app on open, runs several titles at once, and skips titles refreshed in the last few hours (Settings > Refresh show info still refreshes everything).
+- Re-drawing pages is lighter, so switching tabs and live updates feel quicker.
+
+---
+
 # NovaWatch — v1.9.1
 
 ## Fixes
