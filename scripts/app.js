@@ -58,7 +58,7 @@ const TMDB_API_KEY = "c8dc4239290060d91afd45c40d8182b7";
 // release is cut. Displayed with a "v" prefix in Settings (see below) -
 // full semver-style "1.0.0" rather than a bare major version, since that
 // reads as the more polished, deliberate release number it's meant to be.
-const APP_VERSION = "1.5.0";
+const APP_VERSION = "1.6.0";
 // Derived from the page's actual current origin rather than hardcoded, so
 // this can never silently mismatch whatever domain/subdomain variant the
 // site is really being served from (e.g. bare novawatch.site vs
@@ -5171,6 +5171,17 @@ function sortMoviesByWatchedDate(movies) {
    TAB NAVIGATION
 ========================================================= */
 function showPage(page, subType = null, focusSearch = false) {
+    // Picking a page from the menu while Settings (or one of its own
+    // pages) is open leaves Settings and goes there.
+    ["achievementsModal", "libraryDisplayModal", "regionPickerModal", "avatarPickerModal"].forEach(id => {
+        const m = document.getElementById(id);
+        if (m && m.classList.contains("open")) {
+            m.classList.remove("open");
+            try { unlockBodyScroll(id); } catch (e) {}
+        }
+    });
+    const settingsEl = document.getElementById("settingsModal");
+    if (settingsEl && settingsEl.classList.contains("open")) closeSettingsSheet();
     window.scrollTo(0, 0);
 
     // Defensive fix for a real bug: switching tabs while a search input is
@@ -8681,6 +8692,8 @@ async function loadAuthPosterWall() {
         }
         wall.innerHTML = html;
         requestAnimationFrame(() => wall.classList.add("ready"));
+        const side = document.getElementById("sidebarPosterWall");
+        if (side) { side.innerHTML = html; requestAnimationFrame(() => side.classList.add("ready")); }
     } catch (e) { /* offline - gradient only */ }
 }
 window.addEventListener("load", () => setTimeout(loadAuthPosterWall, 300));
@@ -8722,7 +8735,7 @@ window.addEventListener("load", () => {
    update never throws away half-written input - it applies as soon as
    they leave it.
 ========================================================= */
-const APP_BUILD = "2026-12-17.6";
+const APP_BUILD = "2026-12-17.7";
 let updatePending = false;
 let reloadingForUpdate = false;
 

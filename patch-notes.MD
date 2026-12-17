@@ -1,3 +1,14 @@
+# NovaWatch — v1.6.0
+
+## Changes
+
+- Phones: the navigation bar sits at the very bottom of the screen again; the selected tab is shown in blue with a small marker, no pill.
+- Computers: the sidebar now has a slowly drifting wall of trending posters behind the menu.
+- Picking Home, Explore, Library or Upcoming while Settings (or one of its pages) is open now goes straight there.
+- Removed the sidebar search button; the counts beside menu items no longer change when you hover them.
+
+---
+
 # NovaWatch — v1.5.0
 
 ## Changes

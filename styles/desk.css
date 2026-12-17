@@ -985,3 +985,54 @@ body { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
 #avatarPickerModal.modal-compact { padding: 0 !important; align-items: stretch !important; justify-content: stretch !important; }
 #avatarPickerModal .modal-sheet-compact { margin: 0 !important; inset: auto !important; }
 @media (min-width: 1024px) { #avatarPickerModal.modal-compact { justify-content: flex-end !important; } #avatarPickerModal .modal-sheet-compact { margin: 0 0 0 auto !important; } }
+
+/* =====================================================================
+   v1.6 — docked phone bar (no pills), poster-wall sidebar
+   ===================================================================== */
+.sidebar-wall { display: none; }
+@media (max-width: 1023px) {
+    .bottom-nav {
+        left: 0 !important; right: 0 !important; bottom: 0 !important; width: 100% !important; transform: none !important;
+        height: calc(62px + env(safe-area-inset-bottom, 0px)) !important;
+        padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)) !important;
+        border-radius: 0 !important;
+        background: rgba(255,255,255,.86) !important;
+        -webkit-backdrop-filter: blur(24px) saturate(180%) !important; backdrop-filter: blur(24px) saturate(180%) !important;
+        box-shadow: 0 -1px 0 rgba(16,24,48,.08) !important;
+    }
+    .nav-button { height: 50px !important; gap: 4px !important; color: #8A93A9 !important; position: relative; }
+    .nav-button .icon { padding: 0 !important; background: none !important; box-shadow: none !important; width: 24px !important; height: 24px !important; stroke-width: 1.8; transition: transform .2s cubic-bezier(.2,.8,.2,1), stroke-width .2s; }
+    .nav-button.active { color: var(--nv-blue) !important; font-weight: 700 !important; }
+    .nav-button.active .icon { background: none !important; stroke: var(--nv-blue) !important; stroke-width: 2.3; transform: translateY(-1px) scale(1.06) !important; box-shadow: none !important; }
+    .nav-button.active::before {
+        content: ""; position: absolute; top: -6px; left: 50%; width: 20px; height: 3px; margin-left: -10px;
+        border-radius: 0 0 4px 4px; background: var(--nv-blue);
+    }
+    body { padding-bottom: calc(78px + env(safe-area-inset-bottom, 0px)) !important; }
+    .error-toast { bottom: calc(76px + env(safe-area-inset-bottom, 0px)) !important; }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+    .bottom-nav { left: 0 !important; right: 0 !important; width: 100% !important; transform: none !important; bottom: 0 !important; padding-left: calc(50% - 260px) !important; padding-right: calc(50% - 260px) !important; }
+}
+@media (min-width: 1024px) {
+    .bottom-nav { overflow: hidden !important; padding-top: 84px !important; }
+    .sidebar-wall {
+        display: flex; position: absolute !important; inset: -80px -120px -80px -60px !important; z-index: 0; pointer-events: none;
+        gap: 12px; transform: rotate(-10deg) scale(1.05); opacity: 0; transition: opacity 1.5s ease;
+        mix-blend-mode: luminosity;
+    }
+    .sidebar-wall.ready { opacity: .28; }
+    .sidebar-wall .auth-wall-col { animation-duration: 140s !important; }
+    .bottom-nav > *:not(.sidebar-wall):not(.nav-indicator) { position: relative; z-index: 1; }
+    .bottom-nav::before { z-index: 2 !important; }
+    .bottom-nav::after {
+        display: block !important; content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+        background: linear-gradient(180deg, rgba(42,95,214,.2) 0%, rgba(42,95,214,.0) 30%, rgba(40,44,170,.55) 75%, rgba(40,40,160,.85) 100%);
+    }
+    .nav-button:hover .nav-count { display: inline-block; }
+    .nav-count:not(.has) { display: none !important; }
+}
+@media (min-width: 1024px) {
+    #achievementsModal, #libraryDisplayModal, #regionPickerModal, #avatarPickerModal { left: var(--nv-side) !important; width: auto !important; }
+    .sidebar-wall.ready { opacity: .38; }
+}

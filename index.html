@@ -426,12 +426,8 @@
 ================================================     -->
 <nav class="bottom-nav">
     <div id="navIndicator" class="nav-indicator"></div>
-    <!-- Computers only: quick search, then a menu label. -->
-    <button class="sidebar-search" onclick="showPage('discover', null, true)" aria-label="Search shows and movies">
-        <svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
-        <span>Search shows &amp; movies</span>
-        <kbd>/</kbd>
-    </button>
+    <!-- Computers only: drifting poster wall behind the sidebar (filled by loadAuthPosterWall). -->
+    <div class="sidebar-wall auth-wall" id="sidebarPosterWall" aria-hidden="true"></div>
     <div class="sidebar-label">// menu</div>
     <button id="navHome" class="nav-button active" onclick="showPage('home')">
         <svg class="icon" viewBox="0 0 24 24">
@@ -440,7 +436,6 @@
         </svg>
         <span class="nav-label">Home</span>
         <span class="nav-count" id="navCountHome"></span>
-        <kbd class="nav-kbd">1</kbd>
     </button>
     <button id="navDiscover" class="nav-button" onclick="showPage('discover', null, true)">
         <svg class="icon" viewBox="0 0 24 24">
@@ -448,7 +443,6 @@
             <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>
         </svg>
         <span class="nav-label">Explore</span>
-        <kbd class="nav-kbd">2</kbd>
     </button>
     <button id="navLibrary" class="nav-button" onclick="showPage('library')">
         <svg class="icon" viewBox="0 0 24 24">
@@ -459,7 +453,6 @@
         </svg>
         <span class="nav-label">Library</span>
         <span class="nav-count" id="navCountLibrary"></span>
-        <kbd class="nav-kbd">3</kbd>
     </button>
     <button id="navUpcoming" class="nav-button" onclick="showPage('upcoming')">
         <svg class="icon" viewBox="0 0 24 24">
@@ -470,7 +463,6 @@
         </svg>
         <span class="nav-label">Upcoming</span>
         <span class="nav-count" id="navCountUpcoming"></span>
-        <kbd class="nav-kbd">4</kbd>
     </button>
     <!-- Computers only: what to watch next, filled by updateSidebarExtras(). -->
     <div class="sidebar-upnext" id="sidebarUpNext"></div>
