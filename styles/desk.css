@@ -116,7 +116,7 @@ html[data-theme="dark"] body {
     background-attachment: fixed;
 }
 h1, h2, h3, .auth-title, .confirm-title, .category-title, .modal-title,
-.home-name, .stat-value { font-family: var(--nv-head); letter-spacing: -0.02em; }
+.home-name { font-family: var(--nv-head); letter-spacing: -0.02em; font-weight: 700; }
 
 /* mono labels: "// continue watching" */
 .section-title, .category-title, .continue-group-title {
@@ -127,9 +127,15 @@ h1, h2, h3, .auth-title, .confirm-title, .category-title, .modal-title,
     text-transform: lowercase;
     color: var(--text-muted);
 }
-.section-title::before, .category-title::before { content: "// "; color: var(--nv-blue); }
+.section-title::before, .category-title::before, .continue-group-title::before {
+    content: "//";
+    width: auto; height: auto; border-radius: 0; background: none;
+    margin-right: 6px;
+    color: var(--nv-blue);
+}
 html[data-theme="dark"] .section-title::before,
-html[data-theme="dark"] .category-title::before { color: var(--blue); }
+html[data-theme="dark"] .category-title::before,
+html[data-theme="dark"] .continue-group-title::before { color: var(--blue); }
 .home-subtitle, .stat-label, .home-greeting {
     font-family: var(--nv-mono);
     font-size: 11px;
@@ -137,8 +143,15 @@ html[data-theme="dark"] .category-title::before { color: var(--blue); }
 }
 
 /* ================= surfaces ================= */
-.card, .search-card, .continue-card, .upcoming-card, .stat, .hero-card,
-.analytics-card, .empty-state, .settings-row, .episode, .dormant-nudge,
+/* poster cards and stat tiles are not boxes: art / hairlines carry them */
+.card, .stat, .episode {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+}
+.card:hover { box-shadow: none; border: 0; }
+.search-card, .continue-card, .upcoming-card, .hero-card,
+.analytics-card, .empty-state, .settings-row, .dormant-nudge,
 .confirm-card, .auth-overlay-card, .modal-sheet {
     background: var(--surface);
     border: 1px solid var(--nv-line);
@@ -158,7 +171,7 @@ html[data-theme="dark"] .category-title::before { color: var(--blue); }
     background: linear-gradient(90deg, var(--nv-blue), var(--nv-blue-2), var(--nv-cyan));
     pointer-events: none;
 }
-.card:hover, .continue-card:hover, .search-card:hover, .upcoming-card:hover {
+.continue-card:hover, .search-card:hover, .upcoming-card:hover {
     border-color: rgba(var(--blue-rgb), 0.5);
     box-shadow: 0 10px 24px -14px rgba(var(--blue-rgb), 0.45);
 }
@@ -177,7 +190,7 @@ html[data-theme="dark"] .category-title::before { color: var(--blue); }
     border-radius: var(--radius-sm);
     font-family: var(--nv-body);
     font-weight: 700;
-    box-shadow: 0 6px 16px -8px rgba(42, 95, 214, 0.65);
+    box-shadow: 0 1px 2px rgba(42, 95, 214, 0.3), 0 6px 14px -10px rgba(42, 95, 214, 0.55);
 }
 html[data-theme="dark"] .action-button, html[data-theme="dark"] .auth-btn,
 html[data-theme="dark"] .confirm-btn.primary, html[data-theme="dark"] .empty-state-cta,
@@ -195,6 +208,22 @@ html[data-theme="dark"] .segmented-btn.active, html[data-theme="dark"] .header-d
     box-shadow: none;
 }
 .google-auth-btn:hover, .settings-entry-btn:hover { border-color: rgba(var(--blue-rgb), 0.5); background: var(--nv-tint); }
+
+/* settings groups: rows are separated by hairlines, never boxed inside the card */
+.analytics-card .settings-row, .settings-card .settings-row {
+    background: transparent; border: 0; box-shadow: none; border-radius: 0;
+}
+.analytics-card .settings-row + .settings-row, .settings-card .settings-row + .settings-row {
+    border-top: 1px solid var(--nv-line);
+}
+.dormant-nudge-actions .confirm-btn { white-space: nowrap; }
+
+/* button variants keep their meaning in both themes */
+.action-button.danger, .confirm-btn.danger { background: var(--danger); color: #fff; box-shadow: 0 1px 2px rgba(198, 40, 40, 0.3); }
+.action-button.warning { background: #F59E0B; color: #2A1800; box-shadow: 0 1px 2px rgba(245, 158, 11, 0.3); }
+html[data-theme="dark"] .action-button.danger, html[data-theme="dark"] .confirm-btn.danger { background: #FF6B70; color: #1A0A0A; }
+html[data-theme="dark"] .action-button.warning { background: #FBBF24; color: #2A1800; }
+#episodeModalTitle { font-family: var(--nv-body); font-weight: 800; }
 
 /* ================= chips, toggles, inputs ================= */
 .category-chip, .cinema-chip, .segmented-btn {
@@ -261,7 +290,8 @@ input[type="date"], input[type="search"], select, textarea {
 .close-button { background: var(--surface); border: 1px solid var(--nv-line); box-shadow: none; }
 .confirm-overlay { background: rgba(16, 24, 48, 0.5); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 .progress-bar-fill, .progress-fill, .continue-progress-fill { background: linear-gradient(90deg, var(--nv-blue), var(--nv-blue-2)); }
-.stat-value { font-weight: 800; letter-spacing: -0.03em; }
+.stat-value, #totalWatchTime { font-family: var(--nv-body); font-weight: 800; letter-spacing: -0.02em; }
+#totalWatchTime { white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }
 ::selection { background: rgba(var(--blue-rgb), 0.25); }
 
 /* ================= PHONE shell: docked bottom bar ================= */
@@ -272,7 +302,7 @@ input[type="date"], input[type="search"], select, textarea {
     height: calc(64px + env(safe-area-inset-bottom, 0px));
     padding: 6px 10px calc(6px + env(safe-area-inset-bottom, 0px));
     gap: 4px;
-    background: var(--glass-chrome-fill);
+    background: var(--surface, #fff);
     border: 0;
     border-top: 1px solid var(--nv-line);
     border-radius: 0;
@@ -325,7 +355,7 @@ body { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
         top: 22px; left: 18px; right: 18px; height: 40px;
         align-items: center;
         padding-left: 48px;
-        font-family: var(--nv-head); font-weight: 800; font-size: 21px; letter-spacing: -0.03em;
+        font-family: var(--nv-head); font-weight: 700; font-size: 20px; letter-spacing: -0.02em;
         color: var(--text);
         background: url("https://www.novawatch.site/images/NovaWatch_App_Icon.png") left center / 38px 38px no-repeat;
         border-radius: 0; box-shadow: none; animation: none; opacity: 1;
@@ -353,6 +383,21 @@ body { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
         gap: 26px 18px;
     }
     .tab-content-wrapper { gap: 30px; }
+    /* lists of rows become card grids instead of stretching across the screen */
+    .search-results-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(440px, 1fr));
+        gap: 14px 16px;
+        align-content: start;
+    }
+    .search-results-grid > * { margin: 0; min-width: 0; }
+    .continue-group {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(440px, 1fr));
+        column-gap: 16px;
+        align-content: start;
+    }
+    .continue-group-title { grid-column: 1 / -1; }
 
     /* dialogs: centred Desk panels instead of full-screen takeovers */
     .modal {
@@ -384,13 +429,13 @@ body { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
 @media (min-width: 900px) {
     #authScreen { padding-left: 46%; }
     #authScreen::before {
-        content: "NovaWatch\A\A Everything you watch,\A in one place.";
-        white-space: pre;
+        content: "NovaWatch\A Everything you watch, in one place.";
+        white-space: pre-wrap; overflow-wrap: break-word;
         position: fixed; left: 0; top: 0; bottom: 0; width: 46%;
         display: flex; flex-direction: column; justify-content: flex-end;
         padding: 56px;
         box-sizing: border-box;
-        font-family: var(--nv-head); font-weight: 800; font-size: 40px; line-height: 1.15; letter-spacing: -0.03em;
+        font-family: var(--nv-head); font-weight: 700; font-size: clamp(26px, 2.6vw, 38px); line-height: 1.2; letter-spacing: -0.02em;
         color: #fff;
         background:
             radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.16) 1px, transparent 0) 0 0 / 22px 22px,
