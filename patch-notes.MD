@@ -1,3 +1,16 @@
+# NovaWatch — v1.7.0
+
+## Settings, redesigned
+
+- Your profile sits on the drifting poster wall with your hours watched, episodes, movies, achievements and day streak.
+- Four quick tiles: Achievements, Streaming region, Library display and Install app.
+- Profile: display name, username (with Copy), email, sign-in method and member-since date.
+- Watching: release alerts, plus a new "Refresh show info" button that updates every show and film from TMDB on demand.
+- Account & data: export, a new "Change password" option that emails a reset link (email accounts only), sign out and delete account.
+- App: a new "Check for updates" button, Privacy & Terms, version, keyboard shortcuts (computers) and TMDB / JustWatch data credits.
+
+---
+
 # NovaWatch — v1.6.1
 
 ## Changes

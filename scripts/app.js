@@ -58,7 +58,7 @@ const TMDB_API_KEY = "c8dc4239290060d91afd45c40d8182b7";
 // release is cut. Displayed with a "v" prefix in Settings (see below) -
 // full semver-style "1.0.0" rather than a bare major version, since that
 // reads as the more polished, deliberate release number it's meant to be.
-const APP_VERSION = "1.6.1";
+const APP_VERSION = "1.7.0";
 // Derived from the page's actual current origin rather than hardcoded, so
 // this can never silently mismatch whatever domain/subdomain variant the
 // site is really being served from (e.g. bare novawatch.site vs
@@ -675,6 +675,7 @@ const LIBRARY_VISIBILITY_CATEGORIES = [
 ];
 
 function renderLibraryDisplayModal() {
+    try { if (document.getElementById('settingsLibDisplaySub')) renderSettingsExtras(); } catch (e) {}
     const container = document.getElementById('libraryDisplayList');
     if (!container) return;
     const prefs = getLibraryVisibilityPrefs();
@@ -2656,6 +2657,7 @@ function openSettingsSheet() {
     if (modal.classList.contains("open")) return;
     modal.classList.add("open");
     lockBodyScroll("settingsModal");
+    try { renderSettingsExtras(); } catch (e) { console.warn("Settings extras:", e); }
     // Same drifting poster wall as the sign-in screen, behind the profile.
     const src = document.getElementById("authPosterWall");
     const dst = document.getElementById("settingsPosterWall");
@@ -8600,6 +8602,160 @@ if ("serviceWorker" in navigator) {
 }
 
 /* =========================================================
+   SETTINGS EXTRAS
+   Headline numbers in the Settings hero, the Profile section's details,
+   and the small actions that live only in Settings (copy username,
+   refresh show info, password reset, check for updates, install).
+========================================================= */
+function settingsWatchTotals() {
+    let minutes = 0, episodes = 0, movies = 0;
+    (state.library || []).forEach(item => {
+        if (item.type === 'movie') {
+            if (item.watched) {
+                movies++;
+                const m = (item.runtime || "").match(/(\d+)/);
+                minutes += (m ? parseInt(m[1], 10) : 120) * (1 + (item.rewatchCount || 0));
+            }
+        } else if (item.episodes) {
+            item.episodes.filter(ep => ep.watched).forEach(ep => {
+                episodes++;
+                const m = (ep.runtime || "").match(/(\d+)/);
+                minutes += (m ? parseInt(m[1], 10) : 45) * (1 + (ep.rewatchCount || 0));
+            });
+        }
+    });
+    return { minutes, episodes, movies };
+}
+
+function renderSettingsExtras() {
+    const t = settingsWatchTotals();
+    const hours = Math.round(t.minutes / 60);
+    const profile = state.profiles && state.profiles[0] ? state.profiles[0] : null;
+    const unlocked = profile && profile.unlockedAchievements ? profile.unlockedAchievements.length : 0;
+    const stats = document.getElementById("settingsStats");
+    if (stats) {
+        const cell = (v, k) => `<div class="sv-stat"><span class="sv-stat-v">${v}</span><span class="sv-stat-k">${k}</span></div>`;
+        stats.innerHTML =
+            cell(hours.toLocaleString(), "hours") +
+            cell(t.episodes.toLocaleString(), "episodes") +
+            cell(t.movies.toLocaleString(), "movies") +
+            cell(`${unlocked}/${ACHIEVEMENTS.length}`, "unlocked") +
+            cell(state.currentStreak || 0, "day streak");
+    }
+
+    const user = auth && auth.currentUser ? auth.currentUser : null;
+    const setText = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+    setText("settingsDisplayNameLine", (profile && profile.name) || (user && user.displayName) || "Not set");
+    setText("settingsUsernameLine", state.username ? `@${state.username}` : "Not set");
+    setText("settingsEmailLine", (user && user.email) || "—");
+    const providers = user ? (user.providerData || []).map(p => p && p.providerId) : [];
+    const methods = [];
+    if (providers.includes("google.com")) methods.push("Google");
+    if (providers.includes("password")) methods.push("Email & password");
+    setText("settingsProviderLine", methods.length ? methods.join(" + ") : (user ? "Email & password" : "—"));
+    let since = "—";
+    try {
+        const created = user && user.metadata && user.metadata.creationTime;
+        if (created) since = new Date(created).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
+    } catch (e) {}
+    setText("settingsMemberLine", since);
+    const memberRow = document.getElementById("settingsMemberLine");
+    if (memberRow && memberRow.closest(".sv-row")) memberRow.closest(".sv-row").style.display = since === "—" ? "none" : "";
+    setText("settingsSinceLine", since !== "—" ? `Member since ${since}` : "");
+
+    // Password reset only makes sense for accounts that have a password.
+    const pwRow = document.getElementById("settingsPasswordRow");
+    if (pwRow) pwRow.style.display = (user && providers.includes("password")) || (user && providers.length === 0) ? "" : "none";
+
+    try {
+        const prefs = getLibraryVisibilityPrefs();
+        const on = LIBRARY_VISIBILITY_CATEGORIES.filter(c => prefs[c.key]).length;
+        setText("settingsLibDisplaySub", `${on} of ${LIBRARY_VISIBILITY_CATEGORIES.length} shown`);
+    } catch (e) {}
+
+    const installed = isRunningStandalone();
+    setText("settingsInstallSub", installed ? "Installed" : (isIOSDevice() ? "Home Screen" : "Add to device"));
+    const tile = document.getElementById("settingsInstallTile");
+    if (tile) tile.classList.toggle("done", installed);
+}
+
+async function copySettingsUsername() {
+    const label = document.getElementById("settingsCopyLabel");
+    if (!state.username) return;
+    try {
+        const text = `@${state.username}`;
+        try { await navigator.clipboard.writeText(text); }
+        catch (err) {
+            const ta = document.createElement("textarea");
+            ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+            document.body.appendChild(ta); ta.select();
+            const ok = document.execCommand("copy"); ta.remove();
+            if (!ok) throw err;
+        }
+        if (label) { label.textContent = "Copied"; setTimeout(() => { label.textContent = "Copy"; }, 1600); }
+    } catch (e) {
+        if (label) { label.textContent = "Can't copy"; setTimeout(() => { label.textContent = "Copy"; }, 1600); }
+    }
+}
+
+async function refreshLibraryFromSettings() {
+    const label = document.getElementById("settingsRefreshLabel");
+    const line = document.getElementById("settingsRefreshLine");
+    if (!label || label.dataset.busy) return;
+    if (!state.library || state.library.length === 0) {
+        if (line) line.textContent = "Nothing to refresh yet - add a show first.";
+        return;
+    }
+    label.dataset.busy = "1";
+    label.textContent = "Refreshing…";
+    try {
+        await checkLibraryForUpdates();
+        if (line) line.textContent = `Up to date · checked ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+    } catch (e) {
+        if (line) line.textContent = "Couldn't reach TMDB. Check your connection and try again.";
+    }
+    label.textContent = "Refresh";
+    delete label.dataset.busy;
+    try { renderSettingsExtras(); } catch (e) {}
+}
+
+async function sendPasswordResetFromSettings() {
+    const line = document.getElementById("settingsPasswordLine");
+    const user = auth && auth.currentUser;
+    if (!user || !user.email) return;
+    if (line) line.textContent = "Sending…";
+    try {
+        await auth.sendPasswordResetEmail(user.email);
+        if (line) line.textContent = `Reset link sent to ${user.email}`;
+    } catch (e) {
+        if (line) line.textContent = "Couldn't send the link. Try again in a moment.";
+    }
+}
+
+async function checkForUpdatesFromSettings() {
+    const line = document.getElementById("settingsUpdateLine");
+    if (line) line.textContent = "Checking…";
+    await checkForAppUpdate();
+    // If a newer build exists the page reloads itself; still here means current.
+    setTimeout(() => { if (line) line.textContent = `You're on the latest version (v${APP_VERSION}).`; }, 900);
+}
+
+function openInstallInstructions() {
+    if (isRunningStandalone()) return;
+    const instructionsEl = document.getElementById("addToHomeScreenInstructions");
+    if (instructionsEl) {
+        instructionsEl.textContent = isIOSDevice()
+            ? "Tap the Share icon in Safari's toolbar, then \"Add to Home Screen\"."
+            : "Open your browser's menu, then choose \"Install app\" or \"Add to Home Screen\".";
+    }
+    const modal = document.getElementById("addToHomeScreenModal");
+    if (modal && !modal.classList.contains("open")) {
+        modal.classList.add("open");
+        lockBodyScroll("addToHomeScreenModal");
+    }
+}
+
+/* =========================================================
    SIDEBAR EXTRAS (computers) + KEYBOARD SHORTCUTS
    Counts beside each menu item, and an "Up next" poster above the
    account chip. Cheap to recompute, so it simply runs whenever the
@@ -8735,7 +8891,7 @@ window.addEventListener("load", () => {
    update never throws away half-written input - it applies as soon as
    they leave it.
 ========================================================= */
-const APP_BUILD = "2026-12-17.8";
+const APP_BUILD = "2026-12-17.9";
 let updatePending = false;
 let reloadingForUpdate = false;
 
