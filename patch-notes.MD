@@ -1,3 +1,11 @@
+# NovaWatch — v1.6.1
+
+## Changes
+
+- Computer sidebar: the blue tint over the poster wall is gone, so the posters show in full colour. The logo sits on a white tile and every menu item has a frosted backing, so everything stays readable.
+
+---
+
 # NovaWatch — v1.6.0
 
 ## Changes

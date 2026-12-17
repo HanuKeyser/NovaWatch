@@ -1036,3 +1036,43 @@ body { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
     #achievementsModal, #libraryDisplayModal, #regionPickerModal, #avatarPickerModal { left: var(--nv-side) !important; width: auto !important; }
     .sidebar-wall.ready { opacity: .38; }
 }
+
+/* v1.6.1 — sidebar: posters without the blue tint, frosted menu, visible logo */
+.sidebar-brand { display: none; }
+@media (min-width: 1024px) {
+    .bottom-nav { background: #0B0F1C !important; padding-top: 20px !important; }
+    .bottom-nav::before { display: none !important; }
+    .bottom-nav::after {
+        background: linear-gradient(180deg, rgba(8,10,20,.55) 0%, rgba(8,10,20,.15) 22%, rgba(8,10,20,.15) 70%, rgba(8,10,20,.6) 100%) !important;
+    }
+    .sidebar-wall { mix-blend-mode: normal !important; }
+    .sidebar-wall.ready { opacity: .75 !important; }
+    .sidebar-brand {
+        display: flex; align-items: center; gap: 12px; margin: 0 0 18px; padding: 10px 12px;
+        border-radius: 14px; color: #fff; font: 700 20px var(--nv-head); letter-spacing: -.02em;
+        background: rgba(10,14,28,.62); border: 1px solid rgba(255,255,255,.14);
+        -webkit-backdrop-filter: blur(14px) saturate(160%); backdrop-filter: blur(14px) saturate(160%);
+    }
+    .sidebar-brand-logo { width: 38px; height: 38px; border-radius: 11px; background: #fff; display: grid; place-items: center; flex: none; box-shadow: 0 4px 12px rgba(0,0,0,.35); }
+    .sidebar-brand-logo img { width: 30px; height: 30px; object-fit: contain; }
+    .sidebar-label { color: #fff !important; opacity: .85; text-shadow: 0 1px 6px rgba(0,0,0,.8); }
+    .nav-button {
+        background: rgba(10,14,28,.6) !important; border: 1px solid rgba(255,255,255,.1) !important;
+        -webkit-backdrop-filter: blur(14px) saturate(160%); backdrop-filter: blur(14px) saturate(160%);
+        color: #fff !important; margin-bottom: 4px;
+    }
+    .nav-button:hover { background: rgba(10,14,28,.78) !important; border-color: rgba(255,255,255,.25) !important; }
+    .nav-button.active { background: #fff !important; color: var(--nv-blue) !important; border-color: #fff !important; }
+    .nav-button .icon { background: rgba(255,255,255,.14) !important; }
+    .nav-button.active .icon { background: var(--nv-blue) !important; }
+    .nav-count { background: rgba(255,255,255,.2) !important; }
+    .nav-button.active .nav-count { background: var(--nv-tint) !important; color: var(--nv-blue) !important; }
+    .sidebar-upnext-btn, .sidebar-account {
+        background: rgba(10,14,28,.66) !important; border: 1px solid rgba(255,255,255,.14) !important;
+        -webkit-backdrop-filter: blur(14px) saturate(160%); backdrop-filter: blur(14px) saturate(160%);
+    }
+    .sidebar-upnext-btn:hover, .sidebar-account:hover { background: rgba(10,14,28,.82) !important; }
+    body:has(#settingsModal.open) .nav-button.active { background: rgba(10,14,28,.6) !important; color: #fff !important; border-color: rgba(255,255,255,.1) !important; }
+    body:has(#settingsModal.open) .nav-button.active .icon { background: rgba(255,255,255,.14) !important; }
+    body:has(#settingsModal.open) .sidebar-account { background: #fff !important; color: var(--nv-ink); }
+}
