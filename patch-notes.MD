@@ -1,3 +1,12 @@
+# NovaWatch — v1.12.7
+
+## Fixes
+
+- **Terms link on Join** – The Terms of Service & Privacy Notice link on the Join form now opens the page. It was opening behind the sign-in screen.
+- **Privacy Notice** – Now explains who can find you and what they can see, since people search arrived in v1.12.5.
+
+---
+
 # NovaWatch — v1.12.6
 
 ## Fixes

@@ -2659,3 +2659,8 @@ html:not(#nv-b) .nv-switch:disabled { opacity: .45; cursor: default; }
 .pp-tmdb-logo { margin: 4px 0 12px; }
 .sv-tmdb-logo img { display: block; height: 12px; width: auto; max-width: 100%; }
 .pp-tmdb-logo img { display: block; height: 14px; width: auto; max-width: 100%; }
+
+/* v1.12.7: Privacy & Terms opens from the Join form's link while signed
+   out, so it has to sit above the full-screen sign-in layer (z 1000).
+   The sign-in screen itself is unchanged. */
+#pageOverlayModal { z-index: 1200 !important; }
