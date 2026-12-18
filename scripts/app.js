@@ -58,7 +58,7 @@ const TMDB_API_KEY = "c8dc4239290060d91afd45c40d8182b7";
 // release is cut. Displayed with a "v" prefix in Settings (see below) -
 // full semver-style "1.0.0" rather than a bare major version, since that
 // reads as the more polished, deliberate release number it's meant to be.
-const APP_VERSION = "1.12.7";
+const APP_VERSION = "1.12.8";
 // Derived from the page's actual current origin rather than hardcoded, so
 // this can never silently mismatch whatever domain/subdomain variant the
 // site is really being served from (e.g. bare novawatch.site vs
@@ -125,6 +125,19 @@ const AVATAR_OPTIONS = [
 // picker afterward, this just picks where they start from.
 function randomAvatarId() {
     return AVATAR_OPTIONS[Math.floor(Math.random() * AVATAR_OPTIONS.length)].id;
+}
+
+// v1.12.8: every account always has one of the 8 avatars. Returns true
+// when it had to assign one (missing, or not one of the 8), so the caller
+// can save it.
+function isValidAvatarId(id) {
+    return AVATAR_OPTIONS.some(a => a.id === id);
+}
+function ensureValidAvatar() {
+    if (!state.profiles || !state.profiles[0]) return false;
+    if (isValidAvatarId(state.profiles[0].avatarId)) return false;
+    state.profiles[0].avatarId = randomAvatarId();
+    return true;
 }
 
 function getSelectedAvatar() {
@@ -344,6 +357,7 @@ function closeAvatarPickerOutside(event) {
 
 async function selectAvatar(avatarId) {
     if (!state.profiles || !state.profiles[0]) return;
+    if (!isValidAvatarId(avatarId)) return;
     // saveUserProfile() resolves to false (never throws) on a failed
     // Firestore write, so the previous version here always optimistically
     // closed the picker and moved on even when nothing was actually saved -
@@ -1724,7 +1738,24 @@ function formatReleaseDescription(dateStr) {
     const formatted = formatDateWithReleaseTime(dateStr);
     if (formatted === 'TBA') return 'TBA';
     if (isReleased(dateStr)) return formatted;
-    return `${formatted} \u00b7 ${getCountdown(dateStr)}`;
+    return formatReleaseDayLine(dateStr, { weekday: false });
+}
+
+// v1.12.8: one release-date line everywhere a date shows with how soon it
+// is - "Saturday 19 December | Tomorrow", or "1 January 2027 | In 2
+// weeks" (the year only shows when it isn't this year). Replaces the big
+// separate "Tomorrow" badge on the Upcoming hero.
+function formatReleaseDayLine(dateStr, opts = {}) {
+    if (!dateStr) return 'Date to be announced';
+    const d = new Date(dateStr);
+    if (isNaN(d.getTime())) return 'Date to be announced';
+    const fmt = { day: 'numeric', month: opts.shortMonth ? 'short' : 'long' };
+    if (opts.weekday !== false) fmt.weekday = 'long';
+    if (d.getFullYear() !== new Date().getFullYear()) fmt.year = 'numeric';
+    const date = d.toLocaleDateString(undefined, fmt);
+    const n = daysUntil(dateStr);
+    const rel = n <= 0 ? (isReleased(dateStr) ? 'Out now' : 'Today') : getCountdown(dateStr);
+    return `${date} | ${rel}`;
 }
 
 // Same plain local-calendar-day formatting, for a non-release timestamp
@@ -2088,7 +2119,7 @@ async function submitChosenUsername() {
         // Google sign-in before this screen is ever shown, but this
         // covers any account that somehow reached here without one
         // (e.g. one created before that fix existed).
-        if (state.profiles && state.profiles[0] && !state.profiles[0].avatarId) {
+        if (state.profiles && state.profiles[0] && !isValidAvatarId(state.profiles[0].avatarId)) {
             state.profiles[0].avatarId = randomAvatarId();
         }
         state.username = username;
@@ -2503,7 +2534,7 @@ async function handleSignUp() {
             // of one of the 8 curated avatars - not just on first paint,
             // permanently, since nothing else in the app ever assigns
             // one afterward on its own.
-            if (!state.profiles[0].avatarId) {
+            if (!isValidAvatarId(state.profiles[0].avatarId)) {
                 state.profiles[0].avatarId = randomAvatarId();
             }
         }
@@ -4240,6 +4271,13 @@ async function proceedToApp(user, authScreen, mainApp) {
                             state.region = await detectDefaultRegion();
                             await saveUserProfile();
                         }
+                        // Accounts saved without one of the 8 avatars
+                        // (older sign-ups, or an id that isn't one of the
+                        // 8) get one now and keep it.
+                        if (ensureValidAvatar()) {
+                            await saveUserProfile();
+                            schedulePublicProfileSync(3000);
+                        }
                     } else {
                         if (user.displayName && state.profiles && state.profiles[0]) {
                             state.profiles[0].name = user.displayName;
@@ -4250,7 +4288,7 @@ async function proceedToApp(user, authScreen, mainApp) {
                         // first-time Google sign-in kept the guest default's
                         // null avatarId forever, falling back to initials
                         // instead of one of the 8 curated avatars.
-                        if (state.profiles && state.profiles[0] && !state.profiles[0].avatarId) {
+                        if (state.profiles && state.profiles[0] && !isValidAvatarId(state.profiles[0].avatarId)) {
                             state.profiles[0].avatarId = randomAvatarId();
                         }
                         state.region = await detectDefaultRegion();
@@ -6578,7 +6616,7 @@ function renderCinemaSection() {
     const rows = list.map(m => {
         const d = new Date(m.release_date + "T12:00:00");
         const n = daysUntil(d.toISOString());
-        const when = n <= 0 ? "Today" : n === 1 ? "Tomorrow" : d.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+        const when = formatReleaseDayLine(d.toISOString(), { weekday: false, shortMonth: true });
         const inLib = (state.library || []).some(s => s.tmdbId === m.id && s.type === 'movie');
         return `
             <button class="up-row" onclick="openSearchResultDetails(${m.id}, 'movie')">
@@ -6647,8 +6685,6 @@ function renderUpcomingBuckets(container, entries) {
     const nextDate = dateOf(next);
     const nd = new Date(nextDate);
     const days = daysUntil(nextDate);
-    const bigNum = days <= 0 ? "Today" : (days === 1 ? "Tomorrow" : String(days));
-    const bigUnit = days > 1 ? "days to go" : "";
     const art = next.item.backdrop || next.item.poster || "";
     const nextMeta = next.type === 'tv'
         ? `S${next.episode.season} · E${next.episode.number}${next.episode.title ? ` · ${escapeHTML(next.episode.title)}` : ''}`
@@ -6694,7 +6730,7 @@ function renderUpcomingBuckets(container, entries) {
                     <span class="up-day-num">${valid ? d.getDate() : "—"}</span>
                     <span class="up-day-txt">
                         <span class="up-day-name">${valid ? d.toLocaleDateString(undefined, { weekday: "long" }) : "TBA"}</span>
-                        <span class="up-day-rel">${valid ? d.toLocaleDateString(undefined, { month: "long" }) + " · " : ""}${rel}</span>
+                        <span class="up-day-rel">${valid ? d.toLocaleDateString(undefined, { month: "long" }) + " | " : ""}${rel}</span>
                     </span>
                     <span class="up-day-count">${g.items.length}</span>
                 </div>
@@ -6711,14 +6747,10 @@ function renderUpcomingBuckets(container, entries) {
                     <div class="up-kicker">// next release</div>
                     <div class="up-hero-title">${escapeHTML(next.item.title)}</div>
                     <div class="up-hero-meta">${nextMeta}</div>
-                    <div class="up-hero-when">${isNaN(nd) ? "Date to be announced" : nd.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}</div>
+                    <div class="up-hero-when">${isNaN(nd) ? "Date to be announced" : escapeHTML(formatReleaseDayLine(nextDate))}</div>
                     <div class="up-hero-actions">
                         <button class="up-btn primary" onclick="openUpcomingEntry(event, '${next.item.id}', '${next.type === 'tv' ? next.episode.id : ''}')">${next.type === 'tv' ? 'View episode' : 'View details'}</button>
                     </div>
-                </div>
-                <div class="up-hero-count">
-                    <span class="up-hero-big${days <= 1 ? ' is-word' : ''}">${bigNum}</span>
-                    <span class="up-hero-unit">${bigUnit}</span>
                 </div>
                 <div class="up-stats">
                     <div class="sv-stat"><span class="sv-stat-v">${weekCount}</span><span class="sv-stat-k">this week</span></div>
@@ -7245,7 +7277,7 @@ async function saveDisplayName() {
             state.profiles[0].initials = name.charAt(0).toUpperCase();
             // Defensive, same as the other profile-creation call sites -
             // covers any account that still somehow has no avatarId set.
-            if (!state.profiles[0].avatarId) {
+            if (!isValidAvatarId(state.profiles[0].avatarId)) {
                 state.profiles[0].avatarId = randomAvatarId();
             }
         }
@@ -9751,7 +9783,7 @@ window.addEventListener("load", () => {
    update never throws away half-written input - it applies as soon as
    they leave it.
 ========================================================= */
-const APP_BUILD = "2026-12-18.8";
+const APP_BUILD = "2026-12-18.9";
 let updatePending = false;
 let reloadingForUpdate = false;
 

@@ -1,3 +1,15 @@
+# NovaWatch — v1.12.8
+
+## New
+
+- **Always a profile picture** – Every account now has one of the 8 NovaWatch avatars. New accounts get one at random when they're made, and accounts without one get one the next time they open NovaWatch. You can still switch to any of the 8 in Settings.
+
+## Fixes
+
+- **Release dates read in one line** – Upcoming's next release now shows the date and how soon it is together, like "Saturday 19 December | Tomorrow", in place of the big separate badge. The same style is used for release dates in Upcoming, Now in cinemas and on show, movie and episode pages.
+
+---
+
 # NovaWatch — v1.12.7
 
 ## Fixes
