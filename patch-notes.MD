@@ -1,3 +1,11 @@
+# NovaWatch — v1.12.3
+
+## Fixes
+
+- **Scrolling stops at the end** – Pages and windows no longer bounce past the top or bottom of their content on iPhone, in Safari or the Home Screen app.
+
+---
+
 # NovaWatch — v1.12.2
 
 ## New

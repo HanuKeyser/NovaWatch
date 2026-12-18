@@ -2598,3 +2598,11 @@ html:not(#nv-b) .ach-row.locked .ach-state { color: var(--gf-mute) !important; }
         padding-bottom: env(safe-area-inset-bottom, 0px) !important; overflow-y: auto !important;
     }
 }
+
+/* v1.12.3: scrolling stops at the end of the content. No rubber-band
+   bounce past the top or bottom of a page or window, in Safari or the
+   Home Screen app (iOS 16+ honours overscroll-behavior: none). */
+html, body { overscroll-behavior: none !important; }
+.modal, .modal .modal-sheet, .modal .modal-content, .confirm-overlay, .confirm-overlay *,
+#settingsModal, #settingsModal *, .page-overlay, .page-overlay *, .nv-trailer,
+#regionPickerList, .search-results { overscroll-behavior-y: none !important; }
