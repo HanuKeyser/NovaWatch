@@ -2651,6 +2651,11 @@ html:not(#nv-b) .nv-switch:disabled { opacity: .45; cursor: default; }
 .pub-meta { font: 500 11px var(--nv-mono); color: var(--gf-mute); margin-top: -3px; }
 .up-profile-loading { margin-top: 10px; }
 
-/* TMDB attribution logo (official short logo from themoviedb.org/about/logos-attribution) */
-.sv-tmdb-logo { display: block; width: 92px; height: auto; margin-top: 10px; }
-.pp-tmdb-logo { display: block; width: 110px; height: auto; margin: 4px 0 12px; }
+/* TMDB attribution logo: TMDB's own files from themoviedb.org/about/logos-attribution,
+   the short logo on phones and the long one from 768px up. images/tmdb-logo.png
+   is only a fallback if TMDB's file can't load. */
+.sv-tmdb-logo, .pp-tmdb-logo { display: block; line-height: 0; }
+.sv-tmdb-logo { margin-top: 10px; }
+.pp-tmdb-logo { margin: 4px 0 12px; }
+.sv-tmdb-logo img { display: block; height: 12px; width: auto; max-width: 100%; }
+.pp-tmdb-logo img { display: block; height: 14px; width: auto; max-width: 100%; }

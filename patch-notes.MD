@@ -1,3 +1,11 @@
+# NovaWatch — v1.12.6
+
+## Fixes
+
+- **TMDB logo fits each screen** – Phones show TMDB's short logo and tablets and computers show its long logo, both straight from TMDB's own logo files.
+
+---
+
 # NovaWatch — v1.12.5
 
 ## New
