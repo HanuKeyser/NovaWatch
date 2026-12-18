@@ -2664,3 +2664,14 @@ html:not(#nv-b) .nv-switch:disabled { opacity: .45; cursor: default; }
    out, so it has to sit above the full-screen sign-in layer (z 1000).
    The sign-in screen itself is unchanged. */
 #pageOverlayModal { z-index: 1200 !important; }
+
+/* v1.12.9: the poster columns now size to their posters. Before, a column
+   was only as tall as the panel, so "-50%" moved it a fraction of one
+   copy and the loop snapped back mid-flow - every poster on screen then
+   jumped to a different one. Now -50% is exactly one copy of the column,
+   so the loop has no seam and a poster keeps its image while it's in view. */
+.auth-wall-col { align-self: flex-start !important; height: max-content !important; }
+
+/* v1.12.9: no logo above "Welcome to NovaWatch" - the NovaWatch mark is
+   already on the poster side. Only the sign-in / join screen. */
+html:not(#nv-b) #authScreen .auth-logo { display: none !important; }

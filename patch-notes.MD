@@ -1,3 +1,12 @@
+# NovaWatch — v1.12.9
+
+## Fixes
+
+- **Sign-in posters stay put** – The poster columns on the sign-in screen used to jump back partway through their loop, so every poster on screen suddenly became a different one. The columns now loop without a jump, so a poster keeps its picture while it's in view and new ones still come in as the columns move. The wall also keeps the same posters for the day, so an update doesn't reshuffle it.
+- **One logo on sign-in** – The logo above "Welcome to NovaWatch" is gone, since the NovaWatch mark is already on the poster side.
+
+---
+
 # NovaWatch — v1.12.8
 
 ## New

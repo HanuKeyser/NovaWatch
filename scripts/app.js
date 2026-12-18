@@ -58,7 +58,7 @@ const TMDB_API_KEY = "c8dc4239290060d91afd45c40d8182b7";
 // release is cut. Displayed with a "v" prefix in Settings (see below) -
 // full semver-style "1.0.0" rather than a bare major version, since that
 // reads as the more polished, deliberate release number it's meant to be.
-const APP_VERSION = "1.12.8";
+const APP_VERSION = "1.12.9";
 // Derived from the page's actual current origin rather than hardcoded, so
 // this can never silently mismatch whatever domain/subdomain variant the
 // site is really being served from (e.g. bare novawatch.site vs
@@ -9547,14 +9547,21 @@ function buildWallHTML(urls, cols = 5, per = 8) {
         const list = [];
         for (let i = 0; i < per; i++) list.push(pool[(k++) % pool.length]);
         const imgs = list.map(u => `<img src="${u}" alt="" decoding="async" onerror="this.style.visibility='hidden'">`).join("");
-        html += `<div class="auth-wall-col${c % 2 ? ' down' : ''}" style="animation-duration:${90 + c * 11}s;animation-delay:-${(c * 13) % 40}s"><div>${imgs}</div><div>${imgs}</div></div>`;
+        // The delay follows the clock (v1.12.9), so a page reload - like
+        // the one that applies an update - carries on from the same spot
+        // instead of jumping back and showing other posters in place.
+        const dur = 90 + c * 11;
+        const at = ((Date.now() / 1000) + c * 13) % dur;
+        html += `<div class="auth-wall-col${c % 2 ? ' down' : ''}" style="animation-duration:${dur}s;animation-delay:-${at.toFixed(2)}s"><div>${imgs}</div><div>${imgs}</div></div>`;
     }
     return html;
 }
 function showWallWhenReady(el) {
-    const imgs = Array.from(el.querySelectorAll("img")).slice(0, 24);
+    // Every poster, not just the first few: one that finished loading
+    // after the wall appeared looked like a poster swapping in.
+    const imgs = Array.from(el.querySelectorAll("img"));
     const ready = Promise.all(imgs.map(img => img.complete ? null : new Promise(r => { img.addEventListener("load", r, { once: true }); img.addEventListener("error", r, { once: true }); })));
-    Promise.race([ready, new Promise(r => setTimeout(r, 2500))]).then(() => requestAnimationFrame(() => el.classList.add("ready")));
+    Promise.race([ready, new Promise(r => setTimeout(r, 8000))]).then(() => requestAnimationFrame(() => el.classList.add("ready")));
 }
 function shuffleCopy(arr) {
     const a = arr.slice();
@@ -9725,6 +9732,20 @@ async function loadAuthPosterWall() {
     const wall = document.getElementById("authPosterWall");
     if (!wall || wall.dataset.loaded) return;
     wall.dataset.loaded = "1";
+    // v1.12.9: the wall keeps the same posters, in the same order, for the
+    // whole day - also across the page reloads that apply updates - so
+    // nothing swaps while someone is on the sign-in screen. A new day
+    // brings a new set.
+    const WALL_KEY = "novawatch-authWall";
+    const today = new Date().toDateString();
+    try {
+        const saved = JSON.parse(localStorage.getItem(WALL_KEY) || "null");
+        if (saved && saved.day === today && Array.isArray(saved.urls) && saved.urls.length >= 6) {
+            wall.innerHTML = buildWallHTML(saved.urls, 5, 8);
+            showWallWhenReady(wall);
+            return;
+        }
+    } catch (e) { /* fall through and fetch */ }
     try {
         const urls = [];
         for (const path of ["trending/all/week", "trending/tv/day"]) {
@@ -9739,7 +9760,9 @@ async function loadAuthPosterWall() {
             });
         }
         if (urls.length < 6) return;
-        wall.innerHTML = buildWallHTML(shuffleCopy(urls), 5, 8);
+        const order = shuffleCopy(urls).slice(0, 40);
+        try { localStorage.setItem(WALL_KEY, JSON.stringify({ day: today, urls: order })); } catch (e) {}
+        wall.innerHTML = buildWallHTML(order, 5, 8);
         showWallWhenReady(wall);
 
     } catch (e) { /* offline - gradient only */ }
@@ -9783,7 +9806,7 @@ window.addEventListener("load", () => {
    update never throws away half-written input - it applies as soon as
    they leave it.
 ========================================================= */
-const APP_BUILD = "2026-12-18.9";
+const APP_BUILD = "2026-12-18.10";
 let updatePending = false;
 let reloadingForUpdate = false;
 
