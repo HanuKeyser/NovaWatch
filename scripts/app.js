@@ -58,7 +58,7 @@ const TMDB_API_KEY = "c8dc4239290060d91afd45c40d8182b7";
 // release is cut. Displayed with a "v" prefix in Settings (see below) -
 // full semver-style "1.0.0" rather than a bare major version, since that
 // reads as the more polished, deliberate release number it's meant to be.
-const APP_VERSION = "1.12.4";
+const APP_VERSION = "1.12.5";
 // Derived from the page's actual current origin rather than hardcoded, so
 // this can never silently mismatch whatever domain/subdomain variant the
 // site is really being served from (e.g. bare novawatch.site vs
@@ -83,6 +83,9 @@ let state = {
         }
     ],
     activeProfileId: "profile-guest",
+    // User-search privacy switches, see PEOPLE near the end of this file.
+    // null until someone changes one: everyone starts private.
+    privacy: null,
     // ISO 3166-1 country code (e.g. "ZA") used for TMDB/JustWatch "where to
     // watch" lookups. null until detectDefaultRegion() runs on first sign-in
     // or an existing profile doc is loaded - see proceedToApp().
@@ -358,6 +361,7 @@ async function selectAvatar(avatarId) {
     updateHomeUI();
     renderAvatarPickerGrid();
     closeAvatarPicker();
+    schedulePublicProfileSync(300);
 }
 
 /* =========================================================
@@ -1819,6 +1823,10 @@ async function saveUserProfile() {
         // (i.e. wipe) an already-reserved username on any call site that
         // runs before the profile's been loaded into state yet.
         if (state.username) payload.username = state.username;
+        // Privacy switches for user search (v1.12.5). Only written once
+        // someone has actually changed one, so older accounts stay as
+        // they are: private.
+        if (state.privacy) payload.privacy = { ...PRIVACY_DEFAULTS, ...state.privacy };
         await db.collection("users")
             .doc(auth.currentUser.uid)
             .set(payload, { merge: true });
@@ -1858,6 +1866,15 @@ const USERNAME_REGEX = /^[a-z0-9._]{3,20}$/;
 function isValidUsernameFormat(username) {
     return USERNAME_REGEX.test(username);
 }
+
+// Names nobody can take (v1.12.5): anything that reads as NovaWatch
+// itself once dots and underscores are ignored, e.g. novawatch,
+// nova.watch, novawatch_ or novawatch.official. The Firestore rules
+// refuse the same names, so a modified app can't claim one either.
+function isReservedUsername(username) {
+    return String(username || "").toLowerCase().replace(/[._]/g, "").includes("novawatch");
+}
+const RESERVED_USERNAME_MESSAGE = "That username is reserved. Please choose another.";
 
 // Lowercases and strips any character outside [a-z0-9._] as the person
 // types, on any input using the "username-input" marker class - so
@@ -1937,6 +1954,11 @@ function wireUsernameAvailabilityCheck(inputId, statusId) {
         if (!value || !isValidUsernameFormat(value)) {
             statusEl.textContent = "";
             statusEl.className = "username-check-status";
+            return;
+        }
+        if (isReservedUsername(value)) {
+            statusEl.textContent = "Reserved";
+            statusEl.className = "username-check-status taken";
             return;
         }
 
@@ -2028,6 +2050,10 @@ async function submitChosenUsername() {
 
     if (!isValidUsernameFormat(username)) {
         showChooseUsernameError("3-20 characters: lowercase letters, numbers, dots, and underscores only.");
+        return;
+    }
+    if (isReservedUsername(username)) {
+        showChooseUsernameError(RESERVED_USERNAME_MESSAGE);
         return;
     }
 
@@ -2386,6 +2412,10 @@ async function handleSignUp() {
         showAuthMessage("Usernames must be 3-20 characters: lowercase letters, numbers, dots, and underscores only.");
         return;
     }
+    if (isReservedUsername(username)) {
+        showAuthMessage(RESERVED_USERNAME_MESSAGE);
+        return;
+    }
 
     if (!email) {
         showAuthMessage("Please enter your email address.");
@@ -2582,6 +2612,9 @@ async function handleSignOut() {
             libraryListenerUnsub = null;
         }
         state.library = [];
+        state.privacy = null;
+        publicLibCache = null;
+        clearTimeout(publicSyncTimer);
         hideChooseUsernameScreen();
         // Explicitly reset to Home on sign-out, not just relying on
         // proceedToApp's own showPage('home') on the NEXT sign-in - if
@@ -3034,6 +3067,10 @@ async function confirmDeleteAccount() {
     //   3. Library and archivedShows are untouched, which is the entire
     //      point - that is the data being recovered.
     async function attemptDelete() {
+        // Take the user-search profile down straight away, so nobody can
+        // find the account during the recovery window. Restoring the
+        // account brings it back from the saved privacy switches.
+        try { await removePublicProfile(user.uid); } catch (e) { console.warn("Couldn't remove public profile:", e); }
         await db.collection("users").doc(user.uid).set({
             deletedAt: new Date().toISOString(),
             // Stored so the purge job and the recovery screen agree on the
@@ -4297,6 +4334,8 @@ async function proceedToApp(user, authScreen, mainApp) {
                 }
 
                 cacheLibrarySnapshot(user.uid);
+                renderPrivacySettings();
+                schedulePublicProfileSync(6000);
 
                 // TMDB metadata refresh runs in the background shortly
                 // after the app is up - it used to be awaited here, which
@@ -4365,6 +4404,7 @@ async function proceedToApp(user, authScreen, mainApp) {
 
                         state.library = updatedLibrary;
                         cacheLibrarySnapshot(user.uid);
+                        schedulePublicProfileSync();
 
                         // Re-point currentItem/currentEpisode at the FRESH
                         // objects. Both hold direct references into
@@ -4519,8 +4559,8 @@ function updateDiscoverSearchPlaceholder() {
     const input = document.getElementById("onlineSearchInput");
     if (!input) return;
     const isMovies = currentSearchType === 'movie';
-    input.placeholder = isMovies ? "Search movies..." : "Search TV shows...";
-    input.setAttribute("aria-label", isMovies ? "Search movies" : "Search TV shows");
+    input.placeholder = "Search shows, movies and @people";
+    input.setAttribute("aria-label", "Search shows, movies and people");
 }
 
 function initSearchPage() {
@@ -4707,8 +4747,24 @@ async function performTMDBSearch(query) {
     const listContainer = document.getElementById("searchResultsList");
     const heading = document.getElementById("searchResultsHeading");
 
+    const token = ++peopleSearchToken;
     if (heading) heading.textContent = `Results for "${query}"`;
     listContainer.innerHTML = skeletonRows();
+
+    // People who've chosen to be findable, searched alongside TMDB. A
+    // query starting with "@" searches people only.
+    const peoplePromise = searchPeople(query).catch(err => {
+        console.warn("People search failed:", err);
+        return [];
+    });
+    if (query.startsWith("@")) {
+        const people = await peoplePromise;
+        if (token !== peopleSearchToken) return;
+        listContainer.innerHTML = people.length
+            ? peopleResultsHTML(people)
+            : emptyState("No people found", `Nobody who shares their profile matches "${escapeHTML(query)}".`, null, 'search');
+        return;
+    }
 
     // /search/multi rather than /search/tv or /search/movie - one query
     // across both, which is the whole point of the combined tab.
@@ -4729,13 +4785,20 @@ async function performTMDBSearch(query) {
         // check so a query matching only actors reports "no results"
         // rather than rendering a row of blanks.
         const usable = (data.results || []).filter(r => r.media_type === 'tv' || r.media_type === 'movie');
+        const people = await peoplePromise;
+        if (token !== peopleSearchToken) return;
 
+        if (usable.length === 0 && people.length) {
+            listContainer.innerHTML = peopleResultsHTML(people);
+            return;
+        }
         if (usable.length === 0) {
             listContainer.innerHTML = emptyState("No Items Found", `No results matching "${escapeHTML(query)}".`, null, 'search');
             return;
         }
 
         renderSearchResults(usable);
+        if (people.length) listContainer.insertAdjacentHTML("afterbegin", peopleResultsHTML(people));
     } catch (error) {
         console.error("Error searching TMDB:", error);
         listContainer.innerHTML = emptyState("Search Error", "Couldn't reach TMDB. Check your connection and try again.", null, 'search');
@@ -4821,11 +4884,9 @@ function createFeaturedBanner(item, label, kicker = null) {
     const slug = isMovie ? `movie-${item.id}` : "tv-" + (item.name || "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
     const isAdded = state.library.some(s => s.id === slug || s.tmdbId === item.id);
     const rating = item.vote_average ? ` · ★ ${Number(item.vote_average).toFixed(1)}` : '';
-    const art = `https://image.tmdb.org/t/p/w1280${item.backdrop_path}`;
     const poster = item.poster_path ? `https://image.tmdb.org/t/p/w342${item.poster_path}` : '';
     return `
         <div class="spotlight spotlight-featured" onclick="openSearchResultDetails(${item.id}, '${itemType}')" role="button" tabindex="0">
-            <div class="spotlight-art" style="background-image:url('${art}')"></div>
             <div class="spotlight-shade"></div>
             ${poster ? `<img class="spotlight-poster" src="${poster}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none'">` : ''}
             <div class="spotlight-body">
@@ -5386,6 +5447,7 @@ const OVERLAY_CLOSERS = [
     ["pageOverlayModal", () => closePageOverlay()],
     ["settingsModal", () => closeSettingsSheet()],
     ["detailsModal", () => closeModal()],
+    ["userProfileModal", () => closeUserProfile()],
 ];
 function closeAllOverlays() {
     OVERLAY_CLOSERS.forEach(([id, close]) => {
@@ -6244,11 +6306,12 @@ function createContinueCard(type, item, episode) {
     `;
 }
 
-// Big "Up next" card at the top of Home - backdrop art, poster, what's
+// Big "Up next" card at the top of Home - poster, what's
 // next and how far along you are, with mark-watched one tap away. Tapping
 // anywhere else opens the details page.
 function createSpotlightCard(type, item, episode) {
-    const art = item.backdrop || item.poster || '';
+    // v1.12.5: no backdrop picture behind it any more, just the poster
+    // beside the details.
     const poster = item.poster ? tmdbThumb(item.poster, 'w342') : '';
     const prog = type === 'tv' ? getTVProgress(item) : null;
     const epId = type === 'tv' ? episode.id : '';
@@ -6263,7 +6326,6 @@ function createSpotlightCard(type, item, episode) {
         </div>` : '';
     return `
         <div class="spotlight" onclick="openDetails('${item.id}')" role="button" tabindex="0" aria-label="Open ${escapeHTML(item.title)}">
-            <div class="spotlight-art" style="background-image:url('${escapeHTML(art)}')"></div>
             <div class="spotlight-shade"></div>
             ${poster ? `<img class="spotlight-poster" src="${escapeHTML(poster)}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none'">` : ''}
             <div class="spotlight-body">
@@ -9278,6 +9340,7 @@ function renderSettingsExtras() {
     const setText = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
     setText("settingsDisplayNameLine", (profile && profile.name) || (user && user.displayName) || "Not set");
     setText("settingsUsernameLine", state.username ? `@${state.username}` : "Not set");
+    renderPrivacySettings();
     setText("settingsEmailLine", (user && user.email) || "—");
     const providers = user ? (user.providerData || []).map(p => p && p.providerId) : [];
     const methods = [];
@@ -9688,7 +9751,7 @@ window.addEventListener("load", () => {
    update never throws away half-written input - it applies as soon as
    they leave it.
 ========================================================= */
-const APP_BUILD = "2026-12-18.5";
+const APP_BUILD = "2026-12-18.6";
 let updatePending = false;
 let reloadingForUpdate = false;
 
@@ -9757,3 +9820,293 @@ document.addEventListener("keydown", (e) => {
         }
     }
 });
+
+/* =========================================================
+   PEOPLE: USER SEARCH AND PUBLIC PROFILES (v1.12.5)
+   Everyone starts private. Three switches in Settings > privacy decide
+   what other signed-in people can see:
+     findable     - a publicProfiles/{uid} doc exists, so search finds you
+     showAvatar   - that doc carries your avatar id
+     showLibrary  - publicProfiles/{uid}/library holds a copy of your
+                    library (titles, posters, status, progress only)
+   Nothing else is ever shared: no email, display name, region or dates.
+   The Firestore rules enforce the same limits server-side.
+========================================================= */
+const PRIVACY_DEFAULTS = { findable: false, showAvatar: false, showLibrary: false };
+let publicSyncTimer = null;
+let publicLibCache = null; // id -> JSON of what's on the server, after the first sync
+let peopleSearchToken = 0;
+
+function getPrivacy() {
+    return { ...PRIVACY_DEFAULTS, ...(state.privacy || {}) };
+}
+
+function renderPrivacySettings() {
+    const p = getPrivacy();
+    [["findable", "privFindable"], ["showAvatar", "privAvatar"], ["showLibrary", "privLibrary"]].forEach(([key, id]) => {
+        const btn = document.getElementById(id);
+        if (!btn) return;
+        const on = !!p[key] && (key === "findable" || p.findable);
+        btn.classList.toggle("on", on);
+        btn.setAttribute("aria-checked", String(on));
+        if (key !== "findable") {
+            btn.disabled = !p.findable;
+            const row = btn.closest(".sv-row");
+            if (row) row.classList.toggle("is-dim", !p.findable);
+        }
+    });
+    const sub = document.getElementById("privFindableSub");
+    if (sub) sub.textContent = state.username ? `People can search for @${state.username}.` : "People can search for your username.";
+}
+
+async function togglePrivacy(key) {
+    if (!auth || !auth.currentUser) return;
+    const prev = getPrivacy();
+    if (key !== "findable" && !prev.findable) return;
+    state.privacy = { ...prev, [key]: !prev[key] };
+    renderPrivacySettings();
+    const saved = await saveUserProfile();
+    if (!saved) {
+        state.privacy = prev;
+        renderPrivacySettings();
+        showErrorToast("Couldn't save that setting. Check your connection and try again.");
+        return;
+    }
+    const synced = await syncPublicProfile();
+    if (!synced) showErrorToast("Your setting is saved, but your profile couldn't be updated right now. NovaWatch will try again next time you open it.");
+}
+
+function publicItemStatus(item) {
+    if (item.type === "movie") return item.watched ? "finished" : "watchlist";
+    if (item.isStopped) return "stopped";
+    if (isTVFinished(item)) return "finished";
+    const prog = getTVProgress(item);
+    return prog.watched > 0 ? "watching" : "watchlist";
+}
+
+function toPublicItem(item) {
+    const out = {
+        tmdbId: item.tmdbId,
+        type: item.type === "movie" ? "movie" : "tv",
+        title: String(item.title || ""),
+        poster: typeof item.poster === "string" && item.poster.startsWith("https://image.tmdb.org/") ? item.poster.replace("/w500/", "/w342/") : "",
+        year: item.year ? String(item.year) : "",
+        status: publicItemStatus(item)
+    };
+    if (out.type === "tv") {
+        const prog = getTVProgress(item);
+        out.progress = prog.total > 0 ? Math.round((prog.watched / prog.total) * 100) : 0;
+    }
+    return out;
+}
+
+async function deletePublicLibrary(uid) {
+    const snap = await db.collection("publicProfiles").doc(uid).collection("library").get();
+    for (let i = 0; i < snap.docs.length; i += 400) {
+        const batch = db.batch();
+        snap.docs.slice(i, i + 400).forEach(d => batch.delete(d.ref));
+        await batch.commit();
+    }
+}
+
+async function removePublicProfile(uid) {
+    if (!db || !uid) return;
+    await deletePublicLibrary(uid);
+    await db.collection("publicProfiles").doc(uid).delete();
+    publicLibCache = null;
+}
+
+function schedulePublicProfileSync(delay = 4000) {
+    if (!state.privacy || !getPrivacy().findable) return;
+    clearTimeout(publicSyncTimer);
+    publicSyncTimer = setTimeout(() => { syncPublicProfile(); }, delay);
+}
+
+// Brings publicProfiles/{uid} in line with the privacy switches. Returns
+// false (never throws) when a write fails, e.g. before the rules that
+// allow it have been published.
+async function syncPublicProfile() {
+    try {
+        if (!auth || !auth.currentUser || !db || !state.username) return true;
+        // Someone who has never opened the privacy switches has nothing
+        // public, so there is nothing to check or tidy.
+        if (!state.privacy) return true;
+        const uid = auth.currentUser.uid;
+        const p = getPrivacy();
+        const ref = db.collection("publicProfiles").doc(uid);
+
+        if (!p.findable) {
+            const doc = await ref.get();
+            if (doc.exists) await removePublicProfile(uid);
+            return true;
+        }
+
+        const profile = {
+            username: state.username,
+            usernameLower: state.username.toLowerCase(),
+            showLibrary: !!p.showLibrary,
+            updatedAt: new Date().toISOString()
+        };
+        const avatar = getSelectedAvatar();
+        if (p.showAvatar && avatar) profile.avatarId = avatar.id;
+        // No merge, so a switched-off avatar disappears from the doc.
+        await ref.set(profile);
+
+        if (!p.showLibrary) {
+            if (publicLibCache === null || Object.keys(publicLibCache).length) await deletePublicLibrary(uid);
+            publicLibCache = {};
+            return true;
+        }
+
+        if (publicLibCache === null) {
+            publicLibCache = {};
+            const snap = await ref.collection("library").get();
+            snap.forEach(d => { publicLibCache[d.id] = JSON.stringify(d.data()); });
+        }
+
+        const wanted = {};
+        (state.library || []).forEach(item => {
+            if (!item || !item.id || !item.tmdbId || item.isPreview || String(item.id).startsWith("preview-")) return;
+            wanted[item.id] = toPublicItem(item);
+        });
+
+        const ops = [];
+        Object.entries(wanted).forEach(([id, data]) => {
+            const json = JSON.stringify(data);
+            if (publicLibCache[id] !== json) ops.push({ id, data, json });
+        });
+        Object.keys(publicLibCache).forEach(id => { if (!wanted[id]) ops.push({ id, del: true }); });
+
+        for (let i = 0; i < ops.length; i += 400) {
+            const batch = db.batch();
+            ops.slice(i, i + 400).forEach(op => {
+                const docRef = ref.collection("library").doc(op.id);
+                if (op.del) batch.delete(docRef); else batch.set(docRef, op.data);
+            });
+            await batch.commit();
+            ops.slice(i, i + 400).forEach(op => {
+                if (op.del) delete publicLibCache[op.id]; else publicLibCache[op.id] = op.json;
+            });
+        }
+        return true;
+    } catch (err) {
+        console.warn("Public profile sync failed:", err);
+        publicLibCache = null;
+        return false;
+    }
+}
+
+function avatarSrcFor(avatarId) {
+    const a = AVATAR_OPTIONS.find(o => o.id === avatarId);
+    return a ? a.src : null;
+}
+
+function personAvatarHTML(person, cls) {
+    const src = avatarSrcFor(person.avatarId);
+    const initial = escapeHTML(String(person.username || "?").charAt(0).toUpperCase());
+    return `<span class="${cls}">${src ? `<img src="${src}" alt="" decoding="async" loading="lazy">` : initial}</span>`;
+}
+
+async function searchPeople(query) {
+    if (!auth || !auth.currentUser || !db) return [];
+    const term = query.replace(/^@+/, "").trim().toLowerCase();
+    if (!term || !/^[a-z0-9._]+$/.test(term)) return [];
+    const snap = await db.collection("publicProfiles")
+        .orderBy("usernameLower")
+        .startAt(term)
+        .endAt(term + "\uf8ff")
+        .limit(10)
+        .get();
+    return snap.docs.map(d => ({ uid: d.id, ...d.data() }));
+}
+
+function peopleResultsHTML(people) {
+    if (!people.length) return "";
+    const me = auth && auth.currentUser ? auth.currentUser.uid : null;
+    return `<div class="people-results">
+        <div class="people-label">// people</div>
+        ${people.map(person => `
+            <button class="person-row" type="button" data-uid="${escapeHTML(person.uid)}" onclick="openUserProfile(this.dataset.uid)">
+                ${personAvatarHTML(person, "person-av")}
+                <span class="person-text">
+                    <span class="person-name">@${escapeHTML(person.username || "")}</span>
+                    <span class="person-sub">${person.uid === me ? "You" : (person.showLibrary ? "Library shared" : "Library private")}</span>
+                </span>
+                <svg class="icon person-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+            </button>`).join("")}
+    </div>`;
+}
+
+const PUBLIC_STATUS_GROUPS = [
+    ["watching", "watching"],
+    ["watchlist", "up next"],
+    ["finished", "finished"],
+    ["stopped", "stopped"]
+];
+
+async function openUserProfile(uid) {
+    const modal = document.getElementById("userProfileModal");
+    const body = document.getElementById("userProfileBody");
+    if (!modal || !body || !uid) return;
+    body.innerHTML = `<div class="up-profile-loading">${skeletonRows(3)}</div>`;
+    if (!modal.classList.contains("open")) {
+        modal.classList.add("open");
+        lockBodyScroll("userProfileModal");
+    }
+    try {
+        const doc = await db.collection("publicProfiles").doc(uid).get();
+        if (!doc.exists) {
+            body.innerHTML = emptyState("Profile not available", "This person has stopped sharing their profile.", null, 'search');
+            return;
+        }
+        const person = { uid, ...doc.data() };
+        let libHTML = `<p class="pub-private">This library is private.</p>`;
+        let count = null;
+        if (person.showLibrary) {
+            const snap = await db.collection("publicProfiles").doc(uid).collection("library").get();
+            const items = snap.docs.map(d => d.data());
+            count = items.length;
+            libHTML = items.length ? PUBLIC_STATUS_GROUPS.map(([key, label]) => {
+                const group = items.filter(i => i.status === key).sort((a, b) => String(a.title).localeCompare(String(b.title)));
+                if (!group.length) return "";
+                return `<div class="pub-group">
+                    <div class="pub-label">// ${label} <span>${group.length}</span></div>
+                    <div class="pub-grid">${group.map(i => {
+                        const poster = typeof i.poster === "string" && i.poster.startsWith("https://image.tmdb.org/") ? i.poster : "";
+                        const type = i.type === "movie" ? "movie" : "tv";
+                        const id = Number(i.tmdbId) || 0;
+                        const meta = type === "tv" && key === "watching" && typeof i.progress === "number" ? `${i.progress}%` : escapeHTML(i.year || "");
+                        return `<button class="pub-item" type="button" onclick="openSearchResultDetails(${id}, '${type}')">
+                            <span class="pub-poster">${poster ? `<img src="${poster}" alt="" loading="lazy" decoding="async">` : `<span>${escapeHTML(i.title || "")}</span>`}</span>
+                            <span class="pub-title">${escapeHTML(i.title || "")}</span>
+                            <span class="pub-meta">${meta}</span>
+                        </button>`;
+                    }).join("")}</div>
+                </div>`;
+            }).join("") : `<p class="pub-private">Nothing in this library yet.</p>`;
+        }
+        body.innerHTML = `
+            <div class="pub-head">
+                ${personAvatarHTML(person, "pub-av")}
+                <div class="pub-id">
+                    <div class="pub-name">@${escapeHTML(person.username || "")}</div>
+                    <div class="pub-sub">${count === null ? "Library private" : `${count} ${count === 1 ? "title" : "titles"} in their library`}</div>
+                </div>
+            </div>
+            ${libHTML}`;
+    } catch (err) {
+        console.warn("Couldn't load profile:", err);
+        body.innerHTML = emptyState("Couldn't load profile", "Check your connection and try again.", null, 'search');
+    }
+}
+
+function closeUserProfile() {
+    const modal = document.getElementById("userProfileModal");
+    if (!modal) return;
+    modal.classList.remove("open");
+    unlockBodyScroll("userProfileModal");
+}
+
+function closeUserProfileOutside(event) {
+    if (event.target.id === "userProfileModal") closeUserProfile();
+}

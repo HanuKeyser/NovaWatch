@@ -421,10 +421,10 @@ body { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
 .modal-title, .confirm-title { font-weight: 700; font-size: 26px; letter-spacing: -0.01em; }
 #episodeModalTitle { font-family: var(--nv-body); font-weight: 800; font-size: 20px; }
 .modal-title, .confirm-title { font-weight: 600 !important; font-size: 24px; letter-spacing: -0.01em; }
-.achievement-card::after, #achievementsModal .analytics-card::after, #libraryDisplayModal .analytics-card::after { display: none; }
+.achievement-card::after, #achievementsModal .analytics-card::after, #libraryDisplayModal .analytics-card::after, #userProfileModal .analytics-card::after { display: none; }
 .search-results-grid > .empty-state, .search-results-grid > .empty-state-card { grid-column: 1 / -1; }
 @media (min-width: 1024px) {
-    #settingsModal .modal-sheet, #achievementsModal .modal-sheet, #libraryDisplayModal .modal-sheet {
+    #settingsModal .modal-sheet, #achievementsModal .modal-sheet, #libraryDisplayModal .modal-sheet, #userProfileModal .modal-sheet {
         width: min(640px, 92vw) !important; height: auto !important; max-height: min(860px, 92vh);
     }
 }
@@ -903,17 +903,17 @@ body { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
 }
 
 /* ---------- Settings sub-pages (achievements, library display, region, avatar) ---------- */
-#achievementsModal .modal-sheet, #libraryDisplayModal .modal-sheet, #regionPickerModal .modal-sheet, #avatarPickerModal .modal-sheet {
+#achievementsModal .modal-sheet, #libraryDisplayModal .modal-sheet, #regionPickerModal .modal-sheet, #avatarPickerModal .modal-sheet,#userProfileModal .modal-sheet {
     background: #fff !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important;
     width: 100% !important; height: 100% !important; max-width: none !important; max-height: none !important;
 }
-#achievementsModal .modal-content, #libraryDisplayModal .modal-content, #regionPickerModal .modal-content, #avatarPickerModal .modal-content {
+#achievementsModal .modal-content, #libraryDisplayModal .modal-content, #regionPickerModal .modal-content, #avatarPickerModal .modal-content,#userProfileModal .modal-content {
     padding: calc(22px + env(safe-area-inset-top, 0px)) 20px calc(28px + env(safe-area-inset-bottom, 0px)) !important;
 }
-#achievementsModal .poster-picker-title, #libraryDisplayModal .poster-picker-title, #regionPickerModal .poster-picker-title, #avatarPickerModal .poster-picker-title {
+#achievementsModal .poster-picker-title, #libraryDisplayModal .poster-picker-title, #regionPickerModal .poster-picker-title, #avatarPickerModal .poster-picker-title,#userProfileModal .poster-picker-title {
     font-size: 28px !important; padding-right: 56px; margin: 6px 0 4px;
 }
-#achievementsModal .modal-header-nav, #libraryDisplayModal .modal-header-nav, #regionPickerModal .modal-header-nav, #avatarPickerModal .modal-header-nav {
+#achievementsModal .modal-header-nav, #libraryDisplayModal .modal-header-nav, #regionPickerModal .modal-header-nav, #avatarPickerModal .modal-header-nav,#userProfileModal .modal-header-nav {
     top: calc(18px + env(safe-area-inset-top, 0px)) !important; right: 16px !important;
 }
 .modal-stack:has(.flat-row) { gap: 0 !important; margin-top: 10px; }
@@ -949,16 +949,16 @@ body { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
 .avatar-picker-option { border-radius: 18px !important; }
 .avatar-picker-option.selected { box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--nv-blue) !important; }
 @media (min-width: 1024px) {
-    #achievementsModal, #libraryDisplayModal, #regionPickerModal, #avatarPickerModal {
+    #achievementsModal, #libraryDisplayModal, #regionPickerModal, #avatarPickerModal,    #userProfileModal {
         justify-content: flex-end !important; align-items: stretch !important; background: rgba(10,16,40,.35) !important;
     }
-    #achievementsModal .modal-sheet, #libraryDisplayModal .modal-sheet, #regionPickerModal .modal-sheet, #avatarPickerModal .modal-sheet {
+    #achievementsModal .modal-sheet, #libraryDisplayModal .modal-sheet, #regionPickerModal .modal-sheet, #avatarPickerModal .modal-sheet,    #userProfileModal .modal-sheet {
         width: min(520px, 100vw) !important; height: 100vh !important; height: 100dvh !important;
         box-shadow: -30px 0 60px -30px rgba(10,16,40,.45) !important;
         animation: nvDrawerIn .28s cubic-bezier(.2,.8,.2,1);
     }
-    #achievementsModal .modal-content, #libraryDisplayModal .modal-content, #regionPickerModal .modal-content, #avatarPickerModal .modal-content { padding: 36px 36px 40px !important; }
-    #achievementsModal .modal-header-nav, #libraryDisplayModal .modal-header-nav, #regionPickerModal .modal-header-nav, #avatarPickerModal .modal-header-nav { top: 32px !important; right: 30px !important; }
+    #achievementsModal .modal-content, #libraryDisplayModal .modal-content, #regionPickerModal .modal-content, #avatarPickerModal .modal-content,    #userProfileModal .modal-content { padding: 36px 36px 40px !important; }
+    #achievementsModal .modal-header-nav, #libraryDisplayModal .modal-header-nav, #regionPickerModal .modal-header-nav, #avatarPickerModal .modal-header-nav,    #userProfileModal .modal-header-nav { top: 32px !important; right: 30px !important; }
 }
 @keyframes nvDrawerIn { from { transform: translateX(40px); opacity: 0; } to { transform: none; opacity: 1; } }
 
@@ -1033,7 +1033,7 @@ body { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
     .nav-count:not(.has) { display: none !important; }
 }
 @media (min-width: 1024px) {
-    #achievementsModal, #libraryDisplayModal, #regionPickerModal, #avatarPickerModal { left: var(--nv-side) !important; width: auto !important; }
+    #achievementsModal, #libraryDisplayModal, #regionPickerModal, #avatarPickerModal,    #userProfileModal { left: var(--nv-side) !important; width: auto !important; }
     .sidebar-wall.ready { opacity: .38; }
 }
 
@@ -1423,18 +1423,18 @@ button.sv-row:hover .sv-pill, .sv-row .hero-pill-btn:not(:disabled):hover { back
 }
 
 /* ---------- Settings sub-pages & dialogs in graphite ---------- */
-#achievementsModal .modal-sheet, #libraryDisplayModal .modal-sheet, #regionPickerModal .modal-sheet, #avatarPickerModal .modal-sheet {
+#achievementsModal .modal-sheet, #libraryDisplayModal .modal-sheet, #regionPickerModal .modal-sheet, #avatarPickerModal .modal-sheet,#userProfileModal .modal-sheet {
     background: var(--gf-panel) !important; color: var(--gf-text);
 }
-#achievementsModal .poster-picker-title, #libraryDisplayModal .poster-picker-title, #regionPickerModal .poster-picker-title, #avatarPickerModal .poster-picker-title { color: var(--gf-text) !important; }
+#achievementsModal .poster-picker-title, #libraryDisplayModal .poster-picker-title, #regionPickerModal .poster-picker-title, #avatarPickerModal .poster-picker-title,#userProfileModal .poster-picker-title { color: var(--gf-text) !important; }
 #libraryDisplayModal .modal-content > p { color: var(--gf-sub) !important; }
-#achievementsModal .close-button, #libraryDisplayModal .close-button, #regionPickerModal .close-button, #avatarPickerModal .close-button, .confirm-card .close-button {
+#achievementsModal .close-button, #libraryDisplayModal .close-button, #regionPickerModal .close-button, #avatarPickerModal .close-button, .confirm-card .close-button,#userProfileModal .close-button {
     background: rgba(255,255,255,.08) !important; border: 1px solid var(--gf-line) !important; box-shadow: none !important; transition: background .2s ease;
 }
-#achievementsModal .close-button .icon, #libraryDisplayModal .close-button .icon, #regionPickerModal .close-button .icon, #avatarPickerModal .close-button .icon, .confirm-card .close-button .icon { stroke: var(--gf-text) !important; }
-#achievementsModal .close-button:hover, #libraryDisplayModal .close-button:hover, #regionPickerModal .close-button:hover, #avatarPickerModal .close-button:hover { background: rgba(255,255,255,.14) !important; }
+#achievementsModal .close-button .icon, #libraryDisplayModal .close-button .icon, #regionPickerModal .close-button .icon, #avatarPickerModal .close-button .icon, .confirm-card .close-button .icon,#userProfileModal .close-button .icon { stroke: var(--gf-text) !important; }
+#achievementsModal .close-button:hover, #libraryDisplayModal .close-button:hover, #regionPickerModal .close-button:hover, #avatarPickerModal .close-button:hover,#userProfileModal .close-button:hover { background: rgba(255,255,255,.14) !important; }
 @media (max-width: 1023px) {
-    #achievementsModal.open .modal-sheet, #libraryDisplayModal.open .modal-sheet, #regionPickerModal.open .modal-sheet, #avatarPickerModal.open .modal-sheet { animation: nvFadeUp .32s var(--gf-ease); }
+    #achievementsModal.open .modal-sheet, #libraryDisplayModal.open .modal-sheet, #regionPickerModal.open .modal-sheet, #avatarPickerModal.open .modal-sheet,    #userProfileModal.open .modal-sheet { animation: nvFadeUp .32s var(--gf-ease); }
 }
 .flat-row { border-bottom-color: var(--gf-line) !important; }
 .flat-row .settings-row-title { color: var(--gf-text) !important; }
@@ -2606,3 +2606,51 @@ html, body { overscroll-behavior: none !important; }
 .modal, .modal .modal-sheet, .modal .modal-content, .confirm-overlay, .confirm-overlay *,
 #settingsModal, #settingsModal *, .page-overlay, .page-overlay *, .nv-trailer,
 #regionPickerList, .search-results { overscroll-behavior-y: none !important; }
+
+/* ---------- v1.12.5: privacy switches, people search, public profiles ---------- */
+html:not(#nv-b) .sv-row.is-dim .sv-row-title, html:not(#nv-b) .sv-row.is-dim .sv-row-sub { opacity: .45; }
+html:not(#nv-b) .sv-row.is-dim .sv-ic { opacity: .5; }
+html:not(#nv-b) .nv-switch:disabled { opacity: .45; cursor: default; }
+
+.people-results { grid-column: 1 / -1; margin: 0 0 18px; }
+.people-label, .pub-label { font: 500 12.5px var(--nv-mono); color: var(--gf-accent); margin: 4px 0 2px; }
+.pub-label span { color: var(--gf-mute); margin-left: 6px; }
+.person-row {
+    width: 100%; display: flex; align-items: center; gap: 14px; padding: 12px 0; margin: 0;
+    background: none; border: 0; border-bottom: 1px solid var(--gf-line); border-radius: 0;
+    text-align: left; font: inherit; color: var(--gf-text); cursor: pointer;
+}
+.person-row:last-child { border-bottom: 0; }
+.person-av, .pub-av {
+    flex: none; width: 44px; height: 44px; border-radius: 50%; overflow: hidden; display: grid; place-items: center;
+    background: rgba(143,180,255,.14); color: var(--gf-accent); font: 700 17px var(--nv-head);
+}
+.person-av img, .pub-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.person-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.person-name { font-weight: 700; font-size: 15px; color: var(--gf-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: color .15s; }
+.person-sub { font-size: 13px; color: var(--gf-sub); margin-top: 2px; }
+.person-chev { width: 18px; height: 18px; stroke: var(--gf-mute); fill: none; flex: none; transition: transform .15s; }
+@media (hover: hover) { .person-row:hover .person-name { color: var(--gf-accent); } .person-row:hover .person-chev { transform: translateX(2px); } }
+
+#userProfileBody { color: var(--gf-text); }
+.pub-head { display: flex; align-items: center; gap: 16px; padding: 6px 56px 20px 0; border-bottom: 1px solid var(--gf-line); }
+.pub-av { width: 72px; height: 72px; font-size: 28px; }
+.pub-id { min-width: 0; }
+.pub-name { font: 700 26px/1.15 var(--nv-head); color: var(--gf-text); overflow-wrap: anywhere; }
+.pub-sub { font: 500 12.5px var(--nv-mono); color: var(--gf-sub); margin-top: 6px; }
+.pub-private { margin: 22px 0 0; font-size: 14px; color: var(--gf-sub); }
+.pub-group { margin-top: 22px; }
+.pub-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 12px; margin-top: 10px; }
+@media (min-width: 560px) { .pub-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.pub-item { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 0; margin: 0; background: none; border: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.pub-poster { display: grid; place-items: center; aspect-ratio: 2 / 3; border-radius: 10px; overflow: hidden; background: rgba(255,255,255,.05); }
+.pub-poster img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .25s var(--gf-ease, ease); }
+.pub-poster > span { padding: 8px; font-size: 11px; color: var(--gf-sub); text-align: center; }
+@media (hover: hover) { .pub-item:hover .pub-poster img { transform: scale(1.03); } }
+.pub-title { font-size: 12.5px; font-weight: 700; color: var(--gf-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pub-meta { font: 500 11px var(--nv-mono); color: var(--gf-mute); margin-top: -3px; }
+.up-profile-loading { margin-top: 10px; }
+
+/* TMDB attribution logo (official short logo from themoviedb.org/about/logos-attribution) */
+.sv-tmdb-logo { display: block; width: 92px; height: auto; margin-top: 10px; }
+.pp-tmdb-logo { display: block; width: 110px; height: auto; margin: 4px 0 12px; }

@@ -34,6 +34,8 @@ service cloud.firestore {
     // Unique username reservations, one doc per lowercase username.
     // Anyone may GET a single name (so sign-up can say "taken" before an account
     // exists) but nobody can list them. Only the owner can create, change or release.
+    // Names that read as NovaWatch itself (novawatch, nova.watch, novawatch_ ...)
+    // can't be created by anyone.
     match /usernames/{name} {
       allow get: if true;
       allow list: if false;
@@ -41,6 +43,7 @@ service cloud.firestore {
                     && request.resource.data.keys().hasOnly(['uid', 'username'])
                     && request.resource.data.uid == request.auth.uid
                     && name.matches('^[a-z0-9._]{3,20}$')
+                    && !name.replace('[._]', '').matches('.*novawatch.*')
                     && request.resource.data.username is string
                     && request.resource.data.username.lower() == name;
       allow update: if signedIn()
@@ -49,6 +52,35 @@ service cloud.firestore {
                     && request.resource.data.keys().hasOnly(['uid', 'username'])
                     && request.resource.data.username.lower() == name;
       allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // Public profiles for user search. A doc exists only while its owner has
+    // "Findable by username" switched on, and holds only what they chose to
+    // share: username, an optional avatar id and whether the library is shared.
+    // Signed-in people can read single profiles and search by username prefix
+    // (at most 20 results per query). Only the owner can write, and only for
+    // the username their account has reserved.
+    match /publicProfiles/{uid} {
+      allow get: if signedIn();
+      allow list: if signedIn() && request.query.limit <= 20;
+      allow create, update: if isOwner(uid)
+                    && request.resource.data.keys().hasOnly(['username', 'usernameLower', 'avatarId', 'showLibrary', 'updatedAt'])
+                    && request.resource.data.username is string
+                    && request.resource.data.usernameLower is string
+                    && request.resource.data.usernameLower == request.resource.data.username.lower()
+                    && get(/databases/$(database)/documents/usernames/$(request.resource.data.usernameLower)).data.uid == uid
+                    && request.resource.data.showLibrary is bool;
+      allow delete: if isOwner(uid);
+
+      // Shared library copy: titles, posters and progress only, no watch dates.
+      // Readable by signed-in people only while the owner shares the library.
+      match /library/{itemId} {
+        allow read: if isOwner(uid)
+                    || (signedIn() && get(/databases/$(database)/documents/publicProfiles/$(uid)).data.showLibrary == true);
+        allow create, update: if isOwner(uid)
+                    && request.resource.data.keys().hasOnly(['tmdbId', 'type', 'title', 'poster', 'year', 'status', 'progress']);
+        allow delete: if isOwner(uid);
+      }
     }
 
     // Everything else is closed.

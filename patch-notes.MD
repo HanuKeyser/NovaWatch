@@ -1,3 +1,18 @@
+# NovaWatch — v1.12.5
+
+## New
+
+- **Find people by username** – Search on Explore now finds other NovaWatch users by their username. Type @ first to search only people.
+- **Privacy switches** – A new privacy section in Settings decides what others can see. Everyone starts private. You choose whether people can find you, see your profile picture and see your library. Email, name, region and dates are never shared.
+- **Profiles** – Tap a person to see their username, their picture and their library grouped by watching, up next, finished and stopped, if they share them.
+- **TMDB logo** – The official TMDB logo now sits with the data credits in Settings and on the Privacy & Terms page.
+
+## Fixes
+
+- **Reserved names** – Usernames that read as NovaWatch itself, like novawatch or nova.watch, can no longer be taken.
+
+---
+
 # NovaWatch — v1.12.4
 
 ## Fixes

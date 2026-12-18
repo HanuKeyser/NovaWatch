@@ -288,7 +288,7 @@
                     <circle cx="11" cy="11" r="7"/>
                     <path d="M20 20l-4-4"/>
                 </svg>
-                <input id="onlineSearchInput" type="text" inputmode="search" placeholder="Search shows and movies..." autocomplete="off" enterkeyhint="search" aria-label="Search shows and movies">
+                <input id="onlineSearchInput" type="text" inputmode="search" placeholder="Search shows, movies and @people" autocomplete="off" enterkeyhint="search" aria-label="Search shows, movies and people">
                 <button class="search-clear-btn" type="button" onclick="clearSearch('onlineSearchInput')" aria-label="Clear search">
                     <svg class="icon icon-small" viewBox="0 0 24 24"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>
                 </button>
@@ -456,6 +456,20 @@
 <!-- =====================================================
      DETAILS MODAL
 ================================================     -->
+<div id="userProfileModal" class="modal" onclick="closeUserProfileOutside(event)">
+    <div class="modal-sheet">
+        <div class="modal-header-nav">
+            <button class="close-button" onclick="closeUserProfile()" aria-label="Close">
+                <svg class="icon" viewBox="0 0 24 24">
+                    <path d="M6 6l12 12"/>
+                    <path d="M18 6L6 18"/>
+                </svg>
+            </button>
+        </div>
+        <div class="modal-content modal-content-top-clear" id="userProfileBody"></div>
+    </div>
+</div>
+
 <div id="detailsModal" class="modal" onclick="closeModalOutside(event)">
     <div class="modal-sheet">
         <div class="modal-header-nav">
@@ -799,6 +813,25 @@
                 </div>
                 </section>
 
+                <section class="sv-section sv-privacy">
+                <div class="sv-label">// privacy</div>
+                <div class="sv-row">
+                    <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></span>
+                    <span class="sv-row-text"><span class="sv-row-title">Findable by username</span><span class="sv-row-sub" id="privFindableSub">People can search for your username.</span></span>
+                    <button class="nv-switch" id="privFindable" type="button" role="switch" aria-checked="false" aria-label="Findable by username" onclick="togglePrivacy('findable')"><span></span></button>
+                </div>
+                <div class="sv-row is-dim">
+                    <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="10" r="3"/><path d="M6.2 18.6a7 7 0 0 1 11.6 0"/></svg></span>
+                    <span class="sv-row-text"><span class="sv-row-title">Show profile picture</span><span class="sv-row-sub">Your avatar on your profile and in search.</span></span>
+                    <button class="nv-switch" id="privAvatar" type="button" role="switch" aria-checked="false" aria-label="Show profile picture" disabled onclick="togglePrivacy('showAvatar')"><span></span></button>
+                </div>
+                <div class="sv-row is-dim">
+                    <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span>
+                    <span class="sv-row-text"><span class="sv-row-title">Show my library</span><span class="sv-row-sub">Titles and progress only, never dates or account details.</span></span>
+                    <button class="nv-switch" id="privLibrary" type="button" role="switch" aria-checked="false" aria-label="Show my library" disabled onclick="togglePrivacy('showLibrary')"><span></span></button>
+                </div>
+                </section>
+
                 <section class="sv-section">
                 <div class="sv-label">// watching</div>
                 <div class="sv-row ">
@@ -856,7 +889,7 @@
                 </div>
                 <div class="sv-row ">
                     <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="2"/><path d="M7 2v20M17 2v20M2 12h20M2 7h5M2 17h5M17 17h5M17 7h5"/></svg></span>
-                    <span class="sv-row-text"><span class="sv-row-title">Data sources</span><span class="sv-row-sub">Show and film data from TMDB. Streaming info from JustWatch. NovaWatch is not endorsed or certified by TMDB.</span></span>
+                    <span class="sv-row-text"><span class="sv-row-title">Data sources</span><span class="sv-row-sub">Show and film data from TMDB. Streaming info from JustWatch. This product uses the TMDB API but is not endorsed or certified by TMDB.</span><img class="sv-tmdb-logo" src="images/tmdb-logo.png" alt="TMDB" width="92" height="12" decoding="async"></span>
                     
                 </div>
                 </section>
@@ -950,6 +983,7 @@
 
                 <h3 class="legal-label">Credits &amp; Attribution</h3>
                 <div class="legal-block">
+                    <img class="pp-tmdb-logo" src="images/tmdb-logo.png" alt="The Movie Database (TMDB)" width="110" height="14" decoding="async">
                     <p>This product uses the TMDB API but is not endorsed or certified by TMDB. Movie and TV metadata, posters, and artwork are sourced from <a href="https://www.themoviedb.org/" target="_blank" rel="noopener">The Movie Database (TMDB)</a>. Streaming availability information is provided by JustWatch. Some TV episode release timing data is provided by <a href="https://www.tvmaze.com/" target="_blank" rel="noopener">TVmaze</a>. Automatic region detection, when you allow location access, uses <a href="https://www.bigdatacloud.com/" target="_blank" rel="noopener">BigDataCloud</a>'s reverse-geocoding service. Trailers are played from <a href="https://www.youtube.com/" target="_blank" rel="noopener">YouTube</a>. Push notifications, when enabled, are delivered via <a href="https://onesignal.com/" target="_blank" rel="noopener">OneSignal</a>. Accounts and app data are hosted on <a href="https://firebase.google.com/" target="_blank" rel="noopener">Google Firebase</a>.</p>
                 </div>
 

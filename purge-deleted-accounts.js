@@ -102,6 +102,22 @@ async function purge() {
         console.warn(`Couldn't clear _internal for ${uid}:`, err.message);
       }
 
+      // Public profile for user search, and its shared library copy. The
+      // app removes these when someone deletes their account, but this
+      // catches one left behind by a failed write or an older app version.
+      try {
+        const pubRef = db.collection("publicProfiles").doc(uid);
+        const pubLib = await pubRef.collection("library").get();
+        for (let i = 0; i < pubLib.docs.length; i += 400) {
+          const batch = db.batch();
+          pubLib.docs.slice(i, i + 400).forEach((d) => batch.delete(d.ref));
+          await batch.commit();
+        }
+        await pubRef.delete();
+      } catch (err) {
+        console.warn(`Couldn't clear public profile for ${uid}:`, err.message);
+      }
+
       // Release the reserved username now, not at soft-delete time - it
       // had to stay claimed through the grace period so a restore
       // wouldn't find its own name taken by someone else.
