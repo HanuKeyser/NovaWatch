@@ -30,8 +30,8 @@ Live at `https://www.novawatch.site/`. Mobile-first by design — phones get the
 ├── firestore.rules         The Firestore security rules, ready to publish
 ├── firestore-rules.md      What the rules allow and the Firebase setup expected
 ├── privacy-terms/
-│   └── index.html          Privacy Notice & Terms of Service, opened in-app as a full-
-│                            screen overlay (openPageOverlay('privacy-terms/'))
+│   └── index.html          Forwards the old /privacy-terms/ address to novawatch.site/#privacy.
+│                            Privacy & Terms itself is built into index.html since v1.12
 ├── send-release-notifications.js  Server-side scheduled job — not loaded by the app
 │                            itself — that decides what to notify about and sends via
 │                            OneSignal. See PUSH_NOTIFICATIONS_SETUP.md.
@@ -42,7 +42,7 @@ Live at `https://www.novawatch.site/`. Mobile-first by design — phones get the
                              script above, via GitHub Actions
 ```
 
-`privacy-terms/index.html` deploys one folder level deeper than `index.html` (i.e. `novawatch.site/privacy-terms/`) and links `styles/tokens.css` as `../styles/tokens.css` to account for that. It also keeps its own copies of a handful of `app.css` component classes (`.analytics-card`, `.section-title`, `.section-header`) so it matches the rest of the app's visual language without linking the full stylesheet, whose global `body`/`h1`/`a` rules are tuned for the app shell specifically.
+Privacy & Terms is built into `index.html` (the `#pageOverlayModal` sheet, opened by `openPageOverlay()`). Opening it adds `#privacy` to the address, so `novawatch.site/#privacy` links straight to it. `privacy-terms/index.html` only forwards the old `novawatch.site/privacy-terms/` address there, so older links keep working.
 
 ---
 

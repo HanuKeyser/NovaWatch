@@ -1,3 +1,28 @@
+# NovaWatch — v1.12.0
+
+## One dark look everywhere
+
+- Home and Explore are now graphite like the rest of the app, with a calm header, flat rows and thin dividers instead of white cards.
+- The moving poster wall now stays on the sign-in screen only. The menu, Settings and Library headers use a soft colour glow instead, so the look no longer repeats.
+- The sign-in poster wall flows in one smooth loop and no longer swaps posters suddenly.
+- Privacy & Terms is now built into the app and matches the dark look, as do the sign-in and join screens, email checks and error messages.
+- On phones, "In Library" on show and film pages is easier to read, and the episode page has a shorter picture header.
+
+## New
+
+- Library can be sorted: A to Z, Z to A, Recently watched, Latest finished, Release date, Recently added and Most watched. NovaWatch remembers your choice on each account.
+- NovaWatch's app icon now shows on the Home Screen, the browser tab and when you install it.
+
+## Fixes
+
+- Phones: no more big empty gaps or dark blocks at the bottom of screens, and the Streaming Region list no longer has a line covering the last options. If you added NovaWatch to your Home Screen, close and reopen it once.
+- Phones: content no longer scrolls under the clock and battery bar.
+- The white block under the sign-in and join forms is gone.
+- Settings rows have straight dividers, locked achievements are easier to read and Library titles can use two lines.
+- Signing out and back in no longer shows an empty library, "Coming to cinemas" follows a changed region and tries again after a failed load, and the For You empty message reads correctly.
+
+---
+
 # NovaWatch — v1.11.0
 
 ## Faster start

@@ -58,7 +58,7 @@ const TMDB_API_KEY = "c8dc4239290060d91afd45c40d8182b7";
 // release is cut. Displayed with a "v" prefix in Settings (see below) -
 // full semver-style "1.0.0" rather than a bare major version, since that
 // reads as the more polished, deliberate release number it's meant to be.
-const APP_VERSION = "1.11.0";
+const APP_VERSION = "1.12.0";
 // Derived from the page's actual current origin rather than hardcoded, so
 // this can never silently mismatch whatever domain/subdomain variant the
 // site is really being served from (e.g. bare novawatch.site vs
@@ -187,14 +187,24 @@ function clearCachedIdentitySnapshot() {
 const LIBRARY_CACHE_KEY = "novawatch-cachedLibrary"; // legacy localStorage key
 const LAST_UID_KEY = "novawatch-lastUid";
 let libraryCacheTimer = null;
+// One shared connection for the whole session. Opening a new one on
+// every read/write (and never closing it) piled up open handles.
+let nvIdbPromise = null;
 function nvIdb() {
-    return new Promise((resolve, reject) => {
+    if (nvIdbPromise) return nvIdbPromise;
+    nvIdbPromise = new Promise((resolve, reject) => {
         if (!("indexedDB" in window)) return reject(new Error("no idb"));
         const req = indexedDB.open("novawatch", 1);
         req.onupgradeneeded = () => req.result.createObjectStore("kv");
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
+        req.onsuccess = () => {
+            const db = req.result;
+            db.onversionchange = () => { db.close(); nvIdbPromise = null; };
+            db.onclose = () => { nvIdbPromise = null; };
+            resolve(db);
+        };
+        req.onerror = () => { nvIdbPromise = null; reject(req.error); };
     });
+    return nvIdbPromise;
 }
 async function nvIdbGet(key) {
     const db = await nvIdb();
@@ -2735,14 +2745,6 @@ function openSettingsSheet() {
     modal.classList.add("open");
     lockBodyScroll("settingsModal");
     try { renderSettingsExtras(); } catch (e) { console.warn("Settings extras:", e); }
-    // Same drifting poster wall as the sign-in screen, behind the profile.
-    try { refreshPosterWalls(); } catch (e) {}
-    const src = document.getElementById("authPosterWall");
-    const dst = document.getElementById("settingsPosterWall");
-    if (src && dst && !dst.childElementCount && src.childElementCount) {
-        dst.innerHTML = src.innerHTML;
-        dst.classList.add("ready");
-    }
 }
 
 function closeSettingsSheet() {
@@ -2763,27 +2765,32 @@ function closeSettingsOutside(event) {
 
 
 
-// Loads a same-origin sub-page inside the full-screen iframe overlay and
-// reflects it in the address bar via pushState, so the URL is still
-// shareable/bookmarkable and the browser back button works normally -
-// see the popstate listener below for the other half of that.
-function openPageOverlay(path) {
+// Privacy & Terms is built into the app (v1.12) - it used to be a separate
+// page loaded in an iframe. Opening it adds #privacy to the address, so the
+// browser back button closes it and novawatch.site/#privacy (or the old
+// /privacy-terms/ address, which forwards here) opens it directly. The path
+// argument is kept so the existing callers don't need to change.
+const LEGAL_HASH = "#privacy";
+let legalPushedHistory = false;
+
+function showLegalModal() {
     const modal = document.getElementById("pageOverlayModal");
-    document.getElementById("pageOverlayFrame").src = path;
-    // Guarded on its own: if this ever throws (e.g. some other origin
-    // edge case), the overlay should still open - a working page with a
-    // URL bar that didn't update is a far smaller problem than the whole
-    // button silently doing nothing, which is exactly what happened when
-    // this wasn't guarded and NOVAWATCH_APP_URL didn't match the actual
-    // origin (see its definition above).
-    try {
-        history.pushState({ novawatchOverlay: path }, "", `${NOVAWATCH_APP_URL}${path}`);
-    } catch (err) {
-        console.error("pushState failed while opening page overlay:", err);
-    }
+    const body = document.getElementById("legalBody");
+    if (body) body.scrollTop = 0;
     if (modal.classList.contains("open")) return;
     modal.classList.add("open");
     lockBodyScroll("pageOverlayModal");
+}
+
+function openPageOverlay(path) {
+    showLegalModal();
+    if (location.hash === LEGAL_HASH) return;
+    try {
+        history.pushState({ novawatchOverlay: "privacy" }, "", LEGAL_HASH);
+        legalPushedHistory = true;
+    } catch (err) {
+        console.error("pushState failed while opening Privacy & Terms:", err);
+    }
 }
 
 // fromPopstate is true when this is called in response to the browser's
@@ -2791,30 +2798,36 @@ function openPageOverlay(path) {
 // left to pop, so calling history.back() again would skip an extra entry.
 function closePageOverlay(fromPopstate = false) {
     document.getElementById("pageOverlayModal").classList.remove("open");
-    document.getElementById("pageOverlayFrame").src = "about:blank";
     unlockBodyScroll("pageOverlayModal");
-    if (!fromPopstate) {
+    if (fromPopstate) { legalPushedHistory = false; return; }
+    if (legalPushedHistory) {
+        legalPushedHistory = false;
         history.back();
+    } else if (location.hash === LEGAL_HASH) {
+        // Opened straight from a #privacy link: there's no app entry to go
+        // back to, so just drop the hash instead of leaving the site.
+        try { history.replaceState(null, "", location.pathname + location.search); } catch (err) {}
     }
 }
 
-window.addEventListener("popstate", (event) => {
-    const overlayModal = document.getElementById("pageOverlayModal");
-    const isOpen = overlayModal.classList.contains("open");
-
-    if (event.state && event.state.novawatchOverlay) {
-        // Forward/re-entered a pushed overlay state (e.g. the forward
-        // button) - reopen without pushing a new entry, since this one's
-        // already in the history stack.
-        if (!isOpen) {
-            document.getElementById("pageOverlayFrame").src = event.state.novawatchOverlay;
-            overlayModal.classList.add("open");
-            lockBodyScroll("pageOverlayModal");
-        }
+window.addEventListener("popstate", () => {
+    const isOpen = document.getElementById("pageOverlayModal").classList.contains("open");
+    if (location.hash === LEGAL_HASH) {
+        if (!isOpen) showLegalModal();
     } else if (isOpen) {
         closePageOverlay(true);
     }
 });
+
+// novawatch.site/#privacy (and the old /privacy-terms/ address, which
+// forwards to it) opens Privacy & Terms on load, signed in or not.
+if (location.hash === LEGAL_HASH) {
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", showLegalModal, { once: true });
+    } else {
+        setTimeout(showLegalModal, 0);
+    }
+}
 
 // Opens the themed confirmation dialog instead of a native browser
 // confirm() - the actual deletion only runs from confirmDeleteAccount()
@@ -4043,9 +4056,10 @@ if (auth) {
             authScreen.style.display = "flex";
             mainApp.style.display = "none";
 
-            // Clear local state
+            // Clear local state. libraryLoaded stays true (set above):
+            // there is no library to wait for while signed out, and
+            // proceedToApp resets it on the next sign-in.
             state.library = [];
-            libraryLoaded = false;
             document.getElementById("homeName").textContent = "Guest";
             const homeEmailSubtitleEl = document.getElementById("homeEmailSubtitle");
             if (homeEmailSubtitleEl) {
@@ -4626,7 +4640,7 @@ async function fetchForYou() {
         }
 
         if (ranked.length === 0) {
-            listContainer.innerHTML = emptyState("Nothing New to Suggest Yet", `Add a few more ${mediaLabel.toLowerCase()} you like and check back for personalized picks.`);
+            listContainer.innerHTML = emptyState("Nothing New to Suggest Yet", `Add a few more ${/^tv/i.test(mediaLabel) ? 'TV shows' : 'movies'} you like and check back for personalized picks.`);
             return;
         }
 
@@ -5672,28 +5686,11 @@ function renderHomeTab() {
     // anything that wants it later without having to recompute it.
     state.currentStreak = getCurrentWatchStreak(watchedDates);
 
-    document.getElementById("dashboardStats").innerHTML = `
-        <div class="stat">
-            <svg class="icon stat-icon" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="13" rx="2"/><path d="M17 2l-5 5-5-5"/></svg>
-            <div class="stat-value">${totalShows}</div>
-            <div class="stat-label">TV Shows</div>
-        </div>
-        <div class="stat">
-            <svg class="icon stat-icon" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M2 7l4-4h3l-4 4H2z"/><path d="M11 7l4-4h3l-4 4h-3z"/><line x1="2" y1="12" x2="22" y2="12"/></svg>
-            <div class="stat-value">${totalMovies}</div>
-            <div class="stat-label">Movies</div>
-        </div>
-        <div class="stat">
-            <svg class="icon stat-icon" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-            <div class="stat-value">${totalWatchedEpisodes}</div>
-            <div class="stat-label">Episodes</div>
-        </div>
-        <div class="stat">
-            <svg class="icon stat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
-            <div class="stat-value">${totalRewatches}</div>
-            <div class="stat-label">Rewatches</div>
-        </div>
-    `;
+    // Same flat stat strip Library and Upcoming use (no tiles).
+    const statCell = (v, k) => `<div class="sv-stat"><span class="sv-stat-v">${v}</span><span class="sv-stat-k">${k}</span></div>`;
+    setInnerHTMLIfChanged(document.getElementById("dashboardStats"),
+        statCell(totalShows, "TV shows") + statCell(totalMovies, "movies") +
+        statCell(totalWatchedEpisodes, "episodes") + statCell(totalRewatches, "rewatches"));
 
     renderContinueWatching();
 }
@@ -5726,6 +5723,7 @@ function loadLibraryPrefs() {
 }
 
 function renderLibraryControls() {
+    renderLibrarySortControl();
     const filterRow = document.getElementById("libraryFilterRow");
     if (!filterRow) return;
     filterRow.innerHTML = LIBRARY_FILTERS.map(f => `
@@ -5742,22 +5740,96 @@ function setLibraryFilter(id) {
 }
 
 
-// Applied AFTER items are bucketed into categories, so it reorders within
-// each block rather than flattening the categories away - the buckets are
-// what make a large library readable in the first place.
-//
-// Always A-Z. The previous default (latest-aired for shows, last-watched
-// for films) is a meaningful order for a feed but a useless one for
-// LOOKING SOMETHING UP, which is what a library with a hundred-plus items
-// is mostly used for - and it differed between the two types, so a
-// combined block had no coherent order at all.
+/* Library sort. Applied AFTER items are bucketed into categories, so it
+   reorders within each block rather than flattening the categories away.
+   Remembered per account on this device (falls back to the last choice
+   made by anyone on the device, then A to Z). */
+const LIBRARY_SORT_KEY = "novawatch-library-sort";
+const LIBRARY_SORTS = [
+    { id: 'az',       label: 'A to Z' },
+    { id: 'za',       label: 'Z to A' },
+    { id: 'recent',   label: 'Recently watched' },
+    { id: 'finished', label: 'Latest finished' },
+    { id: 'release',  label: 'Release date' },
+    { id: 'added',    label: 'Recently added' },
+    { id: 'progress', label: 'Most watched' }
+];
+let currentLibrarySort = 'az';
+function librarySortKey() {
+    const uid = (typeof auth !== "undefined" && auth.currentUser) ? auth.currentUser.uid : "";
+    return uid ? `${LIBRARY_SORT_KEY}:${uid}` : LIBRARY_SORT_KEY;
+}
+function loadLibrarySortPref() {
+    try {
+        const v = localStorage.getItem(librarySortKey()) || localStorage.getItem(LIBRARY_SORT_KEY);
+        currentLibrarySort = LIBRARY_SORTS.some(x => x.id === v) ? v : 'az';
+    } catch (e) { currentLibrarySort = 'az'; }
+}
+function setLibrarySort(id) {
+    if (!LIBRARY_SORTS.some(x => x.id === id)) return;
+    currentLibrarySort = id;
+    librarySortLoadedFor = librarySortKey();
+    try { localStorage.setItem(librarySortKey(), id); localStorage.setItem(LIBRARY_SORT_KEY, id); } catch (e) {}
+    renderLibrarySortControl();
+    renderLibrarySection();
+}
+// The saved sort is per account, and the account is only known once
+// Firebase has signed in, so re-read it whenever the account changes.
+let librarySortLoadedFor = null;
+function renderLibrarySortControl() {
+    const who = librarySortKey();
+    if (who !== librarySortLoadedFor) { librarySortLoadedFor = who; loadLibrarySortPref(); }
+    const sel = document.getElementById("librarySortSelect");
+    if (!sel) return;
+    if (!sel.options.length) sel.innerHTML = LIBRARY_SORTS.map(o => `<option value="${o.id}">${o.label}</option>`).join("");
+    sel.value = currentLibrarySort;
+}
+const libTimeOf = (iso) => { const t = iso ? new Date(iso).getTime() : 0; return isNaN(t) ? 0 : t; };
+// Last time you watched anything of it.
+function libItemLastWatched(item) {
+    if (item.type === 'movie') return libTimeOf(item.lastWatchedAt);
+    let t = 0;
+    (item.episodes || []).forEach(ep => { if (ep.watched) t = Math.max(t, libTimeOf(ep.watchedAt)); });
+    return t;
+}
+// When you finished it: a watched film's watch date, or the date you
+// watched the last released episode of a finished/up-to-date show.
+// Anything not finished counts as 0 so it sorts after the finished ones.
+function libItemFinishedAt(item) {
+    if (item.type === 'movie') return item.watched ? libTimeOf(item.lastWatchedAt) || 1 : 0;
+    const p = getTVProgress(item);
+    if (!p.total || p.watched < p.total) return 0;
+    return libItemLastWatched(item) || 1;
+}
+// A film's release date; for a show, when its latest episode came out
+// (or its first one, if nothing has aired yet).
+function libItemReleaseTime(item) {
+    if (item.type === 'movie') return libTimeOf(item.releaseDate);
+    const latest = getLatestAiredEpisodeDate(item);
+    if (latest) return latest;
+    const dates = (item.episodes || []).map(ep => libTimeOf(ep.releaseDate)).filter(Boolean);
+    return dates.length ? Math.min(...dates) : 0;
+}
+function libItemProgress(item) {
+    if (item.type === 'movie') return item.watched ? 100 : 0;
+    const p = getTVProgress(item);
+    return p.total ? (p.watched / p.total) * 100 : 0;
+}
 function applyLibrarySort(items) {
     // numeric so "Season 2" precedes "Season 10"; sensitivity 'base' so
-    // accented and cased titles collate naturally instead of being pushed
-    // to the end of the list.
-    return [...items].sort((a, b) =>
-        (a.title || '').localeCompare(b.title || '', undefined, { numeric: true, sensitivity: 'base' })
-    );
+    // accented and cased titles collate naturally.
+    const byTitle = (a, b) => (a.title || '').localeCompare(b.title || '', undefined, { numeric: true, sensitivity: 'base' });
+    const desc = (fn) => (a, b) => (fn(b) - fn(a)) || byTitle(a, b);
+    const cmp = {
+        az: byTitle,
+        za: (a, b) => byTitle(b, a),
+        recent: desc(libItemLastWatched),
+        finished: desc(libItemFinishedAt),
+        release: desc(libItemReleaseTime),
+        added: desc(i => libTimeOf(i.addedAt)),
+        progress: desc(libItemProgress)
+    }[currentLibrarySort] || byTitle;
+    return [...items].sort(cmp);
 }
 
 
@@ -5776,7 +5848,6 @@ function renderLibraryHero() {
     const cell = (v, k) => `<div class="sv-stat"><span class="sv-stat-v">${v}</span><span class="sv-stat-k">${k}</span></div>`;
     setInnerHTMLIfChanged(document.getElementById("libStats"),
         cell(shows.length, "shows") + cell(movies.length, "movies") + cell(inProg, "in progress") + cell(done, "finished"));
-    try { refreshPosterWalls(); } catch (e) {}
 }
 
 function renderLibrarySection(containerId = "libraryCategories", inputId = "librarySearchInput") {
@@ -6498,7 +6569,7 @@ function renderUpcomingBuckets(container, entries) {
                     </div>
                 </div>
                 <div class="up-hero-count">
-                    <span class="up-hero-big">${bigNum}</span>
+                    <span class="up-hero-big${days <= 1 ? ' is-word' : ''}">${bigNum}</span>
                     <span class="up-hero-unit">${bigUnit}</span>
                 </div>
                 <div class="up-stats">
@@ -9093,42 +9164,37 @@ function getDiscoverPick() {
     return discoverPick;
 }
 
-// Poster walls (sidebar, Settings, Library header): an endless drift of
-// the posters in YOUR library, topped up with trending titles when the
-// library is still small. The sign-in screen always uses trending.
-let trendingPosterUrls = [];
-let wallSignature = "";
-function buildWallHTML(urls, cols = 5, per = 7) {
+/* The sign-in poster wall (trending titles). It's kept for sign-in only;
+   the other headers use a soft glow so the look doesn't repeat.
+   Each column holds its posters twice and scrolls by exactly one copy, so
+   the loop has no visible seam: the space between posters is a margin on
+   each poster rather than a flex gap, which makes "-50%" land exactly on
+   the start of the second copy at every screen size. Posters load eagerly
+   and the wall fades in only once they're ready, a poster that fails to
+   load keeps its place (no jump), and a wall that has been built is left
+   alone afterwards, so the posters never suddenly swap mid-flow. */
+function buildWallHTML(urls, cols = 5, per = 8) {
+    const pool = urls.slice();
     let html = "";
+    let k = 0;
     for (let c = 0; c < cols; c++) {
         const list = [];
-        for (let i = 0; i < per; i++) list.push(urls[(c * per + i) % urls.length]);
-        const imgs = list.map(u => `<img src="${u}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`).join("");
-        html += `<div class="auth-wall-col${c % 2 ? ' down' : ''}" style="animation-duration:${70 + c * 9}s"><div>${imgs}</div><div>${imgs}</div></div>`;
+        for (let i = 0; i < per; i++) list.push(pool[(k++) % pool.length]);
+        const imgs = list.map(u => `<img src="${u}" alt="" decoding="async" onerror="this.style.visibility='hidden'">`).join("");
+        html += `<div class="auth-wall-col${c % 2 ? ' down' : ''}" style="animation-duration:${90 + c * 11}s;animation-delay:-${(c * 13) % 40}s"><div>${imgs}</div><div>${imgs}</div></div>`;
     }
     return html;
+}
+function showWallWhenReady(el) {
+    const imgs = Array.from(el.querySelectorAll("img")).slice(0, 24);
+    const ready = Promise.all(imgs.map(img => img.complete ? null : new Promise(r => { img.addEventListener("load", r, { once: true }); img.addEventListener("error", r, { once: true }); })));
+    Promise.race([ready, new Promise(r => setTimeout(r, 2500))]).then(() => requestAnimationFrame(() => el.classList.add("ready")));
 }
 function shuffleCopy(arr) {
     const a = arr.slice();
     for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
     return a;
 }
-function refreshPosterWalls() {
-    const lib = [...new Set((state.library || []).filter(i => i.poster).map(i => tmdbThumb(i.poster, 'w342')))];
-    const urls = lib.length >= 10 ? lib : [...lib, ...trendingPosterUrls.filter(u => !lib.includes(u))];
-    if (urls.length < 6) return;
-    const sig = urls.length + ":" + urls.slice(0, 30).join("|");
-    if (sig === wallSignature) return;
-    wallSignature = sig;
-    const html = buildWallHTML(shuffleCopy(urls));
-    ["sidebarPosterWall", "settingsPosterWall", "libMosaic"].forEach(id => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        el.innerHTML = html;
-        requestAnimationFrame(() => el.classList.add("ready"));
-    });
-}
-
 /* =========================================================
    SKELETONS sized like the real content
 ========================================================= */
@@ -9149,11 +9215,15 @@ function skeletonUpcoming() {
 /* =========================================================
    UPCOMING: films coming to cinemas (TMDB, your region)
 ========================================================= */
-let cinemaCache = null, cinemaLoading = false;
+let cinemaCache = null, cinemaLoading = false, cinemaCacheRegion = null, cinemaFailedAt = 0;
 function getCinemaReleases() {
-    if (cinemaCache) return cinemaCache;
-    if (!cinemaLoading) {
+    // Keyed by streaming region, so changing region in Settings shows that
+    // country's cinema dates instead of the old ones.
+    if (cinemaCache && cinemaCacheRegion === (state.region || "")) return cinemaCache;
+    if (cinemaCache && cinemaCacheRegion !== (state.region || "")) cinemaCache = null;
+    if (!cinemaLoading && Date.now() - cinemaFailedAt > 60000) {
         cinemaLoading = true;
+        const forRegion = state.region || "";
         const region = state.region ? `&region=${encodeURIComponent(state.region)}` : "";
         fetch(`https://api.themoviedb.org/3/movie/upcoming?api_key=${TMDB_API_KEY}${region}`)
             .then(r => r.ok ? r.json() : { results: [] })
@@ -9163,8 +9233,9 @@ function getCinemaReleases() {
                     .filter(m => m.release_date && new Date(m.release_date + "T12:00:00") >= today)
                     .sort((x, y) => x.release_date.localeCompare(y.release_date))
                     .slice(0, 12);
+                cinemaCacheRegion = forRegion;
             })
-            .catch(() => { cinemaCache = []; })
+            .catch(() => { cinemaFailedAt = Date.now(); })
             .finally(() => {
                 cinemaLoading = false;
                 if (document.getElementById("upcomingPage").classList.contains("active")) renderUpcomingSection();
@@ -9198,7 +9269,6 @@ function updateSidebarExtras() {
 
         const box = document.getElementById("sidebarUpNext");
         if (!box) return;
-        try { refreshPosterWalls(); } catch (e) {}
         const first = libraryLoaded ? pickSpotlight(cw) : null;
         let label = "// up next", it, poster, sub;
         if (first) {
@@ -9278,19 +9348,9 @@ async function loadAuthPosterWall() {
                 }
             });
         }
-        trendingPosterUrls = urls.slice();
-        try { refreshPosterWalls(); } catch (e) {}
         if (urls.length < 6) return;
-        const cols = 5;
-        let html = "";
-        for (let c = 0; c < cols; c++) {
-            const list = [];
-            for (let i = 0; i < 7; i++) list.push(urls[(c * 7 + i * 3 + c) % urls.length]);
-            const imgs = list.map(u => `<img src="${u}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`).join("");
-            html += `<div class="auth-wall-col${c % 2 ? ' down' : ''}" style="animation-duration:${70 + c * 9}s"><div>${imgs}</div><div>${imgs}</div></div>`;
-        }
-        wall.innerHTML = html;
-        requestAnimationFrame(() => wall.classList.add("ready"));
+        wall.innerHTML = buildWallHTML(shuffleCopy(urls), 5, 8);
+        showWallWhenReady(wall);
 
     } catch (e) { /* offline - gradient only */ }
 }
@@ -9333,7 +9393,7 @@ window.addEventListener("load", () => {
    update never throws away half-written input - it applies as soon as
    they leave it.
 ========================================================= */
-const APP_BUILD = "2026-12-17.15";
+const APP_BUILD = "2026-12-18.1";
 let updatePending = false;
 let reloadingForUpdate = false;
 

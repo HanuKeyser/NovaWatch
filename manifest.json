@@ -2,18 +2,22 @@
   "name": "NovaWatch",
   "short_name": "NovaWatch",
   "description": "Track what you watch and get release alerts for new episodes and movies.",
-  "version": "1.11.0",
+  "version": "1.12.0",
   "id": "/",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",
-  "display_override": ["standalone", "fullscreen", "minimal-ui"],
+  "display_override": [
+    "standalone",
+    "fullscreen",
+    "minimal-ui"
+  ],
   "handle_links": "preferred",
   "launch_handler": {
     "client_mode": "navigate-existing"
   },
-  "background_color": "#F5F7FC",
-  "theme_color": "#F5F7FC",
+  "background_color": "#151A29",
+  "theme_color": "#151A29",
   "shortcuts": [
     {
       "name": "Explore",
@@ -22,7 +26,7 @@
       "url": "/?shortcut=discover",
       "icons": [
         {
-          "src": "https://www.novawatch.site/images/NovaWatch_App_Icon.png",
+          "src": "images/NovaWatch_App_Icon_192.png",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -35,7 +39,7 @@
       "url": "/?shortcut=library",
       "icons": [
         {
-          "src": "https://www.novawatch.site/images/NovaWatch_App_Icon.png",
+          "src": "images/NovaWatch_App_Icon_192.png",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -48,7 +52,7 @@
       "url": "/?shortcut=upcoming",
       "icons": [
         {
-          "src": "https://www.novawatch.site/images/NovaWatch_App_Icon.png",
+          "src": "images/NovaWatch_App_Icon_192.png",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -57,19 +61,19 @@
   ],
   "icons": [
     {
-      "src": "https://www.novawatch.site/images/NovaWatch_App_Icon.png",
+      "src": "images/NovaWatch_App_Icon_192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "https://www.novawatch.site/images/NovaWatch_App_Icon.png",
+      "src": "images/NovaWatch_App_Icon_512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "https://www.novawatch.site/images/NovaWatch_App_Icon_Maskable.png",
+      "src": "images/NovaWatch_App_Icon_Maskable.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

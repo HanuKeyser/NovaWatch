@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#F5F7FC" id="metaThemeColor">
+<meta name="theme-color" content="#151A29" id="metaThemeColor">
 <meta name="color-scheme" content="light">
 <title>NovaWatch | Track What You Watch</title>
 
@@ -32,9 +32,9 @@
 <meta name="twitter:image" content="https://www.novawatch.site/images/NovaWatch_App_Icon.png">
 
 <!-- Tab Icons & Custom App Icons -->
-<link rel="icon" type="image/png" href="https://www.novawatch.site/images/NovaWatch_Favicon_Icon.png">
-<link rel="apple-touch-icon" href="https://www.novawatch.site/images/NovaWatch_App_Icon.png">
-<link rel="shortcut icon" href="https://www.novawatch.site/images/NovaWatch_Favicon_Icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="images/NovaWatch_Favicon_192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="images/NovaWatch_App_Icon_180.png">
+<link rel="shortcut icon" href="images/NovaWatch_Favicon_192.png">
 
 <!-- PWA manifest: makes the app installable to a home screen / app drawer -->
 <link rel="manifest" href="manifest.json">
@@ -101,7 +101,7 @@
         <div class="auth-showcase-shade"></div>
         <div class="auth-showcase-copy">
             <div class="auth-showcase-brand">
-                <img src="https://www.novawatch.site/images/NovaWatch_App_Icon.png" alt="">
+                <img src="images/NovaWatch_App_Icon_192.png" alt="">
                 <span>NovaWatch</span>
             </div>
             <div class="auth-showcase-headline">Everything you watch.<br><span>One place.</span></div>
@@ -113,7 +113,7 @@
         </div>
     </div>
     <div class="auth-overlay-card">
-        <img src="https://www.novawatch.site/images/NovaWatch_App_Icon.png" alt="NovaWatch Logo" class="auth-logo">
+        <img src="images/NovaWatch_App_Icon_192.png" alt="NovaWatch Logo" class="auth-logo">
         <h1 class="auth-title">Welcome to NovaWatch</h1>
         <p class="auth-subtitle">Track what you watch & get release alerts.</p>
 
@@ -177,7 +177,7 @@
      has already verified that address. -->
 <div id="verifyScreen">
     <div class="auth-overlay-card">
-        <img src="https://www.novawatch.site/images/NovaWatch_App_Icon.png" alt="NovaWatch Logo" class="auth-logo">
+        <img src="images/NovaWatch_App_Icon_192.png" alt="NovaWatch Logo" class="auth-logo">
         <h1 class="auth-title">Verify your email</h1>
         <p class="auth-subtitle">We've sent a confirmation link to <strong id="verifyEmailAddress">your email address</strong>. Open it on this device or any other, then come back and continue.</p>
 
@@ -221,7 +221,7 @@
 
 <div id="chooseUsernameScreen">
     <div class="auth-overlay-card">
-        <img src="https://www.novawatch.site/images/NovaWatch_App_Icon.png" alt="NovaWatch Logo" class="auth-logo">
+        <img src="images/NovaWatch_App_Icon_192.png" alt="NovaWatch Logo" class="auth-logo">
         <h1 class="auth-title">Choose a username</h1>
         <p class="auth-subtitle">Pick a unique username for your account. Lowercase letters, numbers, dots, and underscores only.</p>
 
@@ -274,36 +274,35 @@
      1. DISCOVER TAB
 ================================================     -->
 <main id="discoverPage" class="page">
-    <!-- One combined search across TV and movies. The TV/Movies segmented
-         toggle that used to sit here is gone: it forced you to know which
-         kind of thing you were looking for BEFORE you searched, which is
-         backwards - you search for a title, not for a media type. Results
-         now come from TMDB's /search/multi and each row states its own
-         type, so a query like "Fargo" can return both the film and the
-         series together instead of silently hiding one. -->
-    <div class="search-box">
-        <svg class="icon search-icon" viewBox="0 0 24 24">
-            <circle cx="11" cy="11" r="7"/>
-            <path d="M20 20l-4-4"/>
-        </svg>
-        <input id="onlineSearchInput" type="text" inputmode="search" placeholder="Search shows and movies..." autocomplete="off" enterkeyhint="search" aria-label="Search shows and movies">
-        <button class="search-clear-btn" type="button" onclick="clearSearch('onlineSearchInput')" aria-label="Clear search">
-            <svg class="icon icon-small" viewBox="0 0 24 24"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>
-        </button>
-    </div>
-
-    <!-- Category chips. With the type toggle gone there was no way to
-         browse at all - the tab only ever showed "For You" or your own
-         search results. These give it something to do when you arrive
-         with nothing particular in mind. Horizontally scrollable so more
-         can be added without a wrapping row reflowing the page. -->
-    <div class="category-row" id="discoverCategories"></div>
-
-    <div class="tab-content-below-chips">
-        <div class="section-header">
-            <div id="searchResultsHeading" class="section-title" style="font-size: 16px; color: var(--text-secondary);">For You</div>
+    <div class="disc-v2">
+        <!-- Header: one combined search across TV and movies (TMDB
+             /search/multi, each row states its own type). -->
+        <header class="disc-hero">
+            <div class="nv-glow nv-glow-explore" aria-hidden="true"></div>
+            <div class="lib-hero-shade"></div>
+            <div class="disc-hero-inner">
+                <div class="up-kicker">// explore</div>
+                <div class="lib-title">Find something to watch</div>
+                <div class="search-box">
+                <svg class="icon search-icon" viewBox="0 0 24 24">
+                    <circle cx="11" cy="11" r="7"/>
+                    <path d="M20 20l-4-4"/>
+                </svg>
+                <input id="onlineSearchInput" type="text" inputmode="search" placeholder="Search shows and movies..." autocomplete="off" enterkeyhint="search" aria-label="Search shows and movies">
+                <button class="search-clear-btn" type="button" onclick="clearSearch('onlineSearchInput')" aria-label="Clear search">
+                    <svg class="icon icon-small" viewBox="0 0 24 24"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>
+                </button>
+            </div>
+            </div>
+        </header>
+        <div class="disc-body">
+            <!-- Browse categories as underline tabs (like Library's filters). -->
+            <div class="category-row" id="discoverCategories"></div>
+            <div class="tab-content-below-chips">
+                <div class="up-label disc-label" id="searchResultsHeading">For You</div>
+                <div id="searchResultsList" class="search-results-grid"></div>
+            </div>
         </div>
-        <div id="searchResultsList" class="search-results-grid"></div>
     </div>
 </main>
 
@@ -312,9 +311,9 @@
 ================================================     -->
 <main id="libraryPage" class="page">
     <div class="lib-v2">
-        <!-- Header: a mosaic of your own posters behind your library numbers. -->
+        <!-- Header: your library numbers on a soft glow. -->
         <header class="lib-hero">
-            <div class="lib-mosaic" id="libMosaic" aria-hidden="true"></div>
+            <div class="nv-glow nv-glow-library" aria-hidden="true"></div>
             <div class="lib-hero-shade"></div>
             <div class="lib-hero-inner">
                 <div class="up-kicker">// your library</div>
@@ -335,7 +334,14 @@
                     </button>
                 </div>
             </div>
-            <div class="category-row" id="libraryFilterRow"></div>
+            <div class="lib-tabs-row">
+                <div class="category-row" id="libraryFilterRow"></div>
+                <label class="lib-sort" for="librarySortSelect">
+                    <span class="lib-sort-label">Sort</span>
+                    <select id="librarySortSelect" onchange="setLibrarySort(this.value)" aria-label="Sort your library"></select>
+                    <svg class="icon lib-sort-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                </label>
+            </div>
             <div id="libraryCategories"></div>
         </div>
     </div>
@@ -345,59 +351,41 @@
      3. HOME TAB (DEFAULT LANDING)
 ================================================     -->
 <main id="homePage" class="page active">
-    <div class="tab-content-wrapper">
-        
-        <!-- Hero Card - just identity + an entry point into Settings now;
-             account actions and preferences live in the Settings sheet
-             (see #settingsModal) instead of permanently taking up Home
-             space. -->
-        <div class="hero-card">
-            <div class="hero-top">
-                <div class="hero-profile">
-                    <div class="avatar-wrap">
-                        <div class="large-avatar" id="largeAvatar">G</div>
-                        <div class="avatar-status-dot" id="avatarStatusDot"></div>
+    <div class="home-v2">
+        <!-- Header: who you are and how much you've watched, on a soft
+             glow. Same shape as Library and Upcoming. -->
+        <header class="home-hero">
+            <div class="nv-glow nv-glow-home" aria-hidden="true"></div>
+            <div class="lib-hero-shade"></div>
+            <div class="home-hero-inner">
+                <div class="home-hero-top">
+                    <div class="hero-profile">
+                        <div class="avatar-wrap">
+                            <div class="large-avatar" id="largeAvatar">G</div>
+                            <div class="avatar-status-dot" id="avatarStatusDot"></div>
+                        </div>
+                        <div class="home-id">
+                            <div class="home-greeting up-kicker" id="homeGreeting">Welcome</div>
+                            <div class="home-name" id="homeName">Guest</div>
+                            <div class="home-subtitle" id="homeEmailSubtitle">Guest Account</div>
+                        </div>
                     </div>
-                    <div>
-                        <div class="home-greeting" id="homeGreeting">Welcome</div>
-                        <div class="home-name" id="homeName">Guest</div>
-                        <div class="home-subtitle" id="homeEmailSubtitle">Guest Account</div>
-                    </div>
+                    <button class="settings-entry-btn" onclick="openSettingsSheet()" aria-label="Settings">
+                        <svg class="icon" viewBox="0 0 24 24">
+                            <circle cx="12" cy="12" r="3"/>
+                            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                        </svg>
+                    </button>
                 </div>
-                <button class="settings-entry-btn" onclick="openSettingsSheet()" aria-label="Settings">
-                    <svg class="icon" viewBox="0 0 24 24">
-                        <circle cx="12" cy="12" r="3"/>
-                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-                    </svg>
-                </button>
-            </div>
-        </div>
-
-        <!-- Viewing Stats -->
-        <div class="analytics-section">
-            <div class="section-header">
-                <div class="section-title">Viewing Analytics</div>
-            </div>
-            <div class="analytics-card">
-                <div class="analytics-main">
-                    <div class="analytics-icon-badge">
-                        <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                    </div>
-                    <div>
-                        <div class="stat-label" style="text-transform: uppercase; letter-spacing: 0.5px; font-weight: 700;">Total Watch Time</div>
-                        <div id="totalWatchTime" class="stat-value highlight">0 Days, 0 Hours, 0 Minutes</div>
-                    </div>
+                <div class="home-watchtime">
+                    <div class="up-kicker">// total watch time</div>
+                    <div id="totalWatchTime" class="home-watchtime-value">0 days, 0 hours, 0 minutes</div>
                 </div>
-                <div id="dashboardStats" class="stats"></div>
+                <div id="dashboardStats" class="up-stats home-stats"></div>
             </div>
-        </div>
-
-        <!-- Continue Watching Section -->
-        <div>
-            <div class="section-header">
-                <div class="section-title">Continue Watching</div>
-            </div>
-
+        </header>
+        <div class="home-body">
+            <div class="up-label home-label">// continue watching</div>
             <div id="continueWatchingList"></div>
         </div>
     </div>
@@ -427,8 +415,6 @@
 ================================================     -->
 <nav class="bottom-nav">
     <div id="navIndicator" class="nav-indicator"></div>
-    <!-- Computers only: drifting poster wall behind the sidebar (filled by loadAuthPosterWall). -->
-    <div class="sidebar-wall auth-wall" id="sidebarPosterWall" aria-hidden="true"></div>
     <div class="sidebar-brand">
         <span class="sidebar-brand-logo"><img src="images/NovaWatch_App_Icon.png" alt=""></span>
         <span>NovaWatch</span>
@@ -723,10 +709,10 @@
 <div id="settingsModal" class="modal" onclick="closeSettingsOutside(event)">
     <div class="modal-sheet">
         <div class="settings-v2">
-            <!-- Hero: the same drifting poster wall as sign-in, with who you
-                 are and a few headline numbers (filled by renderSettingsExtras). -->
+            <!-- Hero: who you are and a few headline numbers (filled by
+                 renderSettingsExtras). The poster wall is kept for sign-in only. -->
             <header class="sv-hero">
-                <div class="settings-wall auth-wall" id="settingsPosterWall" aria-hidden="true"></div>
+                <div class="nv-glow nv-glow-settings" aria-hidden="true"></div>
                 <div class="sv-hero-shade"></div>
                 <button class="sv-close" onclick="closeSettingsSheet()" aria-label="Close settings"><svg class="icon" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
                 <div class="sv-hero-inner">
@@ -903,16 +889,111 @@
 </div>
 
 <!-- =====================================================
-     PAGE OVERLAY (Privacy & Terms)
-     Loads a same-origin sub-page inside an iframe instead of navigating
-     the whole tab away from the app - see openPageOverlay(). The address
-     bar still updates via pushState so the URL, sharing, and the browser
-     back button all behave correctly; the app itself never unmounts, so
-     nothing re-runs the sign-in flow or resets state when you come back.
+     PRIVACY & TERMS
+     Built into the app (v1.12) instead of a separate page in an iframe.
+     openPageOverlay() opens it and adds #privacy to the address so the
+     back button closes it and novawatch.site/#privacy links straight to
+     it; the old /privacy-terms/ address forwards here.
 ================================================     -->
-<div id="pageOverlayModal" class="modal">
-    <div class="modal-sheet" style="overflow: hidden; position: relative;">
-        <iframe id="pageOverlayFrame" class="page-overlay-frame" title="NovaWatch"></iframe>
+<div id="pageOverlayModal" class="modal legal-modal" role="dialog" aria-modal="true" aria-labelledby="legalTitle">
+    <div class="modal-sheet legal-sheet">
+        <div class="modal-header-nav">
+            <button class="close-button" onclick="closePageOverlay()" aria-label="Close">
+                <svg class="icon" viewBox="0 0 24 24">
+                    <path d="M6 6l12 12"/>
+                    <path d="M18 6L6 18"/>
+                </svg>
+            </button>
+        </div>
+        <div class="legal-body" id="legalBody">
+            <div class="legal-hero">
+                    <h2 class="legal-title" id="legalTitle">Privacy Notice</h2>
+                    <div class="legal-updated">Last updated: 1 October 2026</div>
+                </div>
+
+                <div class="legal-block">
+                    <p>This notice explains, in plain terms, how this app handles your information.</p>
+                </div>
+
+                <h3 class="legal-label">What We Collect</h3>
+                <div class="legal-block">
+                    <p>When you create an account, we collect the information needed to set up and run that account, such as your email address and the sign-in details provided by your chosen sign-in method (for example, Google Sign-In), along with a unique username you choose (or confirm) when you sign up. That username is stored in a way that lets anyone check whether it's available - so the username-to-account mapping itself is technically public - but it isn't shown to other people anywhere in the app, since there's no way to view another account's profile. We also store the watchlist data you build inside the app: the movies and TV shows you add, your watch progress, rewatches, and your preferences (including which achievements you've unlocked), so it's there the next time you sign in. This includes a streaming region setting, either detected automatically or chosen by you, which is used only to show accurate "where to watch" information for your country. Automatic detection may ask your browser for your device's location (a standard permission prompt you can decline) to determine your country more accurately than a language setting alone; your precise location itself is never stored, only the resulting country. If you enable notifications, your device subscribes to a push notification service and that subscription is linked to your account so we know where to send the alerts you've opted into; your device's own timezone is also stored, so release-day alerts arrive on the correct day for you specifically.</p>
+                </div>
+
+                <h3 class="legal-label">What We Use It For</h3>
+                <div class="legal-block">
+                    <p>We use your information for one purpose only: to create and operate your account and to provide the app's features to you (such as syncing your library across devices and sending release alerts you've opted into). We do not use your information for anything else: no advertising, no selling or sharing it with third parties for marketing, and no profiling beyond what's needed to run the app itself.</p>
+                </div>
+
+                <h3 class="legal-label">Third-Party Services</h3>
+                <div class="legal-block">
+                    <p>Your account and app data are stored and managed using Google Firebase (Authentication and Firestore), which is the backend for this app — there's no server of our own. This app retrieves publicly available movie and TV metadata from The Movie Database (TMDB) to display titles, posters, and related information, streaming-availability information from JustWatch to show where a title can be watched, and, for some TV shows, real broadcast/cable episode air times from TVmaze to show accurate release dates. If you allow location access for automatic region detection, your device's coordinates are sent to BigDataCloud's reverse-geocoding service solely to determine your country - the coordinates themselves are not stored by this app. If you enable notifications, we use OneSignal to deliver them to your device, including when the app itself is closed; this requires sharing your push subscription and a unique identifier tied to your account with OneSignal, solely to deliver the alerts you've opted into. All of these are one-way lookups, storage, or notification-delivery services; none is used for advertising or sold to third parties.</p>
+                </div>
+
+                <h3 class="legal-label">Deleting Your Account</h3>
+                <div class="legal-block">
+                    <p>You can permanently delete your account and all associated library data at any time from within the app, under your profile on the Home tab. No need to contact us. If you'd rather we do it for you, or you're unable to access the app, email <a href="mailto:delete@novawatch.site">delete@novawatch.site</a> and we'll take care of it.</p>
+                </div>
+
+                <h3 class="legal-label">Questions</h3>
+                <div class="legal-block">
+                    <p>If you have any questions about this notice or how your information is handled, email <a href="mailto:info@novawatch.site">info@novawatch.site</a>.</p>
+                </div>
+
+                <h3 class="legal-label">Credits &amp; Attribution</h3>
+                <div class="legal-block">
+                    <p>This product uses the TMDB API but is not endorsed or certified by TMDB. Movie and TV metadata, posters, and artwork are sourced from <a href="https://www.themoviedb.org/" target="_blank" rel="noopener">The Movie Database (TMDB)</a>. Streaming availability information is provided by JustWatch. Some TV episode release timing data is provided by <a href="https://www.tvmaze.com/" target="_blank" rel="noopener">TVmaze</a>. Automatic region detection, when you allow location access, uses <a href="https://www.bigdatacloud.com/" target="_blank" rel="noopener">BigDataCloud</a>'s reverse-geocoding service. Push notifications, when enabled, are delivered via <a href="https://onesignal.com/" target="_blank" rel="noopener">OneSignal</a>. Accounts and app data are hosted on <a href="https://firebase.google.com/" target="_blank" rel="noopener">Google Firebase</a>.</p>
+                </div>
+
+                <div class="legal-hero" style="margin-top: 36px;">
+                    <h2 class="legal-title">Terms of Service</h2>
+                    <div class="legal-updated">Last updated: 1 October 2026</div>
+                </div>
+
+                <div class="legal-block">
+                    <p>These terms cover your use of this app. By creating an account or using the app, you agree to them.</p>
+                </div>
+
+                <h3 class="legal-label">The Service</h3>
+                <div class="legal-block">
+                    <p>This app lets you track TV shows and movies you're watching, mark episodes and titles as watched, and get notified about new releases. Show and movie data (titles, posters, descriptions, air dates) comes from The Movie Database (TMDB); streaming availability comes from JustWatch; some TV episode release timing comes from TVmaze. We don't control that data and can't guarantee it's always accurate, complete, or up to date.</p>
+                </div>
+
+                <h3 class="legal-label">Your Account</h3>
+                <div class="legal-block">
+                    <p>You're responsible for the accuracy of the information you provide when creating an account, and for keeping your password confidential. You must be old enough to legally use this kind of service in your country to create an account. You can delete your account at any time; see the Privacy Notice above for how.</p>
+                </div>
+
+                <h3 class="legal-label">Acceptable Use</h3>
+                <div class="legal-block">
+                    <p>Use the app the way it's intended: to track your own watching. Don't try to interfere with the app or its infrastructure, attempt to access another user's account or data, scrape or resell the data the app surfaces, or use the service for anything illegal.</p>
+                </div>
+
+                <h3 class="legal-label">Availability &amp; Changes</h3>
+                <div class="legal-block">
+                    <p>We aim to keep the app running reliably, but we don't guarantee it will always be available, error-free, or uninterrupted; it depends in part on third-party services (TMDB, JustWatch, TVmaze, OneSignal, Firebase) that are outside our control. We may add, change, or remove features over time.</p>
+                </div>
+
+                <h3 class="legal-label">No Warranty</h3>
+                <div class="legal-block">
+                    <p>The app is provided "as is," without warranties of any kind, express or implied. We don't warrant that release dates, watch-provider availability, or any other third-party data shown in the app will be accurate.</p>
+                </div>
+
+                <h3 class="legal-label">Limitation of Liability</h3>
+                <div class="legal-block">
+                    <p>To the extent permitted by law, we aren't liable for any indirect, incidental, or consequential damages arising from your use of, or inability to use, the app.</p>
+                </div>
+
+                <h3 class="legal-label">Changes to These Terms</h3>
+                <div class="legal-block">
+                    <p>We may update these terms from time to time. If we make material changes, we'll update the date at the top of this section. Continuing to use the app after a change means you accept the updated terms.</p>
+                </div>
+
+                <h3 class="legal-label">Contact</h3>
+                <div class="legal-block">
+                    <p>Questions about these terms? Email <a href="mailto:info@novawatch.site">info@novawatch.site</a>.</p>
+                </div>
+        </div>
     </div>
 </div>
 
