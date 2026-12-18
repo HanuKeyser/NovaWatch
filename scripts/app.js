@@ -58,7 +58,7 @@ const TMDB_API_KEY = "c8dc4239290060d91afd45c40d8182b7";
 // release is cut. Displayed with a "v" prefix in Settings (see below) -
 // full semver-style "1.0.0" rather than a bare major version, since that
 // reads as the more polished, deliberate release number it's meant to be.
-const APP_VERSION = "1.12.0";
+const APP_VERSION = "1.12.1";
 // Derived from the page's actual current origin rather than hardcoded, so
 // this can never silently mismatch whatever domain/subdomain variant the
 // site is really being served from (e.g. bare novawatch.site vs
@@ -4618,7 +4618,7 @@ async function fetchForYou() {
         // recommend from at all, just applied when there aren't ENOUGH
         // results instead of none.
         const MIN_FOR_YOU_RESULTS = 12;
-        if (ranked.length > 0 && ranked.length < MIN_FOR_YOU_RESULTS) {
+        if (ranked.length < MIN_FOR_YOU_RESULTS) {
             try {
                 const trendingEndpoint = currentSearchType === 'movie'
                     ? `https://api.themoviedb.org/3/trending/movie/week?api_key=${TMDB_API_KEY}`
@@ -5315,18 +5315,40 @@ function sortMoviesByWatchedDate(movies) {
 /* =========================================================
    TAB NAVIGATION
 ========================================================= */
-function showPage(page, subType = null, focusSearch = false) {
-    // Picking a page from the menu while Settings (or one of its own
-    // pages) is open leaves Settings and goes there.
-    ["achievementsModal", "libraryDisplayModal", "regionPickerModal", "avatarPickerModal"].forEach(id => {
+// Closes every open modal or sheet, top-most first, each through its own
+// close function so scroll locks, history and state are tidied the same
+// way as when the user closes it by hand.
+const OVERLAY_CLOSERS = [
+    ["rewatchCountModal", () => closeRewatchPopup()],
+    ["markPreviousEpisodesModal", () => closeMarkPreviousEpisodesModal()],
+    ["episodeDetailsModal", () => closeEpisodeModal()],
+    ["posterPickerModal", () => closePosterPicker()],
+    ["avatarPickerModal", () => closeAvatarPicker()],
+    ["achievementsModal", () => closeAchievementsModal()],
+    ["libraryDisplayModal", () => closeLibraryDisplayModal()],
+    ["regionPickerModal", () => closeRegionPicker()],
+    ["editDisplayNameModal", () => closeEditDisplayNameModal()],
+    ["deleteAccountModal", () => closeDeleteAccountModal()],
+    ["addToHomeScreenModal", () => closeAddToHomeScreenModal()],
+    ["pageOverlayModal", () => closePageOverlay()],
+    ["settingsModal", () => closeSettingsSheet()],
+    ["detailsModal", () => closeModal()],
+];
+function closeAllOverlays() {
+    OVERLAY_CLOSERS.forEach(([id, close]) => {
         const m = document.getElementById(id);
-        if (m && m.classList.contains("open")) {
+        if (!m || !m.classList.contains("open")) return;
+        try { close(); } catch (e) {
             m.classList.remove("open");
-            try { unlockBodyScroll(id); } catch (e) {}
+            try { unlockBodyScroll(id); } catch (e2) {}
         }
     });
-    const settingsEl = document.getElementById("settingsModal");
-    if (settingsEl && settingsEl.classList.contains("open")) closeSettingsSheet();
+}
+
+function showPage(page, subType = null, focusSearch = false) {
+    // Picking a tab while any modal is open closes it and goes there
+    // (v1.12.1: every modal, not only Settings and its own pages).
+    closeAllOverlays();
     window.scrollTo(0, 0);
 
     // Defensive fix for a real bug: switching tabs while a search input is
@@ -6457,6 +6479,17 @@ function renderCinemaSection() {
 }
 
 let upcomingHeroKey = null;
+// An Upcoming row opens straight to what's releasing: the episode itself
+// for TV (over its show page, so closing it lands on the show), the film's
+// page for a movie.
+function openUpcomingEntry(event, itemId, epId) {
+    if (isPosterLongPress) { event.preventDefault(); event.stopPropagation(); isPosterLongPress = false; return; }
+    openDetails(itemId);
+    if (epId && currentItem && Array.isArray(currentItem.episodes) && currentItem.episodes.some(ep => ep.id === epId)) {
+        openEpisodeDetails(epId);
+    }
+}
+
 function renderUpcomingBuckets(container, entries) {
     if (!container) return;
 
@@ -6525,7 +6558,7 @@ function renderUpcomingBuckets(container, entries) {
             ? `S${e.episode.season} · E${e.episode.number}${e.episode.title ? ` · ${escapeHTML(e.episode.title)}` : ''}`
             : `Movie release${it.year ? ` · ${escapeHTML(it.year)}` : ''}`;
         return `
-            <button class="up-row" data-id="${it.id}" onclick="handleCardClick(event, '${it.id}')">
+            <button class="up-row" data-id="${it.id}" onclick="openUpcomingEntry(event, '${it.id}', '${e.type === 'tv' ? e.episode.id : ''}')">
                 ${poster ? `<img class="up-row-poster" src="${escapeHTML(poster)}" alt="" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'">` : `<span class="up-row-poster"></span>`}
                 <span class="up-row-text">
                     <span class="up-row-title">${escapeHTML(it.title)}</span>
@@ -6565,7 +6598,7 @@ function renderUpcomingBuckets(container, entries) {
                     <div class="up-hero-meta">${nextMeta}</div>
                     <div class="up-hero-when">${isNaN(nd) ? "Date to be announced" : nd.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}</div>
                     <div class="up-hero-actions">
-                        <button class="up-btn primary" onclick="openDetails('${next.item.id}')">View details</button>
+                        <button class="up-btn primary" onclick="openUpcomingEntry(event, '${next.item.id}', '${next.type === 'tv' ? next.episode.id : ''}')">${next.type === 'tv' ? 'View episode' : 'View details'}</button>
                     </div>
                 </div>
                 <div class="up-hero-count">
@@ -7565,6 +7598,8 @@ function updateModalContent() {
 
     document.getElementById("modalActions").innerHTML = actionsHTML;
 
+    try { renderTitleCast(currentItem); } catch (e) { console.warn("Cast:", e); }
+
     const episodesContainer = document.getElementById("modalEpisodes");
     if (currentItem.type === 'movie') {
         episodesContainer.innerHTML = '';
@@ -8120,12 +8155,112 @@ async function markAllReleasedEpisodesWatched() {
 /* =========================================================
    MODAL CONTROLS & ACTIONS
 ========================================================= */
+// =====================================================
+// CAST (v1.12.1)
+// Who's in a show, film or episode, from TMDB credits. Fetched only when
+// a details page opens, cached per title for the session, and drawn as a
+// flat row of round photos (scrolls sideways on phones, wraps on wider
+// screens). If TMDB has nobody listed, the section simply isn't shown.
+// =====================================================
+const castCache = new Map();
+const castPending = new Map();
+
+function castKey(kind, tmdbId, s, e) { return kind + ":" + tmdbId + (s != null ? ":" + s + ":" + e : ""); }
+
+function fetchCast(kind, tmdbId, season, number) {
+    const key = castKey(kind, tmdbId, season, number);
+    if (castCache.has(key)) return Promise.resolve(castCache.get(key));
+    if (castPending.has(key)) return castPending.get(key);
+    let url;
+    if (kind === "movie") url = `https://api.themoviedb.org/3/movie/${tmdbId}/credits?api_key=${TMDB_API_KEY}`;
+    else if (kind === "tv") url = `https://api.themoviedb.org/3/tv/${tmdbId}/aggregate_credits?api_key=${TMDB_API_KEY}`;
+    else url = `https://api.themoviedb.org/3/tv/${tmdbId}/season/${season}/episode/${number}/credits?api_key=${TMDB_API_KEY}`;
+    const job = fetch(url).then(r => r.ok ? r.json() : null).then(data => {
+        let people = [];
+        let label = "cast";
+        if (data) {
+            if (kind === "episode") {
+                const guests = (data.guest_stars || []).map(p => ({ id: p.id, name: p.name, role: p.character, photo: p.profile_path, order: p.order }));
+                const regulars = (data.cast || []).map(p => ({ id: p.id, name: p.name, role: p.character, photo: p.profile_path, order: p.order }));
+                people = regulars.concat(guests.filter(g => !regulars.some(r => r.id === g.id)));
+                label = guests.length && !regulars.length ? "guest stars" : "cast";
+            } else if (kind === "tv") {
+                people = (data.cast || []).map(p => ({
+                    id: p.id, name: p.name, photo: p.profile_path, order: p.order,
+                    role: (p.roles && p.roles[0] && p.roles[0].character) || "",
+                    eps: p.total_episode_count || 0
+                }));
+            } else {
+                people = (data.cast || []).map(p => ({ id: p.id, name: p.name, role: p.character, photo: p.profile_path, order: p.order }));
+            }
+        }
+        people = people.filter(p => p && p.name).slice(0, 15);
+        const result = { label, people };
+        castCache.set(key, result);
+        castPending.delete(key);
+        return result;
+    }).catch(() => { castPending.delete(key); return { label: "cast", people: [] }; });
+    castPending.set(key, job);
+    return job;
+}
+
+function castInitials(name) {
+    return String(name || "").split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase();
+}
+
+function castHTML(result) {
+    if (!result || !result.people.length) return "";
+    const items = result.people.map(p => `
+        <li class="nv-cast-person">
+            <span class="nv-cast-photo">${p.photo
+                ? `<img src="https://image.tmdb.org/t/p/w185${p.photo}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`
+                : ""}<span class="nv-cast-initials" aria-hidden="true">${escapeHTML(castInitials(p.name))}</span></span>
+            <span class="nv-cast-name">${escapeHTML(p.name)}</span>
+            ${p.role ? `<span class="nv-cast-role">${escapeHTML(p.role)}</span>` : ""}
+        </li>`).join("");
+    return `<div class="nv-cast-label">// ${escapeHTML(result.label)}</div><ul class="nv-cast-list" aria-label="${escapeHTML(result.label)}">${items}</ul>`;
+}
+
+function paintCast(el, key, result) {
+    if (!el || el.dataset.castKey !== key) return;
+    const html = castHTML(result);
+    el.innerHTML = html;
+    el.hidden = !html;
+}
+
+function renderTitleCast(item) {
+    const el = document.getElementById("modalCast");
+    if (!el) return;
+    if (!item || !item.tmdbId) { el.innerHTML = ""; el.hidden = true; el.dataset.castKey = ""; return; }
+    const kind = item.type === "movie" ? "movie" : "tv";
+    const key = castKey(kind, item.tmdbId);
+    if (el.dataset.castKey === key && el.innerHTML) return;
+    el.dataset.castKey = key;
+    if (castCache.has(key)) { paintCast(el, key, castCache.get(key)); return; }
+    el.innerHTML = ""; el.hidden = true;
+    fetchCast(kind, item.tmdbId).then(r => paintCast(el, key, r));
+}
+
+function renderEpisodeCast(item, ep) {
+    const el = document.getElementById("episodeModalCast");
+    if (!el) return;
+    if (!item || !item.tmdbId || !ep) { el.innerHTML = ""; el.hidden = true; return; }
+    const key = castKey("episode", item.tmdbId, ep.season, ep.number);
+    el.dataset.castKey = key;
+    if (castCache.has(key)) { paintCast(el, key, castCache.get(key)); return; }
+    el.innerHTML = ""; el.hidden = true;
+    fetchCast("episode", item.tmdbId, ep.season, ep.number).then(r => paintCast(el, key, r));
+}
+
 function openEpisodeDetails(epId) {
     if (!currentItem || !currentItem.episodes) return;
     currentEpisode = currentItem.episodes.find(e => e.id === epId);
     if (!currentEpisode) return;
     
-    document.getElementById("episodeModalTitle").textContent = `E${currentEpisode.number}: ${currentEpisode.title}`;
+    const epTitle = currentEpisode.title && !/^Episode\s+\d+$/i.test(currentEpisode.title) ? currentEpisode.title : `Episode ${currentEpisode.number}`;
+    document.getElementById("episodeModalTitle").textContent = epTitle;
+    const kicker = document.getElementById("episodeModalKicker");
+    if (kicker) kicker.textContent = `${currentItem.title || ""} \u00b7 S${currentEpisode.season} E${currentEpisode.number}`;
     
     const backdrop = document.getElementById("episodeModalBackdrop");
     if (currentEpisode.still) {
@@ -8138,6 +8273,7 @@ function openEpisodeDetails(epId) {
     refreshEpisodeModalMeta();
     
     document.getElementById("episodeModalDescription").textContent = currentEpisode.overview || "No description available.";
+    try { renderEpisodeCast(currentItem, currentEpisode); } catch (e) {}
     
     // A future, not-yet-released episode can't be marked watched - the
     // button instead shows when it's due, matching how the episode list
@@ -8182,7 +8318,7 @@ function openEpisodeDetails(epId) {
 function refreshEpisodeModalMeta() {
     if (!currentEpisode) return;
     document.getElementById("episodeModalMeta").innerHTML = `
-        <span>Season ${currentEpisode.season}</span>
+        <span>Season ${currentEpisode.season}, episode ${currentEpisode.number}</span>
         <span>•</span>
         <span>${currentEpisode.runtime || '45 min'}</span>
         ${currentEpisode.releaseDate ? `
@@ -9250,6 +9386,31 @@ function getCinemaReleases() {
    account chip. Cheap to recompute, so it simply runs whenever the
    Continue Watching list re-renders (i.e. whenever the library changes).
 ========================================================= */
+function countReleasingToday() {
+    let n = 0;
+    (state.library || []).forEach(item => {
+        if (item.type === 'movie') {
+            if (item.releaseDate && daysUntil(item.releaseDate) === 0) n++;
+        } else if (!item.isStopped && Array.isArray(item.episodes)) {
+            item.episodes.forEach(ep => { if (ep.releaseDate && daysUntil(ep.releaseDate) === 0) n++; });
+        }
+    });
+    return n;
+}
+// Keeps the count right across midnight without a reload.
+function updateUpcomingNavCount() {
+    const el = document.getElementById("navCountUpcoming");
+    if (!el) return;
+    let today = 0;
+    try { today = libraryLoaded ? countReleasingToday() : 0; } catch (e) {}
+    const text = today > 99 ? "99+" : (today > 0 ? String(today) : "");
+    if (el.textContent !== text) el.textContent = text;
+    el.classList.toggle("has", today > 0);
+    const upBtn = document.getElementById("navUpcoming");
+    if (upBtn) upBtn.title = today ? `${today} releasing today` : "Nothing releasing today";
+}
+setInterval(() => { if (document.visibilityState === "visible") updateUpcomingNavCount(); }, 60000);
+
 function updateSidebarExtras() {
     try {
         const setCount = (id, n) => {
@@ -9261,11 +9422,10 @@ function updateSidebarExtras() {
         const cw = libraryLoaded ? getContinueWatchingItems() : { tvItems: [], movieItems: [] };
         setCount("navCountHome", cw.tvItems.length + cw.movieItems.length);
         setCount("navCountLibrary", (state.library || []).length);
-        let soon = 0;
-        try {
-            soon = getUpcomingItems().filter(e => daysUntil(e.type === 'tv' ? e.episode.releaseDate : e.item.releaseDate) <= 7).length;
-        } catch (e) {}
-        setCount("navCountUpcoming", soon);
+        // Upcoming: how many things from the library come out today, in the
+        // viewer's own time zone (v1.12.1; was "within 7 days"). Counts
+        // today's drops whether or not they've already gone live.
+        updateUpcomingNavCount();
 
         const box = document.getElementById("sidebarUpNext");
         if (!box) return;
@@ -9285,7 +9445,7 @@ function updateSidebarExtras() {
         }
         const html = `
             <div class="sidebar-label">${label}</div>
-            <button class="sidebar-upnext-btn" onclick="goToUpNext()">
+            <button class="sidebar-upnext-btn" onclick="closeAllOverlays(); goToUpNext()">
                 ${poster ? `<img src="${escapeHTML(poster)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : '<span class="sidebar-upnext-ph"></span>'}
                 <span class="sidebar-upnext-text">
                     <span class="sidebar-upnext-title">${escapeHTML(it.title)}</span>
@@ -9393,7 +9553,7 @@ window.addEventListener("load", () => {
    update never throws away half-written input - it applies as soon as
    they leave it.
 ========================================================= */
-const APP_BUILD = "2026-12-18.1";
+const APP_BUILD = "2026-12-18.2";
 let updatePending = false;
 let reloadingForUpdate = false;
 
@@ -9433,3 +9593,32 @@ document.addEventListener("visibilitychange", () => {
 });
 window.addEventListener("load", () => { setTimeout(checkForAppUpdate, 1500); });
 setInterval(checkForAppUpdate, 10 * 60 * 1000);
+
+// v1.12.1: the soft fade behind the iPhone status bar / Dynamic Island only
+// shows once a page has been scrolled, so at the top the header runs up
+// behind the island with no band. One class on <html>, set at most once
+// per frame from a passive listener.
+(function () {
+    let ticking = false, last = null;
+    function update() {
+        ticking = false;
+        const on = window.scrollY > 6 && document.body.style.position !== "fixed";
+        if (on !== last) { document.documentElement.classList.toggle("nv-scrolled", on); last = on; }
+    }
+    window.addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
+    document.addEventListener("DOMContentLoaded", update);
+})();
+
+// v1.12.1: Escape closes whichever modal is on top (computers and
+// keyboards), the same way its own close button does.
+document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || e.defaultPrevented) return;
+    for (const [id, close] of OVERLAY_CLOSERS) {
+        const m = document.getElementById(id);
+        if (m && m.classList.contains("open")) {
+            e.preventDefault();
+            try { close(); } catch (err) {}
+            return;
+        }
+    }
+});

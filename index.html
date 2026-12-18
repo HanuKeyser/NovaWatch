@@ -101,7 +101,7 @@
         <div class="auth-showcase-shade"></div>
         <div class="auth-showcase-copy">
             <div class="auth-showcase-brand">
-                <img src="images/NovaWatch_App_Icon_192.png" alt="">
+                <img src="images/NovaWatch_Favicon_192.png" alt="">
                 <span>NovaWatch</span>
             </div>
             <div class="auth-showcase-headline">Everything you watch.<br><span>One place.</span></div>
@@ -113,7 +113,7 @@
         </div>
     </div>
     <div class="auth-overlay-card">
-        <img src="images/NovaWatch_App_Icon_192.png" alt="NovaWatch Logo" class="auth-logo">
+        <img src="images/NovaWatch_Favicon_192.png" alt="NovaWatch Logo" class="auth-logo">
         <h1 class="auth-title">Welcome to NovaWatch</h1>
         <p class="auth-subtitle">Track what you watch & get release alerts.</p>
 
@@ -177,7 +177,7 @@
      has already verified that address. -->
 <div id="verifyScreen">
     <div class="auth-overlay-card">
-        <img src="images/NovaWatch_App_Icon_192.png" alt="NovaWatch Logo" class="auth-logo">
+        <img src="images/NovaWatch_Favicon_192.png" alt="NovaWatch Logo" class="auth-logo">
         <h1 class="auth-title">Verify your email</h1>
         <p class="auth-subtitle">We've sent a confirmation link to <strong id="verifyEmailAddress">your email address</strong>. Open it on this device or any other, then come back and continue.</p>
 
@@ -221,7 +221,7 @@
 
 <div id="chooseUsernameScreen">
     <div class="auth-overlay-card">
-        <img src="images/NovaWatch_App_Icon_192.png" alt="NovaWatch Logo" class="auth-logo">
+        <img src="images/NovaWatch_Favicon_192.png" alt="NovaWatch Logo" class="auth-logo">
         <h1 class="auth-title">Choose a username</h1>
         <p class="auth-subtitle">Pick a unique username for your account. Lowercase letters, numbers, dots, and underscores only.</p>
 
@@ -442,7 +442,7 @@
     <!-- Computers only: what to watch next, filled by updateSidebarExtras(). -->
     <div class="sidebar-upnext" id="sidebarUpNext"></div>
     <!-- Computers only: profile + Settings at the foot of the sidebar. -->
-    <button class="sidebar-account" onclick="openSettingsSheet()" aria-label="Settings">
+    <button class="sidebar-account" onclick="closeAllOverlays(); openSettingsSheet()" aria-label="Settings">
         <span class="sidebar-account-avatar" id="sidebarAvatar">H</span>
         <span class="sidebar-account-text">
             <span class="sidebar-account-name" id="sidebarName">Account</span>
@@ -494,6 +494,7 @@
             </div>
             <p id="modalDescription" class="modal-description"></p>
             <div id="modalActions" class="modal-actions"></div>
+            <section id="modalCast" class="nv-cast" hidden></section>
             <div id="modalEpisodes"></div>
         </div>
     </div>
@@ -520,10 +521,11 @@
             </button>
         </div>
         
-        <div id="episodeModalBackdrop" class="modal-backdrop-header" style="height: 200px;">
+        <div id="episodeModalBackdrop" class="modal-backdrop-header">
             <div class="modal-backdrop-overlay"></div>
-            <div class="modal-hero-title-container">
-                <h2 id="episodeModalTitle" class="modal-title" style="font-size: 20px;"></h2>
+            <div class="modal-hero-title-container ep-hero-text">
+                <div id="episodeModalKicker" class="ep-kicker"></div>
+                <h2 id="episodeModalTitle" class="modal-title"></h2>
             </div>
         </div>
 
@@ -538,6 +540,7 @@
                     Mark Watched Up to Here
                 </button>
             </div>
+            <section id="episodeModalCast" class="nv-cast" hidden></section>
         </div>
     </div>
 </div>
@@ -738,30 +741,32 @@
 
             <div class="sv-body">
                 <!-- Quick tiles: the four things people open Settings for most. -->
-                <div class="sv-tiles">
-                    <button class="sv-tile t-ach" onclick="openAchievementsModal()">
-                        <svg class="icon" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>
-                        <span class="sv-tile-k">Achievements</span>
-                        <span class="sv-tile-v" id="achievementsRowSub">0 unlocked</span>
-                    </button>
-                    <button class="sv-tile t-region" onclick="openRegionPicker()">
-                        <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-                        <span class="sv-tile-k">Streaming region</span>
-                        <span class="sv-tile-v" id="regionPillBtn">Region</span>
-                    </button>
-                    <button class="sv-tile t-lib" onclick="openLibraryDisplayModal()">
-                        <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
-                        <span class="sv-tile-k">Library display</span>
-                        <span class="sv-tile-v" id="settingsLibDisplaySub">Categories</span>
-                    </button>
-                    <button class="sv-tile t-install" id="settingsInstallTile" onclick="openInstallInstructions()">
-                        <svg class="icon" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg>
-                        <span class="sv-tile-k">Install app</span>
-                        <span class="sv-tile-v" id="settingsInstallSub">Add to Home Screen</span>
-                    </button>
-                </div>
-
                 <div class="sv-sections">
+                <section class="sv-section">
+                <div class="sv-label">// your app</div>
+                <button class="sv-row sv-row-ach" onclick="openAchievementsModal()">
+                    <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg></span>
+                    <span class="sv-row-text"><span class="sv-row-title">Achievements</span><span class="sv-row-sub" id="achievementsRowSub">0 unlocked</span></span>
+                    <svg class="icon sv-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+                </button>
+                <button class="sv-row sv-row-region" onclick="openRegionPicker()">
+                    <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span>
+                    <span class="sv-row-text"><span class="sv-row-title">Streaming region</span><span class="sv-row-sub" id="regionPillBtn">Region</span></span>
+                    <svg class="icon sv-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+                </button>
+                <button class="sv-row sv-row-lib" onclick="openLibraryDisplayModal()">
+                    <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span>
+                    <span class="sv-row-text"><span class="sv-row-title">Library display</span><span class="sv-row-sub" id="settingsLibDisplaySub">Categories</span></span>
+                    <svg class="icon sv-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+                </button>
+                <button class="sv-row sv-row-install" id="settingsInstallTile" onclick="openInstallInstructions()">
+                    <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg></span>
+                    <span class="sv-row-text"><span class="sv-row-title">Install app</span><span class="sv-row-sub" id="settingsInstallSub">Add to Home Screen</span></span>
+                    <svg class="icon sv-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+                </button>
+                </section>
+
+
                 <section class="sv-section">
                 <div class="sv-label">// profile</div>
                 <button class="sv-row " onclick="openEditDisplayNameModal()">

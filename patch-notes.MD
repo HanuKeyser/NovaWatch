@@ -1,3 +1,28 @@
+# NovaWatch — v1.12.1
+
+## Cleaner and flatter
+
+- No more boxes inside boxes. Settings' four coloured tiles are now plain rows, the number strips sit in open columns, and Home's up next and "Still watching?" sit straight on the page with thin dividers.
+- The computer menu is plain lines with a blue marker on the page you're on.
+- The NovaWatch logo shows on its own, without a white box behind it.
+- On iPhone, the solid band behind the Dynamic Island is gone. Headers now run up behind it, and a soft fade only appears once you scroll.
+
+## New
+
+- Cast: show, film and episode pages now show who's in them, with photos and the characters they play (episodes include guest stars).
+- The episode page has a new header with the show name and a bigger title, and its buttons sit side by side on larger screens.
+- Tapping a tab while a page or sheet is open now closes it and goes to that tab. On a computer, Esc closes the top one.
+- In Upcoming, tapping a release opens that episode straight away.
+- The Upcoming number in the computer menu now shows how many things from your library come out today.
+- For You fills up with trending picks when there's nothing new to recommend.
+
+## Fixes
+
+- Explore search results: the add button no longer covers the description.
+- Smoother scrolling on phones: sheets scroll on their own without dragging the page behind them.
+
+---
+
 # NovaWatch — v1.12.0
 
 ## One dark look everywhere

@@ -2097,7 +2097,9 @@ body { color: var(--gf-text); }
 }
 #discoverPage .search-card:active { transform: none; background: rgba(255,255,255,.04) !important; }
 #discoverPage .search-card-poster { flex: 0 0 62px !important; width: 62px !important; height: 93px !important; border-radius: 10px !important; border: 1px solid var(--gf-line) !important; background: rgba(255,255,255,.05) !important; box-shadow: 0 10px 20px -12px rgba(0,0,0,.8) !important; color: var(--gf-mute) !important; }
-#discoverPage .search-card-title { color: var(--gf-text) !important; padding-right: 52px; }
+#discoverPage .search-card { position: relative !important; }
+#discoverPage .search-card-info { padding-right: 56px !important; min-width: 0; }
+#discoverPage .search-card-title { color: var(--gf-text) !important; }
 #discoverPage .search-card-meta { color: var(--gf-mute) !important; font: 500 11.5px var(--nv-mono) !important; text-transform: none !important; letter-spacing: 0 !important; }
 #discoverPage .search-card-overview { color: var(--gf-sub) !important; }
 @media (hover: hover) { #discoverPage .search-card:hover .search-card-title { color: #fff !important; } }
@@ -2285,3 +2287,165 @@ body { color: var(--gf-text); }
 #episodeDetailsModal #episodeModalBackdrop { height: 168px !important; }
 #episodeDetailsModal .modal-title { font-family: var(--nv-head) !important; font-size: 22px !important; letter-spacing: -.01em; }
 @media (min-width: 768px) { #episodeDetailsModal #episodeModalBackdrop { height: 220px !important; } }
+
+/* =====================================================================
+   v1.12.1: flat everywhere, cast, episode page, smoother
+   ===================================================================== */
+
+/* ---------- logo: the mark on its own, no box behind it ---------- */
+html:not(#nv-b) #authScreen .auth-logo, html:not(#nv-b) #verifyScreen .auth-logo,
+html:not(#nv-b) #chooseUsernameScreen .auth-logo, html:not(#nv-b) #recoveryScreen .auth-logo {
+    background: none !important; padding: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+    width: 64px; height: 64px; object-fit: contain; filter: drop-shadow(0 10px 24px rgba(53,103,232,.45));
+}
+html:not(#nv-b) .auth-showcase-brand img { border-radius: 0 !important; box-shadow: none !important; filter: drop-shadow(0 6px 16px rgba(53,103,232,.5)); }
+html:not(#nv-b) .sidebar-brand-logo { background: none !important; box-shadow: none !important; border: 0 !important; padding: 0 !important; }
+html:not(#nv-b) .sidebar-brand-logo img { border-radius: 0 !important; filter: drop-shadow(0 4px 12px rgba(53,103,232,.45)); }
+
+/* ---------- number strips: open columns, no box ---------- */
+html:not(#nv-b) .up-stats, html:not(#nv-b) .sv-stats {
+    background: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+    border-top: 1px solid rgba(255,255,255,.14) !important; padding-top: 4px;
+}
+html:not(#nv-b) .sv-stat { align-items: flex-start !important; text-align: left !important; padding: 12px 8px 4px 0 !important; min-width: 0; }
+html:not(#nv-b) .sv-stat + .sv-stat { border-left: 0 !important; padding-left: 10px !important; position: relative; }
+@media (min-width: 768px) { html:not(#nv-b) .sv-stat + .sv-stat { padding-left: 18px !important; } }
+html:not(#nv-b) .sv-stat + .sv-stat::before { content: ""; position: absolute; left: 0; top: 14px; bottom: 6px; width: 1px; background: rgba(255,255,255,.12); }
+html:not(#nv-b) .sv-stat-k { text-transform: none !important; }
+
+/* ---------- Settings: the four quick links are rows now ---------- */
+html:not(#nv-b) .sv-tiles { display: none !important; }
+html:not(#nv-b) #settingsInstallTile.done .sv-row-sub { color: #7EE2A1; }
+
+/* ---------- Home: up next sits on the panel, not in a box ---------- */
+html:not(#nv-b) #homePage .spotlight, html:not(#nv-b) #discoverPage .search-results-grid > .spotlight {
+    background: none !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important;
+    overflow: hidden !important; padding-left: 0 !important; padding-right: 0 !important;
+    border-bottom: 1px solid var(--gf-line) !important;
+}
+html:not(#nv-b) #homePage .spotlight-art, html:not(#nv-b) #discoverPage .spotlight-art {
+    inset: 0 !important; border-radius: 0 !important; opacity: .5; filter: saturate(120%);
+    -webkit-mask-image: radial-gradient(closest-side at 68% 50%, #000 35%, transparent 100%);
+            mask-image: radial-gradient(closest-side at 68% 50%, #000 35%, transparent 100%);
+}
+html:not(#nv-b) #homePage .spotlight-shade, html:not(#nv-b) #discoverPage .spotlight-shade { background: none !important; }
+html:not(#nv-b) #homePage .spotlight .spotlight-btn:not(.primary), html:not(#nv-b) #discoverPage .spotlight .spotlight-btn:not(.primary) {
+    background: rgba(255,255,255,.08) !important; border: 1px solid var(--gf-line-strong) !important;
+}
+
+/* ---------- "Still watching?" is a plain row with a line under it ---------- */
+html:not(#nv-b) #homePage .dormant-nudge-card {
+    background: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+    padding: 6px 0 16px !important; border-bottom: 1px solid var(--gf-line) !important; margin-bottom: 14px !important;
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+html:not(#nv-b) #homePage .dormant-nudge-icon { background: none !important; border: 0 !important; box-shadow: none !important; width: 24px !important; height: 24px !important; color: var(--gf-accent) !important; }
+html:not(#nv-b) #homePage .dormant-nudge-icon .icon { width: 22px; height: 22px; }
+
+/* ---------- computer sidebar: plain menu lines, not boxes ---------- */
+@media (min-width: 1024px) {
+    html:not(#nv-b) .bottom-nav .nav-button { border: 0 !important; box-shadow: none !important; background: none !important; }
+    html:not(#nv-b) .bottom-nav .nav-button:hover { background: rgba(255,255,255,.05) !important; }
+    html:not(#nv-b) .bottom-nav .nav-button.active { background: rgba(143,180,255,.10) !important; color: #fff !important; }
+    html:not(#nv-b) .bottom-nav .nav-button.active::before {
+        content: ""; position: absolute; left: -12px; top: 10px; bottom: 10px; width: 3px; border-radius: 0 3px 3px 0; background: var(--gf-accent);
+    }
+    html:not(#nv-b) .bottom-nav .nav-button .nav-count { background: none !important; border: 0 !important; color: var(--gf-mute) !important; }
+    html:not(#nv-b) .sidebar-brand { background: none !important; border: 0 !important; box-shadow: none !important; }
+    html:not(#nv-b) .sidebar-upnext-btn, html:not(#nv-b) .sidebar-account {
+        background: none !important; border: 0 !important; box-shadow: none !important; border-radius: 12px !important;
+    }
+    html:not(#nv-b) .sidebar-upnext-btn:hover, html:not(#nv-b) .sidebar-account:hover { background: rgba(255,255,255,.05) !important; }
+    html:not(#nv-b) .sidebar-account { border-top: 1px solid var(--gf-line) !important; border-radius: 0 !important; padding-top: 14px !important; }
+}
+
+/* ---------- Dynamic Island / status bar: no solid band ----------
+   At the top of a page the header runs up behind the island. Only once a
+   list is scrolled does a soft fade appear, so text never sits under the
+   clock, and it fades out to nothing rather than ending in a hard edge. */
+@media (max-width: 1023px) {
+    html:not(#nv-b) body::after {
+        height: calc(env(safe-area-inset-top, 0px) + 22px) !important;
+        background: linear-gradient(to bottom, rgba(21,26,41,.94) 0%, rgba(21,26,41,.94) 55%, rgba(21,26,41,0) 100%) !important;
+        -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+        opacity: 0; transition: opacity .25s ease;
+    }
+    html.nv-scrolled:not(#nv-b) body::after { opacity: 1; }
+}
+
+/* ---------- cast ---------- */
+.nv-cast { margin: 26px 0 6px; min-width: 0; }
+.nv-cast[hidden] { display: none !important; }
+.nv-cast-label { font: 600 12px var(--nv-mono); color: var(--gf-accent); margin-bottom: 12px; }
+.nv-cast-list {
+    list-style: none; margin: 0; padding: 0 0 6px; display: flex; gap: 12px;
+    overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent 100%);
+            mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent 100%);
+}
+.nv-cast-list::-webkit-scrollbar { display: none; }
+.nv-cast-person { flex: 0 0 82px; width: 82px; display: flex; flex-direction: column; align-items: center; text-align: center; scroll-snap-align: start; min-width: 0; animation: nvFade .35s ease both; }
+.nv-cast-photo {
+    position: relative; width: 68px; height: 68px; border-radius: 50%; overflow: hidden; flex: none;
+    background: linear-gradient(145deg, #26304A, #1A2034); box-shadow: 0 0 0 1px var(--gf-line-strong), 0 10px 20px -12px rgba(0,0,0,.8);
+    display: flex; align-items: center; justify-content: center;
+}
+.nv-cast-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; }
+.nv-cast-initials { font: 700 18px var(--nv-head); color: var(--gf-sub); letter-spacing: .02em; }
+.nv-cast-name { margin-top: 9px; font: 700 12.5px/1.25 var(--nv-body); color: var(--gf-text); width: 100%; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.nv-cast-role { margin-top: 2px; font: 500 11.5px/1.25 var(--nv-body); color: var(--gf-mute); width: 100%; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+@media (min-width: 768px) {
+    .nv-cast-list { margin: 0; padding: 0; overflow: visible; flex-wrap: wrap; gap: 18px 10px; -webkit-mask-image: none; mask-image: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
+    .nv-cast-person { width: auto; }
+    .nv-cast-photo { width: 76px; height: 76px; }
+    .nv-cast-list > li:nth-child(n+13) { display: none; }
+}
+@media (min-width: 1024px) {
+    #detailsModal .nv-cast-list > li:nth-child(n+13) { display: flex; }
+    #episodeDetailsModal .nv-cast-list { grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); }
+    #episodeDetailsModal .nv-cast-list > li:nth-child(n+9) { display: none; }
+}
+
+/* ---------- episode page ---------- */
+html:not(#nv-b) #episodeDetailsModal #episodeModalBackdrop {
+    height: 210px !important; background-size: cover; background-position: center 30%;
+}
+html:not(#nv-b) #episodeDetailsModal .modal-backdrop-overlay {
+    background: linear-gradient(to bottom, rgba(14,18,32,.15) 0%, rgba(14,18,32,.2) 40%, rgba(21,26,41,.92) 85%, var(--gf-panel) 100%) !important;
+}
+html:not(#nv-b) #episodeDetailsModal .ep-hero-text {
+    position: absolute; left: 0; right: 0; bottom: 0; padding: 0 20px 4px !important;
+    display: flex !important; flex-direction: column !important; align-items: flex-start !important; gap: 6px !important;
+}
+.ep-kicker { font: 600 12px var(--nv-mono); color: var(--gf-accent); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ep-kicker::before { content: "// "; }
+.ep-kicker:empty { display: none; }
+html:not(#nv-b) #episodeDetailsModal #episodeModalTitle {
+    font: 700 24px/1.12 var(--nv-head) !important; letter-spacing: -.02em; color: #fff !important; margin: 0 !important;
+    text-shadow: 0 2px 18px rgba(0,0,0,.5); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+html:not(#nv-b) #episodeDetailsModal .modal-content { padding-top: 12px !important; }
+html:not(#nv-b) #episodeDetailsModal #episodeModalMeta { margin: 0 0 12px !important; color: var(--gf-mute) !important; font: 500 12px var(--nv-mono) !important; }
+html:not(#nv-b) #episodeDetailsModal #episodeModalDescription { color: var(--gf-sub) !important; font-size: 15px !important; line-height: 1.55 !important; margin: 0 0 18px !important; }
+html:not(#nv-b) #episodeDetailsModal .modal-stack { gap: 10px !important; }
+@media (min-width: 600px) {
+    html:not(#nv-b) #episodeDetailsModal .modal-stack { flex-direction: row !important; }
+    html:not(#nv-b) #episodeDetailsModal .modal-stack .action-button { flex: 1 1 0; }
+}
+@media (min-width: 768px) {
+    html:not(#nv-b) #episodeDetailsModal .modal-sheet { width: min(640px, 92vw) !important; max-width: 640px !important; }
+    html:not(#nv-b) #episodeDetailsModal #episodeModalBackdrop { height: 260px !important; }
+    html:not(#nv-b) #episodeDetailsModal .ep-hero-text { padding: 0 28px 6px !important; }
+    html:not(#nv-b) #episodeDetailsModal #episodeModalTitle { font-size: 30px !important; }
+    html:not(#nv-b) #episodeDetailsModal .modal-content { padding-left: 28px !important; padding-right: 28px !important; padding-bottom: 28px !important; }
+}
+
+/* ---------- smoother ---------- */
+html { -webkit-tap-highlight-color: transparent; }
+.modal.open .modal-sheet { will-change: transform; }
+/* easy scrolling on phones: each sheet scrolls on its own, never drags the
+   page behind it, and sideways rows don't catch up-and-down swipes */
+.modal .modal-sheet, .modal .modal-content { overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; }
+.nv-cast-list, #libraryFilterRow, .disc-tabs, .segmented-toggle { touch-action: pan-x pan-y; overscroll-behavior-x: contain; }
+html, body { overscroll-behavior-x: none; }
