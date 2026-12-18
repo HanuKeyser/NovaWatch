@@ -58,7 +58,7 @@ const TMDB_API_KEY = "c8dc4239290060d91afd45c40d8182b7";
 // release is cut. Displayed with a "v" prefix in Settings (see below) -
 // full semver-style "1.0.0" rather than a bare major version, since that
 // reads as the more polished, deliberate release number it's meant to be.
-const APP_VERSION = "1.12.3";
+const APP_VERSION = "1.12.4";
 // Derived from the page's actual current origin rather than hardcoded, so
 // this can never silently mismatch whatever domain/subdomain variant the
 // site is really being served from (e.g. bare novawatch.site vs
@@ -1899,13 +1899,9 @@ async function findExistingUsername(uid) {
             if (doc.exists && doc.data() && doc.data().uid === uid) return doc.data().username || cachedName;
         }
     } catch (e) { console.warn("Cached username check failed:", e); }
-    try {
-        const snap = await db.collection("usernames").where("uid", "==", uid).limit(1).get();
-        if (!snap.empty) {
-            const d = snap.docs[0].data() || {};
-            return d.username || snap.docs[0].id;
-        }
-    } catch (e) { console.warn("Username lookup failed:", e); }
+    // Listing usernames is blocked by the Firestore rules on purpose, so a
+    // new device can't look the name up. The choose-username screen then
+    // accepts the person's own reserved name (see isUsernameAvailable).
     return null;
 }
 
@@ -2483,7 +2479,9 @@ async function handleSignUp() {
         }
         state.username = username;
 
-        await saveUserProfile();
+        // Retry once: a profile saved without its username is what made
+        // NovaWatch ask existing accounts to choose one again.
+        if (!(await saveUserProfile())) await saveUserProfile();
 
         // Fire-and-forget: verification email shouldn't block account
         // creation from succeeding if sending it fails for some reason.
@@ -9690,7 +9688,7 @@ window.addEventListener("load", () => {
    update never throws away half-written input - it applies as soon as
    they leave it.
 ========================================================= */
-const APP_BUILD = "2026-12-18.4";
+const APP_BUILD = "2026-12-18.5";
 let updatePending = false;
 let reloadingForUpdate = false;
 

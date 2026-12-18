@@ -298,7 +298,7 @@ body { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
         padding-left: 48px;
         font-family: var(--nv-head); font-weight: 700; font-size: 20px; letter-spacing: -0.02em;
         color: var(--text);
-        background: url("https://www.novawatch.site/images/NovaWatch_App_Icon.png") left center / 38px 38px no-repeat;
+        background: url("https://www.novawatch.site/images/NovaWatch_App_Icon_192.png") left center / 38px 38px no-repeat;
         border-radius: 0; box-shadow: none; animation: none; opacity: 1;
     }
     .nav-button {

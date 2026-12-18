@@ -17,7 +17,17 @@
 // - not this file directly - is what actually gets registered; see the
 // conditional registration logic at the bottom of app.js for why.
 
-const CACHE_NAME = "novawatch-shell-v219";
+const CACHE_NAME = "novawatch-shell-v220";
+// Long-lived copies of files that never change at the same address: the
+// pinned Firebase SDK, Google Fonts and NovaWatch's own images. Kept across
+// releases so the Home Screen app can open with no connection.
+const RUNTIME_CACHE = "novawatch-runtime-v1";
+function isRuntimeAsset(url) {
+    return url.startsWith("https://www.gstatic.com/firebasejs/") ||
+        url.startsWith("https://fonts.googleapis.com/") ||
+        url.startsWith("https://fonts.gstatic.com/") ||
+        /\/images\/[^?]+\.(png|svg|jpg|webp)$/.test(url);
+}
 
 self.addEventListener("install", (event) => {
     // self.registration.scope is the actual folder this worker controls
@@ -49,7 +59,7 @@ self.addEventListener("activate", (event) => {
         caches.keys().then((keys) =>
             Promise.all(
                 keys
-                    .filter((key) => key !== CACHE_NAME)
+                    .filter((key) => key !== CACHE_NAME && key !== RUNTIME_CACHE)
                     .map((key) => caches.delete(key))
             )
         )
@@ -58,6 +68,20 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("fetch", (event) => {
+    if (event.request.method === "GET" && isRuntimeAsset(event.request.url)) {
+        event.respondWith(
+            caches.open(RUNTIME_CACHE).then((cache) =>
+                cache.match(event.request).then((hit) => {
+                    const net = fetch(event.request).then((res) => {
+                        if (res && (res.ok || res.type === "opaque")) cache.put(event.request, res.clone());
+                        return res;
+                    }).catch(() => hit);
+                    return hit || net;
+                })
+            )
+        );
+        return;
+    }
     const isShellAsset = [
         "styles/tokens.css",
         "styles/app.css",

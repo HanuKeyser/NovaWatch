@@ -1,3 +1,14 @@
+# NovaWatch — v1.12.4
+
+## Fixes
+
+- **Faster loading** – Profile pictures were huge files for their size on screen. They now load about 20 times faster, with no change in how they look.
+- **Opens with no connection** – The Home Screen app now keeps its fonts, images and sign-in code on the device, so it can still open when you're offline.
+- **Username kept at sign-up** – NovaWatch now tries again if your username doesn't save the first time you join, so it won't ask for it later.
+- **Privacy notice** – Now mentions that trailers play from YouTube.
+
+---
+
 # NovaWatch — v1.12.3
 
 ## Fixes
