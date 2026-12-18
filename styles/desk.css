@@ -2449,3 +2449,152 @@ html { -webkit-tap-highlight-color: transparent; }
 .modal .modal-sheet, .modal .modal-content { overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; }
 .nv-cast-list, #libraryFilterRow, .disc-tabs, .segmented-toggle { touch-action: pan-x pan-y; overscroll-behavior-x: contain; }
 html, body { overscroll-behavior-x: none; }
+
+/* ================= v1.12.2: Now in cinemas, trailers ================= */
+.action-button[hidden] { display: none !important; }
+.action-button.trailer { display: inline-flex; align-items: center; justify-content: center; gap: 7px; animation: nvFadeIn .25s ease both; }
+.action-button .trailer-play { width: 14px; height: 14px; fill: currentColor; stroke: none; flex: none; }
+@keyframes nvFadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+/* Watch on: the provider logos now sit in their own row under the
+   cinema line, so the container itself is a plain block. */
+#modalWatchProviders.watch-on-providers { display: block; overflow: visible; }
+#modalWatchProviders .watch-on-chips { display: flex; gap: 12px; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 2px; touch-action: pan-x pan-y; }
+#modalWatchProviders .nv-cinema + .watch-on-chips { margin-top: 14px; }
+
+/* Now in cinemas: a flat line with a gradient ticket and a live dot. */
+.nv-cinema { display: flex; align-items: center; gap: 14px; padding: 4px 0 2px; }
+.nv-cinema-ticket { width: 46px; height: 31px; flex: none; filter: drop-shadow(0 4px 14px rgba(143,180,255,.28)); }
+.nv-cinema-text { min-width: 0; }
+html:not(#nv-b) #detailsModal .nv-cinema-title { font: 700 17px/1.15 var(--nv-head) !important; color: var(--gf-text) !important; letter-spacing: -.01em; }
+html:not(#nv-b) #detailsModal .nv-cinema-sub { display: flex; align-items: center; gap: 7px; margin-top: 4px; font: 500 12px/1.3 var(--nv-mono) !important; color: var(--gf-sub) !important; }
+.nv-live-dot { width: 7px; height: 7px; border-radius: 50%; background: #FF6B6B; flex: none; box-shadow: 0 0 0 0 rgba(255,107,107,.55); animation: nvLive 2s ease-out infinite; }
+@keyframes nvLive { 0% { box-shadow: 0 0 0 0 rgba(255,107,107,.55); } 70% { box-shadow: 0 0 0 7px rgba(255,107,107,0); } 100% { box-shadow: 0 0 0 0 rgba(255,107,107,0); } }
+@media (prefers-reduced-motion: reduce) { .nv-live-dot, .action-button.trailer { animation: none; } }
+
+/* Trailer player: the video fills the width on a phone, with the title
+   above it on the dark backdrop; on bigger screens it's centred. */
+.nv-trailer { position: fixed; inset: 0; z-index: 950; display: flex; align-items: center; justify-content: center; padding: max(16px, env(safe-area-inset-top)) max(0px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(0px, env(safe-area-inset-left)); background: rgba(6,8,14,.92); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); opacity: 0; visibility: hidden; transition: opacity .22s ease, visibility 0s linear .22s; overscroll-behavior: contain; }
+.nv-trailer.open { opacity: 1; visibility: visible; transition: opacity .22s ease; }
+.nv-trailer-inner { width: 100%; max-width: 1120px; transform: translateY(8px) scale(.985); transition: transform .26s cubic-bezier(.2,.8,.2,1); }
+.nv-trailer.open .nv-trailer-inner { transform: none; }
+.nv-trailer-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 0 16px 14px; }
+.nv-trailer-text { min-width: 0; }
+.nv-trailer-kicker { font: 500 12.5px var(--nv-mono); color: var(--gf-accent); text-transform: lowercase; }
+.nv-trailer-kicker::before { content: "// "; }
+.nv-trailer-title { margin-top: 4px; font: 700 22px/1.15 var(--nv-head); color: var(--gf-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nv-trailer-close { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--gf-text); background: rgba(255,255,255,.08); border: 1px solid var(--gf-line); cursor: pointer; }
+.nv-trailer-close:hover { background: rgba(255,255,255,.14); }
+.nv-trailer-frame { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000; }
+.nv-trailer-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+@media (min-width: 768px) {
+    .nv-trailer { padding-left: 32px; padding-right: 32px; }
+    .nv-trailer-head { padding: 0 2px 16px; }
+    .nv-trailer-title { font-size: 28px; }
+    .nv-trailer-frame { border-radius: 14px; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,.55); }
+}
+/* Landscape phone: the video takes the screen height. */
+@media (max-height: 500px) and (orientation: landscape) {
+    .nv-trailer-text { display: none; }
+    .nv-trailer-head { position: fixed; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); padding: 0; z-index: 2; }
+    .nv-trailer-inner { max-width: calc((100vh - 24px) * 16 / 9); }
+}
+
+/* ================= v1.12.2: no boxes on highlight, hover or tap =================
+   Rows, menu items and the Sort control used to fill in a rounded panel
+   when highlighted, hovered, tapped or focused - a box inside the panel
+   they sit on. They now stay flat: the text and icon light up instead,
+   and a pressed row just dims for a moment. */
+html:not(#nv-b) select:focus, html:not(#nv-b) select:focus-visible { box-shadow: none !important; outline: none !important; border-color: transparent; }
+html:not(#nv-b) button:focus:not(:focus-visible) { outline: none; }
+html:not(#nv-b) .lib-sort select:focus-visible { box-shadow: none !important; }
+html:not(#nv-b) .lib-sort:focus-within select, html:not(#nv-b) .lib-sort:hover select { color: var(--gf-accent) !important; }
+html:not(#nv-b) .lib-sort:focus-within .lib-sort-chev { stroke: var(--gf-accent); }
+
+/* rows: settings, region list, Upcoming, search results, episodes */
+html:not(#nv-b) button.sv-row:hover, html:not(#nv-b) button.sv-row:active,
+html:not(#nv-b) .settings-action-row:active, html:not(#nv-b) .region-option-row:active,
+html:not(#nv-b) .up-row:hover, html:not(#nv-b) .up-row:active,
+html:not(#nv-b) .search-card:active, html:not(#nv-b) #discoverPage .search-card:active,
+html:not(#nv-b) #detailsModal .episode:hover { background: transparent !important; border-radius: 0 !important; }
+html:not(#nv-b) button.sv-row:hover .sv-ic { background: none !important; }
+html:not(#nv-b) button.sv-row:active, html:not(#nv-b) .settings-action-row:active, html:not(#nv-b) .region-option-row:active,
+html:not(#nv-b) .up-row:active, html:not(#nv-b) .search-card:active { opacity: .65; transform: none !important; }
+html:not(#nv-b) button.sv-row:hover .sv-row-title, html:not(#nv-b) .up-row:hover .up-row-title,
+html:not(#nv-b) #detailsModal .episode:hover .episode-title { color: #fff !important; }
+@media (hover: hover) {
+    html:not(#nv-b) #discoverPage .search-card:hover .search-card-title, html:not(#nv-b) button.sv-row:hover .sv-ic { color: var(--gf-accent) !important; stroke: var(--gf-accent); }
+}
+
+/* the next episode to watch: no panel, just an accent title and label */
+html:not(#nv-b) #detailsModal .episode-up-next { background: transparent !important; box-shadow: none !important; border-radius: 0 !important; }
+html:not(#nv-b) #detailsModal .episode + .episode-up-next { box-shadow: 0 -1px 0 var(--gf-line) !important; }
+html:not(#nv-b) #detailsModal .episode-up-next .episode-title { color: var(--gf-accent) !important; }
+html:not(#nv-b) #detailsModal .episode-up-next .episode-title::before { content: "up next"; display: block; margin-bottom: 4px; font: 500 11.5px var(--nv-mono); letter-spacing: .02em; color: var(--gf-accent); }
+html:not(#nv-b) #detailsModal .episode-up-next .episode-title::before { content: "// up next"; }
+
+/* menus: phone bottom bar and desktop sidebar light up the item itself */
+html:not(#nv-b) .bottom-nav .nav-button:hover, html:not(#nv-b) .bottom-nav .nav-button.active { background: transparent !important; box-shadow: none !important; }
+@media (min-width: 1024px) {
+    html:not(#nv-b) .sidebar .nav-button, html:not(#nv-b) .sidebar .nav-button:hover, html:not(#nv-b) .sidebar .nav-button.active { background: transparent !important; box-shadow: none !important; border-color: transparent !important; }
+    html:not(#nv-b) .sidebar .nav-button:hover { color: #fff !important; }
+    html:not(#nv-b) .sidebar .nav-button.active { color: #fff !important; }
+    html:not(#nv-b) .sidebar .nav-button.active .icon { stroke: var(--gf-accent) !important; }
+    html:not(#nv-b) .sidebar-upnext-btn:hover, html:not(#nv-b) .sidebar-account:hover, html:not(#nv-b) .sidebar-search:hover { background: transparent !important; }
+    html:not(#nv-b) .sidebar-upnext-btn:hover .sidebar-upnext-title, html:not(#nv-b) .sidebar-account:hover .sidebar-account-name { color: var(--gf-accent) !important; }
+}
+
+/* ---------- v1.12.2: flat spotlights no longer keep the old card height ----------
+   The spotlight lost its card in v1.12.1 but kept the card's tall minimum
+   height with its content pinned to the bottom, which left a big empty
+   gap above it on Home and Explore. It now hugs its content. */
+html:not(#nv-b) #homePage .spotlight, html:not(#nv-b) #discoverPage .search-results-grid > .spotlight {
+    min-height: 0 !important; align-items: center !important; padding-top: 16px !important; padding-bottom: 22px !important;
+}
+html:not(#nv-b) #homePage .sk-spotlight, html:not(#nv-b) #discoverPage .sk-spotlight { min-height: 170px !important; }
+@media (min-width: 768px) { html:not(#nv-b) #homePage .sk-spotlight, html:not(#nv-b) #discoverPage .sk-spotlight { min-height: 210px !important; } }
+
+/* episodes line up with the season tabs, dividers included */
+html:not(#nv-b) #detailsModal .episode { margin: 0 !important; padding: 14px 0 !important; }
+
+/* v1.12.2: "// label" headings had the slashes' own margin plus the
+   flex gap, so they read "//  in progress". One normal space now. */
+html:not(#nv-b) #libraryCategories .category-title::before,
+html:not(#nv-b) #homePage .continue-group-title::before { margin-right: -2px !important; }
+html:not(#nv-b) #libraryCategories .category-title::before { margin-right: -4px !important; }
+
+/* Watch on: a provider with no logo shows its first letter on a dark
+   tile, not a white one */
+html:not(#nv-b) #detailsModal .watch-provider-fallback { background: var(--gf-raise-2, #1C2233) !important; color: var(--gf-sub) !important; border: 1px solid var(--gf-line) !important; box-shadow: none !important; }
+
+/* v1.12.2: run-through. Sidebar items had a backdrop blur that drew a faint
+   box behind every item. Flat everywhere, including the Settings-open state. */
+@media (min-width: 1024px) {
+    html:not(#nv-b) .bottom-nav .nav-button,
+    html:not(#nv-b) .sidebar-brand,
+    html:not(#nv-b) .sidebar-upnext-btn,
+    html:not(#nv-b) .sidebar-account { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+    html:not(#nv-b) body:has(#settingsModal.open) .bottom-nav .nav-button.active { background: transparent !important; color: rgba(255,255,255,.78) !important; }
+    html:not(#nv-b) body:has(#settingsModal.open) .bottom-nav .nav-button.active .icon { stroke: currentColor !important; background: none !important; }
+    html:not(#nv-b) body:has(#settingsModal.open) .bottom-nav .nav-button.active::before { display: none !important; }
+    html:not(#nv-b) body:has(#settingsModal.open) .sidebar-account { background: transparent !important; color: #fff !important; border-color: var(--gf-line) !important; }
+    html:not(#nv-b) body:has(#settingsModal.open) .sidebar-account .sidebar-account-name { color: var(--gf-accent) !important; }
+    html:not(#nv-b) body:has(#settingsModal.open) .sidebar-account .icon { stroke: var(--gf-accent) !important; }
+}
+
+/* v1.12.2: achievement status as plain text, not a pill box. */
+html:not(#nv-b) .ach-row .ach-state { background: none !important; padding: 0 !important; border-radius: 0 !important; font: 600 11px var(--nv-mono) !important; letter-spacing: .02em; }
+html:not(#nv-b) .ach-row.unlocked .ach-state { color: #7EE2A1 !important; }
+html:not(#nv-b) .ach-row.locked .ach-state { color: var(--gf-mute) !important; }
+
+/* v1.12.2: short windows (avatar picker, library display) open as
+   content-height sheets on phones instead of a full screen with empty space. */
+@media (max-width: 767px) {
+    html:not(#nv-b) #avatarPickerModal, html:not(#nv-b) #libraryDisplayModal { align-items: flex-end !important; }
+    html:not(#nv-b) #avatarPickerModal .modal-sheet, html:not(#nv-b) #libraryDisplayModal .modal-sheet {
+        height: auto !important; min-height: 0 !important; max-height: 90vh !important; max-height: 90dvh !important;
+        width: 100% !important; margin-top: auto !important;
+        border-radius: 22px 22px 0 0 !important; border-top: 1px solid var(--gf-line) !important;
+        padding-bottom: env(safe-area-inset-bottom, 0px) !important; overflow-y: auto !important;
+    }
+}

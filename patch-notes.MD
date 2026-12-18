@@ -1,3 +1,21 @@
+# NovaWatch — v1.12.2
+
+## New
+
+- **Trailers play inside NovaWatch** – Shows, movies and episodes now have a Trailer button when a trailer is available. It opens a full player right in the app instead of sending you to YouTube, works on phones (portrait and landscape), tablets and computers, and the button stays hidden when there's no trailer.
+- **A new Now in cinemas look** – Films that are showing now get a ticket badge and a live "showing now" line with your country, laid out flat in the Watch on section.
+
+## Fixes
+
+- **No more username screen after updates** – If you already have a username, NovaWatch now finds it and keeps it when the app updates or you sign in again, instead of asking you to choose one.
+- **No more boxes on highlights** – Tapped, hovered and selected items no longer show a box behind them. This covers the up next episode, the Library Sort button, settings rows, search results, the bottom bar and the computer sidebar.
+- **Spotlight gap closed** – The big empty space above the spotlight on Home and Explore is gone.
+- **Smaller windows where they fit** – Choose an Avatar and Library Display now open at the size of their content on phones.
+- **Cleaner achievements** – Unlocked and Locked are now plain text instead of boxed labels.
+- **Small polish** – Episode rows line up with the rest of the page, section labels no longer have a double space, the fallback streaming logo matches the dark look, and the account recovery screen always shows the right number of days.
+
+---
+
 # NovaWatch — v1.12.1
 
 ## Cleaner and flatter

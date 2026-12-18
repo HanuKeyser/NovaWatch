@@ -58,7 +58,7 @@ const TMDB_API_KEY = "c8dc4239290060d91afd45c40d8182b7";
 // release is cut. Displayed with a "v" prefix in Settings (see below) -
 // full semver-style "1.0.0" rather than a bare major version, since that
 // reads as the more polished, deliberate release number it's meant to be.
-const APP_VERSION = "1.12.1";
+const APP_VERSION = "1.12.2";
 // Derived from the page's actual current origin rather than hardcoded, so
 // this can never silently mismatch whatever domain/subdomain variant the
 // site is really being served from (e.g. bare novawatch.site vs
@@ -1871,7 +1871,42 @@ function sanitizeUsernameInput(input) {
 async function isUsernameAvailable(username) {
     if (!db) return true; // Best-effort if Firestore isn't configured.
     const doc = await db.collection("usernames").doc(username.toLowerCase()).get();
-    return !doc.exists;
+    if (!doc.exists) return true;
+    // v1.12.2: a name you already hold yourself isn't "taken" - typing your
+    // own username back in used to be refused as taken by someone else.
+    const me = auth && auth.currentUser ? auth.currentUser.uid : null;
+    return !!me && doc.data() && doc.data().uid === me;
+}
+
+// v1.12.2: before ever asking a signed-in account to choose a username,
+// look for the one it already holds. The reservation in usernames/ is the
+// real record, so a profile that came back without its username field
+// (the cause of the "choose a username" screen showing up again after an
+// update) gets it restored instead of asking. Checks the name this device
+// last showed for this same account first (one direct read), then looks
+// the reservation up by account.
+async function findExistingUsername(uid) {
+    if (!db || !uid) return null;
+    try {
+        let cachedName = null, lastUid = null;
+        try {
+            lastUid = localStorage.getItem(LAST_UID_KEY);
+            const raw = localStorage.getItem(IDENTITY_CACHE_KEY);
+            if (raw) cachedName = (JSON.parse(raw) || {}).username || null;
+        } catch (e) {}
+        if (cachedName && lastUid === uid) {
+            const doc = await db.collection("usernames").doc(String(cachedName).toLowerCase()).get();
+            if (doc.exists && doc.data() && doc.data().uid === uid) return doc.data().username || cachedName;
+        }
+    } catch (e) { console.warn("Cached username check failed:", e); }
+    try {
+        const snap = await db.collection("usernames").where("uid", "==", uid).limit(1).get();
+        if (!snap.empty) {
+            const d = snap.docs[0].data() || {};
+            return d.username || snap.docs[0].id;
+        }
+    } catch (e) { console.warn("Username lookup failed:", e); }
+    return null;
 }
 
 async function claimUsername(uid, username) {
@@ -2894,7 +2929,11 @@ function showRecoveryScreen(user, pending) {
     document.getElementById("authScreen").style.display = "none";
     document.querySelector(".app").style.display = "none";
 
-    const days = pending.daysLeft;
+    let days = Number(pending && pending.daysLeft);
+    if (!Number.isFinite(days)) {
+        const ms = pending && pending.purgeAfter ? new Date(pending.purgeAfter).getTime() - Date.now() : NaN;
+        days = Number.isFinite(ms) ? Math.max(0, Math.ceil(ms / 86400000)) : ACCOUNT_GRACE_DAYS;
+    }
     document.getElementById("recoveryDays").textContent =
         days === 1 ? "1 day left" : `${days} days left`;
     document.getElementById("recoveryBody").textContent =
@@ -3843,18 +3882,26 @@ function renderWatchOnSection(item) {
 
     let chipsHTML = "";
 
+    let cinemaHTML = "";
     if (inCinemas) {
-        chipsHTML += `
-            <div class="watch-provider-chip cinema-chip" title="Now in Cinemas">
-                <div class="watch-provider-logo cinema-icon">
-                    <svg class="icon icon-small" viewBox="0 0 24 24">
-                        <path d="M3 8.5V19a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V8.5H3z"/>
-                        <path d="M3 8.5l1.5-4.5h3l-1 4.5"/>
-                        <path d="M9.5 8.5l1-4.5h3l-1 4.5"/>
-                        <path d="M16 8.5l1-4.5h3l1 4.5"/>
-                    </svg>
+        // v1.12.2: a flat "now showing" line with a ticket mark, in place of
+        // the old boxed icon chip.
+        let where = "";
+        try {
+            if (state.region) where = new Intl.DisplayNames(["en"], { type: "region" }).of(state.region) || "";
+        } catch (e) {}
+        cinemaHTML = `
+            <div class="nv-cinema" title="Now in cinemas">
+                <svg class="nv-cinema-ticket" viewBox="0 0 48 32" aria-hidden="true">
+                    <defs><linearGradient id="nvTicketG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8FB4FF"/><stop offset="1" stop-color="#B78CFF"/></linearGradient></defs>
+                    <path d="M4 4h40v8a4 4 0 0 0 0 8v8H4v-8a4 4 0 0 0 0-8z" fill="none" stroke="url(#nvTicketG)" stroke-width="2.2" stroke-linejoin="round"/>
+                    <path d="M32 6v20" stroke="url(#nvTicketG)" stroke-width="2" stroke-dasharray="2.5 3" stroke-linecap="round"/>
+                    <path d="M14 11.5v9l8-4.5z" fill="url(#nvTicketG)"/>
+                </svg>
+                <div class="nv-cinema-text">
+                    <div class="nv-cinema-title">Now in cinemas</div>
+                    <div class="nv-cinema-sub"><span class="nv-live-dot"></span>showing now${where ? ` in ${escapeHTML(where)}` : ""}</div>
                 </div>
-                <span class="watch-provider-name">Now in Cinemas</span>
             </div>
         `;
     }
@@ -3871,7 +3918,7 @@ function renderWatchOnSection(item) {
         `;
     });
 
-    providersContainer.innerHTML = chipsHTML;
+    providersContainer.innerHTML = cinemaHTML + (chipsHTML ? `<div class="watch-on-chips">${chipsHTML}</div>` : "");
     section.style.display = "block";
 
     if (providers.length > 0) {
@@ -4184,7 +4231,14 @@ async function proceedToApp(user, authScreen, mainApp) {
                     // it here rather than silently keeping whatever
                     // display name Google/Firebase happened to supply.
                     if (!state.username) {
-                        showChooseUsernameScreen(user);
+                        const existing = await findExistingUsername(user.uid);
+                        if (existing && auth.currentUser && auth.currentUser.uid === user.uid) {
+                            state.username = existing;
+                            saveUserProfile();
+                            try { updateHomeUI(); } catch (e) {}
+                        } else if (auth.currentUser && auth.currentUser.uid === user.uid) {
+                            showChooseUsernameScreen(user);
+                        }
                     }
                 })();
 
@@ -5319,6 +5373,7 @@ function sortMoviesByWatchedDate(movies) {
 // close function so scroll locks, history and state are tidied the same
 // way as when the user closes it by hand.
 const OVERLAY_CLOSERS = [
+    ["trailerModal", () => closeTrailer()],
     ["rewatchCountModal", () => closeRewatchPopup()],
     ["markPreviousEpisodesModal", () => closeMarkPreviousEpisodesModal()],
     ["episodeDetailsModal", () => closeEpisodeModal()],
@@ -7164,33 +7219,113 @@ async function saveDisplayName() {
 /* =========================================================
    DETAILS MODAL & TRAILERS
 ========================================================= */
+/* v1.12.2: trailers play inside NovaWatch, in a built-in YouTube player
+   (the privacy-enhanced youtube-nocookie address), instead of opening
+   YouTube in a new tab. The best video is picked from TMDB's list: an
+   official trailer first, then any trailer, then a teaser, English first.
+   Lookups are cached per title/episode, and the Trailer button is only
+   shown once a trailer is known to exist, so nobody taps into a "no
+   trailer" dead end. */
+const trailerCache = new Map();
+function pickTrailer(results) {
+    const score = v => (v.type === "Trailer" ? 40 : 20) + (v.official ? 10 : 0) + (v.iso_639_1 === "en" ? 5 : 0);
+    return (results || [])
+        .filter(v => v.site === "YouTube" && v.key && /^[\w-]{6,20}$/.test(v.key) && (v.type === "Trailer" || v.type === "Teaser"))
+        .sort((a, b) => score(b) - score(a) || String(b.published_at || "").localeCompare(String(a.published_at || "")))[0] || null;
+}
+function fetchTrailer(kind, tmdbId, season, number) {
+    if (!tmdbId) return Promise.resolve(null);
+    const key = [kind, tmdbId, season || "", number || ""].join(":");
+    if (trailerCache.has(key)) return trailerCache.get(key);
+    const base = "https://api.themoviedb.org/3";
+    const q = `api_key=${TMDB_API_KEY}&language=en-US&include_video_language=en,null`;
+    const urls = kind === "movie" ? [`${base}/movie/${tmdbId}/videos?${q}`]
+        : kind === "episode" ? [`${base}/tv/${tmdbId}/season/${season}/episode/${number}/videos?${q}`, `${base}/tv/${tmdbId}/season/${season}/videos?${q}`]
+        : [`${base}/tv/${tmdbId}/videos?${q}`];
+    const p = (async () => {
+        for (const url of urls) {
+            try {
+                const res = await fetch(url);
+                if (!res.ok) continue;
+                const v = pickTrailer((await res.json()).results);
+                if (v) return v;
+            } catch (e) {}
+        }
+        return null;
+    })();
+    p.then(v => { if (!v) setTimeout(() => trailerCache.delete(key), 10 * 60 * 1000); });
+    trailerCache.set(key, p);
+    return p;
+}
+function openTrailerPlayer(video, title, kicker) {
+    const modal = document.getElementById("trailerModal");
+    const frame = document.getElementById("trailerFrame");
+    if (!modal || !frame || !video) return;
+    document.getElementById("trailerTitle").textContent = title || video.name || "Trailer";
+    document.getElementById("trailerKicker").textContent = kicker || (video.type === "Teaser" ? "teaser" : "trailer");
+    frame.innerHTML = "";
+    const iframe = document.createElement("iframe");
+    iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(video.key)}?autoplay=1&playsinline=1&rel=0&modestbranding=1`;
+    iframe.title = title ? `${title} trailer` : "Trailer";
+    iframe.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+    iframe.allowFullscreen = true;
+    iframe.referrerPolicy = "strict-origin-when-cross-origin";
+    frame.appendChild(iframe);
+    modal.classList.add("open");
+    modal.setAttribute("aria-hidden", "false");
+    lockBodyScroll("trailerModal");
+}
+function closeTrailer() {
+    const modal = document.getElementById("trailerModal");
+    if (!modal) return;
+    modal.classList.remove("open");
+    modal.setAttribute("aria-hidden", "true");
+    // Removing the iframe is what actually stops the sound.
+    const frame = document.getElementById("trailerFrame");
+    if (frame) frame.innerHTML = "";
+    unlockBodyScroll("trailerModal");
+}
+function closeTrailerOutside(event) {
+    if (event.target.id === "trailerModal") closeTrailer();
+}
 async function playTrailer(tmdbId, type) {
-    showToast("Finding trailer...");
-    try {
-        const endpoint = type === 'movie' 
-            ? `https://api.themoviedb.org/3/movie/${tmdbId}/videos?api_key=${TMDB_API_KEY}`
-            : `https://api.themoviedb.org/3/tv/${tmdbId}/videos?api_key=${TMDB_API_KEY}`;
-
-        const res = await fetch(endpoint);
-        const data = await res.json();
-
-        if (!res.ok) {
-            console.warn(`TMDB videos request failed (${res.status}):`, data?.status_message || data);
-            showErrorToast("Could not load trailer.");
-            return;
-        }
-
-        const trailer = (data.results || []).find(v => v.site === "YouTube" && v.type === "Trailer");
-
-        if (trailer) {
-            window.open(`https://www.youtube.com/watch?v=${trailer.key}`, '_blank');
-        } else {
-            showErrorToast("No official trailer found.");
-        }
-    } catch (err) {
-        console.error("Error playing trailer:", err);
-        showErrorToast("Could not load trailer.");
-    }
+    const item = currentItem;
+    const v = await fetchTrailer(type === "movie" ? "movie" : "tv", tmdbId);
+    if (!v) { showErrorToast("No trailer available yet."); return; }
+    openTrailerPlayer(v, item && item.title, v.type === "Teaser" ? "teaser" : "trailer");
+}
+async function playEpisodeTrailer() {
+    const item = currentItem, ep = currentEpisode;
+    if (!item || !ep) return;
+    const v = await fetchTrailer("episode", item.tmdbId, ep.season, ep.number);
+    if (!v) { showErrorToast("No trailer available yet."); return; }
+    openTrailerPlayer(v, item.title, `S${ep.season} ${v.type === "Teaser" ? "teaser" : "trailer"}`);
+}
+// The Trailer button stays hidden until a trailer is found, then fades in;
+// the button row re-flows to two columns when there's none.
+function prepTitleTrailer(item) {
+    const btn = document.querySelector("#modalActions .action-button.trailer");
+    if (!btn || !item) return;
+    const row = btn.parentElement;
+    const set = (has) => {
+        btn.hidden = !has;
+        if (row) row.style.gridTemplateColumns = has ? "" : "repeat(2, 1fr)";
+    };
+    set(false);
+    fetchTrailer(item.type === "movie" ? "movie" : "tv", item.tmdbId).then(v => {
+        if (currentItem !== item || !btn.isConnected) return;
+        set(!!v);
+    });
+}
+function prepEpisodeTrailer(item, ep) {
+    const btn = document.getElementById("episodeTrailerBtn");
+    if (!btn) return;
+    btn.hidden = true;
+    if (!item || !ep) return;
+    fetchTrailer("episode", item.tmdbId, ep.season, ep.number).then(v => {
+        if (currentEpisode !== ep) return;
+        btn.hidden = !v;
+    });
 }
 
 async function addModalItemToLibrary() {
@@ -7547,8 +7682,8 @@ function updateModalContent() {
                 <button class="action-button primary" onclick="toggleMovieWatched('${currentItem.id}')">
                     ${currentItem.watched ? 'Unwatch' : 'Watch'}
                 </button>
-                <button class="action-button trailer" onclick="playTrailer(${currentItem.tmdbId}, 'movie')">
-                    Trailer
+                <button class="action-button trailer" onclick="playTrailer(${currentItem.tmdbId}, 'movie')" hidden>
+                    <svg class="icon icon-small trailer-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg><span>Trailer</span>
                 </button>
                 <button class="action-button danger" onclick="removeCurrentItem()">
                     Remove
@@ -7571,8 +7706,8 @@ function updateModalContent() {
                 <button class="action-button primary" onclick="markNextEpisodeWatched('${currentItem.id}')">
                     Next: ${nextLabel}
                 </button>
-                <button class="action-button trailer" onclick="playTrailer(${currentItem.tmdbId}, 'tv')">
-                    Trailer
+                <button class="action-button trailer" onclick="playTrailer(${currentItem.tmdbId}, 'tv')" hidden>
+                    <svg class="icon icon-small trailer-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg><span>Trailer</span>
                 </button>
                 <button class="action-button danger" onclick="removeCurrentItem()">
                     Remove
@@ -7599,6 +7734,7 @@ function updateModalContent() {
     document.getElementById("modalActions").innerHTML = actionsHTML;
 
     try { renderTitleCast(currentItem); } catch (e) { console.warn("Cast:", e); }
+    try { prepTitleTrailer(currentItem); } catch (e) {}
 
     const episodesContainer = document.getElementById("modalEpisodes");
     if (currentItem.type === 'movie') {
@@ -8274,6 +8410,7 @@ function openEpisodeDetails(epId) {
     
     document.getElementById("episodeModalDescription").textContent = currentEpisode.overview || "No description available.";
     try { renderEpisodeCast(currentItem, currentEpisode); } catch (e) {}
+    try { prepEpisodeTrailer(currentItem, currentEpisode); } catch (e) {}
     
     // A future, not-yet-released episode can't be marked watched - the
     // button instead shows when it's due, matching how the episode list
@@ -9553,7 +9690,7 @@ window.addEventListener("load", () => {
    update never throws away half-written input - it applies as soon as
    they leave it.
 ========================================================= */
-const APP_BUILD = "2026-12-18.2";
+const APP_BUILD = "2026-12-18.3";
 let updatePending = false;
 let reloadingForUpdate = false;
 

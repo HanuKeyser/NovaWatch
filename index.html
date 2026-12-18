@@ -539,6 +539,9 @@
                 <button id="episodeMarkUpToHereBtn" class="action-button" onclick="markWatchedUpToCurrentEpisode()" style="display: none;">
                     Mark Watched Up to Here
                 </button>
+                <button id="episodeTrailerBtn" class="action-button trailer" onclick="playEpisodeTrailer()" hidden>
+                    <svg class="icon icon-small trailer-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg><span>Play trailer</span>
+                </button>
             </div>
             <section id="episodeModalCast" class="nv-cast" hidden></section>
         </div>
@@ -1074,6 +1077,22 @@
      the top of the screen, and having both appear there at once (a
      dropped connection during a failed action) would compete for the
      same space. -->
+<!-- v1.12.2: in-app trailer player -->
+<div id="trailerModal" class="nv-trailer" aria-hidden="true" role="dialog" aria-label="Trailer" onclick="closeTrailerOutside(event)">
+    <div class="nv-trailer-inner">
+        <div class="nv-trailer-head">
+            <div class="nv-trailer-text">
+                <div id="trailerKicker" class="nv-trailer-kicker">trailer</div>
+                <div id="trailerTitle" class="nv-trailer-title"></div>
+            </div>
+            <button class="nv-trailer-close" onclick="closeTrailer()" aria-label="Close trailer">
+                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg>
+            </button>
+        </div>
+        <div id="trailerFrame" class="nv-trailer-frame"></div>
+    </div>
+</div>
+
 <div id="errorToast" class="error-toast" onclick="hideErrorToast()">
     <div class="error-toast-icon">
         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
