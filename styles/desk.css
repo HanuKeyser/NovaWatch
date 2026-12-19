@@ -2803,3 +2803,21 @@ html:not(#nv-b) .up-hero:not(.up-hero-empty) > .up-stats { margin-top: auto !imp
 html:not(#nv-b) .up-hero .up-hero-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-bottom: 2px; }
 html:not(#nv-b) .up-hero .up-hero-actions { margin-top: 12px !important; }
 html:not(#nv-b) .up-hero .up-hero-actions .up-btn { padding-top: 9px !important; padding-bottom: 9px !important; }
+
+/* v1.12.12: show and film pages, and episode pages, show the whole
+   picture. The header takes the picture's own 16:9 shape instead of a
+   fixed height that cut off its top and bottom. On computers it stops
+   at 60% of the window's height; any space left beside the picture
+   stays the page's dark colour, so nothing is cut off there either. */
+html:not(#nv-b) #detailsModal #modalBackdropHeader,
+html:not(#nv-b) #episodeDetailsModal #episodeModalBackdrop {
+    height: auto !important; aspect-ratio: 16 / 9; min-height: 0 !important;
+    background-size: cover !important; background-position: center !important; background-repeat: no-repeat !important;
+}
+html:not(#nv-b) #detailsModal #modalBackdropHeader.is-poster-fill { background-size: contain !important; }
+@media (min-width: 1024px) {
+    html:not(#nv-b) #detailsModal #modalBackdropHeader,
+    html:not(#nv-b) #episodeDetailsModal #episodeModalBackdrop {
+        max-height: 60vh; background-size: contain !important; background-color: #0B0F1C !important;
+    }
+}

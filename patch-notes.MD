@@ -1,3 +1,11 @@
+# NovaWatch — v1.12.12
+
+## Fixes
+
+- **Whole pictures on show, film and episode pages** – The picture at the top now shows in full instead of a cropped strip. On phones it fills the width at its own shape, and on computers it's shown whole in a sharper size.
+
+---
+
 # NovaWatch — v1.12.11
 
 ## New
