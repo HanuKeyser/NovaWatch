@@ -4,6 +4,7 @@ Version numbers start again from here: this release is 1.0.0, and the next ones 
 
 ## Home
 
+- **Continue watching order** – The show you've waited longest to get back to comes first, and the one you watched most recently comes last.
 - **Top of Home** – Shows what you're watching: on computers a fan of the posters you're in the middle of, with what's up next beside them, and on every screen the next show's picture glows softly behind it.
 - **Airing soon** – Every poster is exactly the size of the Continue watching posters and lines up on the timeline. The extra "In 6 days" tag on the poster is gone, since the date line already says it.
 - **No hover movement** – Posters no longer lift or grow when the pointer is over them, anywhere in the app.

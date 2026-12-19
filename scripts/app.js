@@ -6460,10 +6460,21 @@ function getContinueWatchingItems() {
         return item.type === 'movie' && !item.watched && isReleased(item.releaseDate);
     });
 
-    const tvItems = sortTVShowsByLatestAired(tvShows).map(show => ({
-        show: show,
-        episode: getNextUnwatchedEpisode(show)
-    }));
+    // v1.0.0 (Hanu): the show you've waited longest to get back to comes
+    // first, the one you watched most recently comes last. "Last watched"
+    // is your latest watched episode, or when you added the show if you
+    // haven't watched any yet. Ties keep the newest-episode order.
+    const waitedSince = (show) => {
+        const t = libItemLastWatched(show);
+        return t || libTimeOf(show.addedAt) || 0;
+    };
+    const tvItems = sortTVShowsByLatestAired(tvShows)
+        .map((show, i) => ({ show, i, t: waitedSince(show) }))
+        .sort((a, b) => (a.t - b.t) || (a.i - b.i))
+        .map(({ show }) => ({
+            show: show,
+            episode: getNextUnwatchedEpisode(show)
+        }));
 
     // Newest to oldest by when the movie was most recently watched/updated
     // in your library (falls back to release date for older library items
@@ -10125,7 +10136,7 @@ window.addEventListener("load", () => {
    update never throws away half-written input - it applies as soon as
    they leave it.
 ========================================================= */
-const APP_BUILD = "2026-12-19.5";
+const APP_BUILD = "2026-12-19.6";
 let updatePending = false;
 let reloadingForUpdate = false;
 
