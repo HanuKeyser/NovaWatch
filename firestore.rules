@@ -69,18 +69,46 @@ service cloud.firestore {
                     && request.resource.data.usernameLower is string
                     && request.resource.data.usernameLower == request.resource.data.username.lower()
                     && get(/databases/$(database)/documents/usernames/$(request.resource.data.usernameLower)).data.uid == uid
-                    && request.resource.data.showLibrary is bool;
+                    && request.resource.data.showLibrary is bool
+                    && (!('avatarId' in request.resource.data) || request.resource.data.avatarId.matches('^avatar-[1-8]$'));
       allow delete: if isOwner(uid);
 
       // Shared library copy: titles, posters and progress only, no watch dates.
-      // Readable by signed-in people only while the owner shares the library.
+      // Readable only by people the owner has accepted as followers, and only
+      // while the owner shares the library (v1.13.0).
       match /library/{itemId} {
         allow read: if isOwner(uid)
-                    || (signedIn() && get(/databases/$(database)/documents/publicProfiles/$(uid)).data.showLibrary == true);
+                    || (signedIn()
+                        && get(/databases/$(database)/documents/publicProfiles/$(uid)).data.showLibrary == true
+                        && exists(/databases/$(database)/documents/followRequests/$(request.auth.uid + '_' + uid))
+                        && get(/databases/$(database)/documents/followRequests/$(request.auth.uid + '_' + uid)).data.status == 'accepted');
         allow create, update: if isOwner(uid)
                     && request.resource.data.keys().hasOnly(['tmdbId', 'type', 'title', 'poster', 'year', 'status', 'progress']);
         allow delete: if isOwner(uid);
       }
+    }
+
+    // Follow requests (v1.13.0): one doc per pair, id "{from}_{to}".
+    // The person asking creates it as pending; only the person asked can
+    // accept it; either of them can delete it (decline, unfollow, remove).
+    match /followRequests/{reqId} {
+      allow read: if signedIn()
+                  && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+      allow create: if signedIn()
+                    && request.resource.data.keys().hasOnly(['from', 'to', 'status', 'createdAt'])
+                    && request.resource.data.from == request.auth.uid
+                    && request.resource.data.to is string
+                    && request.resource.data.to != request.auth.uid
+                    && reqId == request.auth.uid + '_' + request.resource.data.to
+                    && request.resource.data.status == 'pending'
+                    && exists(/databases/$(database)/documents/publicProfiles/$(request.resource.data.to));
+      allow update: if signedIn()
+                    && resource.data.to == request.auth.uid
+                    && resource.data.status == 'pending'
+                    && request.resource.data.status == 'accepted'
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'acceptedAt']);
+      allow delete: if signedIn()
+                    && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
     }
 
     // Everything else is closed.

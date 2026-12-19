@@ -118,6 +118,20 @@ async function purge() {
         console.warn(`Couldn't clear public profile for ${uid}:`, err.message);
       }
 
+      // Follow requests to or from this account (v1.13.0).
+      for (const field of ["from", "to"]) {
+        try {
+          const snap = await db.collection("followRequests").where(field, "==", uid).get();
+          for (let i = 0; i < snap.docs.length; i += 400) {
+            const batch = db.batch();
+            snap.docs.slice(i, i + 400).forEach((d) => batch.delete(d.ref));
+            await batch.commit();
+          }
+        } catch (err) {
+          console.warn(`Couldn't clear follow requests (${field}) for ${uid}:`, err.message);
+        }
+      }
+
       // Release the reserved username now, not at soft-delete time - it
       // had to stay claimed through the grace period so a restore
       // wouldn't find its own name taken by someone else.

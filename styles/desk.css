@@ -2821,3 +2821,191 @@ html:not(#nv-b) #detailsModal #modalBackdropHeader.is-poster-fill { background-s
         max-height: 60vh; background-size: contain !important; background-color: #0B0F1C !important;
     }
 }
+
+/* =====================================================================
+   v1.13.0 MARQUEE
+   The look Hanu picked: big titles, sliding rows of posters with a thin
+   progress line under each one, flat rows with thin lines, and a short
+   accent bar in front of each section label. No cards in cards, and no
+   picture beside Continue watching.
+   ===================================================================== */
+:root { --mq-pad: 20px; }
+@media (min-width: 768px) { :root { --mq-pad: 40px; } }
+@media (min-width: 1024px) { :root { --mq-pad: 48px; } }
+
+/* section labels get a short accent bar */
+html:not(#nv-b) :is(.up-label, .home-label, .sv-label, .disc-label, .people-label, .pub-label, .nv-cast-label,
+    .section-title, .category-title, .continue-group-title, .mq-label)::before {
+    content: "" !important; display: inline-block !important; width: 14px; height: 2px; border-radius: 2px;
+    background: var(--gf-accent); vertical-align: middle; margin: -2px 9px 0 0 !important; opacity: 1 !important;
+    position: static !important;
+}
+
+/* poster rows */
+.mq-rail {
+    display: flex; gap: 14px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+    margin: 0 calc(-1 * var(--mq-pad)); padding: 2px var(--mq-pad) 6px; scroll-padding: 0 var(--mq-pad);
+}
+.mq-rail::-webkit-scrollbar { display: none; }
+.mq-tile { width: 132px; flex: none; scroll-snap-align: start; display: flex; flex-direction: column; gap: 8px; cursor: pointer; min-width: 0; -webkit-tap-highlight-color: transparent; }
+.mq-rail-big .mq-tile { width: 158px; }
+@media (min-width: 1024px) { .mq-tile { width: 150px; } .mq-rail-big .mq-tile { width: 180px; } }
+.mq-pw { position: relative; }
+.mq-poster { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 12px; display: block; background: #1A2033; transition: transform .25s var(--gf-ease); }
+.mq-noposter { display: flex; align-items: flex-end; padding: 10px; font: 700 13px/1.15 var(--nv-head); color: var(--gf-text); }
+.mq-tile:active .mq-poster { transform: scale(.97); }
+@media (hover: hover) { .mq-tile:hover .mq-poster { transform: translateY(-3px); } }
+.mq-tick {
+    position: absolute; right: 8px; bottom: 8px; width: 34px; height: 34px; border-radius: 50%;
+    border: 0; background: rgba(8,10,20,.72); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    display: grid; place-items: center; color: #fff; cursor: pointer; padding: 0;
+}
+.mq-tick .icon { width: 17px; height: 17px; stroke: currentColor; stroke-width: 2.2; fill: none; }
+.mq-tick:active { background: var(--blue, #3567E8); }
+.mq-line { height: 3px; border-radius: 2px; background: rgba(255,255,255,.12); overflow: hidden; }
+.mq-line i { display: block; height: 100%; border-radius: 2px; background: linear-gradient(90deg, #3567E8, #12B5E5); }
+.mq-title { font: 700 14.5px/1.25 var(--nv-body); color: var(--gf-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mq-meta { font: 500 12.5px/1.3 var(--nv-body); color: var(--gf-sub); margin-top: -5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mq-skel { width: 100%; aspect-ratio: 2 / 3; border-radius: 12px; }
+
+/* flat rows (Airing soon and the like) */
+html:not(#nv-b) .mq-sec { margin-top: 28px !important; }
+.mq-rows { margin-top: 12px; border-top: 1px solid var(--gf-line); }
+.mq-row {
+    width: 100%; display: flex; align-items: center; gap: 14px; padding: 14px 0; border: 0; border-bottom: 1px solid var(--gf-line);
+    background: none; color: var(--gf-text); text-align: left; cursor: pointer; font: inherit;
+}
+.mq-when { width: 84px; flex: none; font: 700 13px var(--nv-body); color: var(--gf-accent); }
+.mq-rt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.mq-rt b { font: 700 15px var(--nv-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mq-rt i { font: 500 12.5px var(--nv-body); font-style: normal; color: var(--gf-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mq-chev { width: 18px; height: 18px; stroke: var(--gf-mute); fill: none; stroke-width: 2; flex: none; }
+html:not(#nv-b) #continueWatchingList .dormant-nudge-card { margin-top: 22px !important; }
+
+/* Marquee show, film and episode pages: the whole picture on top, the
+   title under it (not on it), then the details as flat rows. */
+html:not(#nv-b) :is(#detailsModal #modalBackdropHeader, #episodeDetailsModal #episodeModalBackdrop) {
+    aspect-ratio: auto !important; height: auto !important; max-height: none !important; min-height: 0 !important;
+    background-size: 0 0 !important; background-color: transparent !important;
+    display: flex !important; flex-direction: column !important; padding: 0 !important; position: relative; overflow: visible !important;
+}
+html:not(#nv-b) :is(#detailsModal #modalBackdropHeader, #episodeDetailsModal #episodeModalBackdrop)::before {
+    content: ""; display: block; width: 100%; aspect-ratio: 16 / 9; flex: none;
+    background-image: inherit; background-size: cover; background-position: center; background-repeat: no-repeat;
+    background-color: #0B0F1C;
+}
+html:not(#nv-b) #detailsModal #modalBackdropHeader.is-poster-fill::before { background-size: contain; }
+html:not(#nv-b) :is(#detailsModal, #episodeDetailsModal) .modal-backdrop-overlay {
+    position: absolute !important; top: 0 !important; left: 0 !important; right: 0 !important; bottom: auto !important;
+    width: 100%; aspect-ratio: 16 / 9; height: auto !important;
+    background: linear-gradient(to bottom, rgba(14,18,32,.35) 0%, rgba(14,18,32,0) 22%, rgba(14,18,32,0) 78%, var(--gf-panel) 100%) !important;
+    pointer-events: none;
+}
+@media (min-width: 1024px) {
+    html:not(#nv-b) :is(#detailsModal #modalBackdropHeader, #episodeDetailsModal #episodeModalBackdrop)::before { max-height: 60vh; background-size: contain; }
+    html:not(#nv-b) :is(#detailsModal, #episodeDetailsModal) .modal-backdrop-overlay { max-height: 60vh; }
+}
+html:not(#nv-b) #detailsModal .modal-hero-title-container,
+html:not(#nv-b) #episodeDetailsModal .ep-hero-text {
+    position: relative !important; inset: auto !important; display: flex !important; flex-direction: column !important;
+    align-items: flex-start !important; gap: 8px !important; padding: 16px var(--mq-pad) 0 !important; margin: 0 !important;
+}
+html:not(#nv-b) #detailsModal .modal-hero-poster { display: none !important; }
+html:not(#nv-b) #detailsModal .modal-title, html:not(#nv-b) #episodeDetailsModal #episodeModalTitle {
+    font: 800 32px/1.04 var(--nv-head) !important; letter-spacing: -.03em !important; text-shadow: none !important;
+    color: var(--gf-text) !important; margin: 0 !important; -webkit-line-clamp: 3;
+}
+@media (min-width: 1024px) {
+    html:not(#nv-b) #detailsModal .modal-title { font-size: 46px !important; }
+    html:not(#nv-b) #episodeDetailsModal #episodeModalTitle { font-size: 32px !important; }
+}
+html:not(#nv-b) #episodeDetailsModal .modal-content { padding-top: 10px !important; }
+html:not(#nv-b) #detailsModal .modal-hero-title-container,
+html:not(#nv-b) #episodeDetailsModal .ep-hero-text { align-items: stretch !important; text-align: left !important; width: 100% !important; justify-content: flex-start !important; }
+html:not(#nv-b) #detailsModal .modal-hero-title-container > *, html:not(#nv-b) #episodeDetailsModal .ep-hero-text > * { text-align: left !important; margin-left: 0 !important; align-self: flex-start !important; }
+html:not(#nv-b) #detailsModal .modal-content { padding-top: 12px !important; margin-top: 0 !important; }
+html:not(#nv-b) #detailsModal .modal-hero-title-container .modal-title { padding-bottom: 0 !important; }
+@media (min-width: 768px) { html:not(#nv-b) #detailsModal .modal-hero-title-container { padding: 18px 40px 0 !important; } }
+
+/* Marquee Library: each group (In progress, Up to date, Finished...) is a
+   sliding row of posters instead of a grid. */
+html:not(#nv-b) #libraryCategories .library-grid {
+    display: flex !important; grid-template-columns: none !important; gap: 14px !important;
+    overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x proximity;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch;
+    margin: 0 calc(-1 * var(--mq-pad)) !important; padding: 2px var(--mq-pad) 6px !important; scroll-padding: 0 var(--mq-pad);
+}
+html:not(#nv-b) #libraryCategories .library-grid::-webkit-scrollbar { display: none; }
+html:not(#nv-b) #libraryCategories .library-grid > * { width: 118px !important; flex: none !important; scroll-snap-align: start; }
+@media (min-width: 768px) { html:not(#nv-b) #libraryCategories .library-grid > * { width: 140px !important; } }
+@media (min-width: 1024px) { html:not(#nv-b) #libraryCategories .library-grid > * { width: 156px !important; } }
+html:not(#nv-b) #libraryCategories .category-block + .category-block { margin-top: 26px !important; }
+
+/* v1.13.0 People page: the same full page as Questions & answers, with
+   flat rows and thin lines. */
+#peopleModal.legal-modal { padding: 0 !important; align-items: stretch !important; justify-content: stretch !important; }
+#peopleModal .legal-sheet {
+    width: 100% !important; max-width: none !important; height: 100% !important; max-height: none !important;
+    margin: 0 !important; border-radius: 0 !important; padding: 0 !important;
+    display: flex; flex-direction: column; overflow: hidden !important;
+    background: var(--gf-panel) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+    animation: nvFade .25s var(--gf-ease);
+}
+#peopleModal .modal-header-nav { position: absolute; top: calc(16px + env(safe-area-inset-top, 0px)); right: calc(16px + env(safe-area-inset-right, 0px)); z-index: 3; display: flex; gap: 8px; }
+#peopleModal .close-button { background: rgba(255,255,255,.08) !important; border: 1px solid var(--gf-line) !important; box-shadow: none !important; }
+#peopleModal .close-button .icon { stroke: var(--gf-text) !important; }
+@media (min-width: 768px) { #peopleModal .modal-header-nav { top: 24px; right: 24px; } }
+.ppl-hero { padding-bottom: 6px; }
+.ppl-hero .legal-title { margin-top: 6px; }
+html:not(#nv-b) .ppl-search { margin: 16px 0 0 !important; }
+.ppl-sec { margin-top: 26px; }
+html:not(#nv-b) .ppl-sec .people-label em { font-style: normal; color: var(--gf-mute); margin-left: 6px; letter-spacing: 0; }
+.ppl-sec .people-label { margin-bottom: 4px; }
+.ppl-row { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--gf-line); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ppl-row:last-child { border-bottom: 0; }
+.ppl-av { width: 44px; height: 44px; border-radius: 50%; overflow: hidden; flex: none; display: grid; place-items: center; background: #1C2234; color: var(--gf-text); font: 700 16px var(--nv-head); }
+.ppl-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ppl-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.ppl-text b { font: 700 15px var(--nv-body); color: var(--gf-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ppl-text > span { font: 500 12.5px var(--nv-body); color: var(--gf-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ppl-text .mq-line { margin-top: 5px; }
+.ppl-mini { width: 40px; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 6px; flex: none; }
+.ppl-btn { flex: none; height: 34px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--gf-line-strong, #333B52); background: none; color: var(--gf-text); font: 700 13px var(--nv-body); cursor: pointer; }
+.ppl-btn.is-primary { background: #3567E8; border-color: #3567E8; color: #fff; }
+.ppl-note { font: 500 14px/1.55 var(--nv-body); color: var(--gf-sub); margin: 14px 0 0; }
+.ppl-badge[hidden] { display: none !important; }
+.ppl-badge { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: #3567E8; color: #fff !important; font: 700 11.5px/20px var(--nv-body) !important; text-align: center; }
+.ppl-entry { width: 100%; display: flex; align-items: center; gap: 14px; padding: 4px 0 16px; margin-bottom: 6px; border: 0; border-bottom: 1px solid var(--gf-line); background: none; color: var(--gf-text); text-align: left; cursor: pointer; font: inherit; }
+.ppl-entry-ic { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: rgba(143,180,255,.12); color: var(--gf-accent); flex: none; }
+.ppl-entry-ic .icon { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+@media (min-width: 1024px) { .ppl-entry { display: none; } }
+@media (max-width: 1023px) { html:not(#nv-b) #navPeople { display: none !important; } }
+.pub-head .pub-follow { margin-left: auto; }
+html:not(#nv-b) .pub-head { align-items: center; }
+/* the small yes/no window used for unfollow and remove */
+.nv-confirm { position: fixed; inset: 0; z-index: 1300; display: flex; align-items: center; justify-content: center; padding: 20px; }
+@media (max-width: 1023px) {
+    html:not(#nv-b) .nv-confirm { padding: 0 !important; align-items: stretch !important; background: var(--gf-panel) !important; }
+    html:not(#nv-b) .nv-confirm > .confirm-card {
+        width: 100% !important; max-width: none !important; height: 100% !important; margin: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+        padding: calc(56px + env(safe-area-inset-top, 0px)) 24px calc(28px + env(safe-area-inset-bottom, 0px)) !important; animation: nvFade .2s ease both !important; transform: none !important;
+    }
+}
+html:not(#nv-b) .ppl-search { background: #1A2033 !important; border: 1px solid var(--gf-line) !important; box-shadow: none !important; }
+html:not(#nv-b) .ppl-search input { color: var(--gf-text) !important; background: transparent !important; }
+html:not(#nv-b) .ppl-search .search-icon { stroke: var(--gf-mute) !important; }
+html:not(#nv-b) .pub-head { flex-wrap: wrap; }
+html:not(#nv-b) .pub-head .pub-id { flex: 1; min-width: 0; }
+html:not(#nv-b) .pub-head .pub-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html:not(#nv-b) .pub-head .pub-follow { flex-basis: 100%; margin: 16px 0 0; height: 42px; }
+@media (min-width: 768px) { html:not(#nv-b) .pub-head .pub-follow { flex-basis: auto; margin: 0 0 0 auto; padding: 0 22px; } }
+html:not(#nv-b) .pub-head .pub-follow { width: 100%; }
+@media (min-width: 768px) { html:not(#nv-b) .pub-head .pub-follow { width: auto; } }
+html:not(#nv-b) .nv-confirm { background: rgba(6,8,16,.6); }
+html:not(#nv-b) .nv-confirm .confirm-card { background: var(--gf-panel) !important; color: var(--gf-text) !important; border: 1px solid var(--gf-line) !important; max-width: 420px; width: 100%; padding: 26px 24px 22px; border-radius: 20px; opacity: 1 !important; transform: none !important; }
+html:not(#nv-b) .nv-confirm .confirm-card::before { display: none !important; }
+html:not(#nv-b) .nv-confirm .confirm-title { color: var(--gf-text) !important; opacity: 1 !important; font: 800 22px/1.15 var(--nv-head) !important; text-align: left !important; }
+html:not(#nv-b) .nv-confirm .confirm-message { color: var(--gf-sub) !important; text-align: left !important; margin: 10px 0 22px !important; }
+html:not(#nv-b) .nv-confirm .confirm-btn.cancel { background: #1C2234 !important; color: var(--gf-text) !important; border: 1px solid var(--gf-line) !important; box-shadow: none !important; }
+html:not(#nv-b) .nv-confirm .confirm-btn.danger { box-shadow: none !important; }

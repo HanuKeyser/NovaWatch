@@ -1,3 +1,22 @@
+# NovaWatch — v1.13.0
+
+## New look: Marquee
+
+- **Home** – Continue watching is now a sliding row of posters, each with a thin progress line, the next episode under it and a tick to mark it watched. Airing soon lists your next few releases.
+- **Show, film and episode pages** – The whole picture sits at the top, with the title in large type under it.
+- **Library** – Each group, like In progress and Finished, is a sliding row of posters.
+- **Section labels** – Each section label now has a short accent line in front of it.
+
+## New: People
+
+- **Find and follow** – Every account can be found by its username. Tap Follow to ask, and the other person accepts or declines.
+- **Requests** – Requests to follow you wait on the People page until you accept or decline them. You can remove a follower or stop following someone at any time.
+- **Watching now** – See what the people you follow are watching, if they share their library.
+- **Your privacy** – Your library is only shown to people you've accepted, and only if Show my library is on. Your picture only shows if Show profile picture is on. No email, region or dates are ever shared.
+- **Where to find it** – In the menu on computers, at the top of Explore on phones and tablets, and in Settings.
+
+---
+
 # NovaWatch — v1.12.12
 
 ## Fixes

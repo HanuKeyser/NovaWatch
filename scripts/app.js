@@ -58,7 +58,7 @@ const TMDB_API_KEY = "c8dc4239290060d91afd45c40d8182b7";
 // release is cut. Displayed with a "v" prefix in Settings (see below) -
 // full semver-style "1.0.0" rather than a bare major version, since that
 // reads as the more polished, deliberate release number it's meant to be.
-const APP_VERSION = "1.12.12";
+const APP_VERSION = "1.13.0";
 // Derived from the page's actual current origin rather than hardcoded, so
 // this can never silently mismatch whatever domain/subdomain variant the
 // site is really being served from (e.g. bare novawatch.site vs
@@ -2647,6 +2647,7 @@ async function handleSignOut() {
         state.privacy = null;
         publicLibCache = null;
         clearTimeout(publicSyncTimer);
+        stopFollowListeners();
         hideChooseUsernameScreen();
         // Explicitly reset to Home on sign-out, not just relying on
         // proceedToApp's own showPage('home') on the NEXT sign-in - if
@@ -3123,6 +3124,7 @@ async function confirmDeleteAccount() {
         // find the account during the recovery window. Restoring the
         // account brings it back from the saved privacy switches.
         try { await removePublicProfile(user.uid); } catch (e) { console.warn("Couldn't remove public profile:", e); }
+        await deleteMyFollowDocs(user.uid);
         await db.collection("users").doc(user.uid).set({
             deletedAt: new Date().toISOString(),
             // Stored so the purge job and the recovery screen agree on the
@@ -4436,6 +4438,7 @@ async function proceedToApp(user, authScreen, mainApp) {
                 cacheLibrarySnapshot(user.uid);
                 renderPrivacySettings();
                 schedulePublicProfileSync(6000);
+                startFollowListeners();
 
                 // TMDB metadata refresh runs in the background shortly
                 // after the app is up - it used to be awaited here, which
@@ -5534,6 +5537,7 @@ function sortMoviesByWatchedDate(movies) {
 const OVERLAY_CLOSERS = [
     ["trailerModal", () => closeTrailer()],
     ["faqModal", () => closeFaq()],
+    ["peopleModal", () => closePeople()],
     ["rewatchCountModal", () => closeRewatchPopup()],
     ["markPreviousEpisodesModal", () => closeMarkPreviousEpisodesModal()],
     ["episodeDetailsModal", () => closeEpisodeModal()],
@@ -6446,6 +6450,50 @@ function createSpotlightCard(type, item, episode) {
     `;
 }
 
+// v1.13.0 Marquee: a poster tile for the Continue watching row.
+function createMarqueeTile(type, item, episode) {
+    const poster = item.poster ? tmdbThumb(item.poster, 'w342') : '';
+    const prog = getTVProgress(item);
+    const pct = type === 'tv' ? prog.percentage : 0;
+    const epId = type === 'tv' && episode ? episode.id : '';
+    const meta = type === 'tv' && episode
+        ? `S${episode.season} · E${episode.number}${episode.title ? ` · ${escapeHTML(episode.title)}` : ''}`
+        : `${escapeHTML(item.year || '')}${item.runtime ? ` · ${escapeHTML(item.runtime)}` : ''}`;
+    return `
+        <div class="mq-tile" role="listitem" onclick="openDetails('${item.id}')" tabindex="0" aria-label="Open ${escapeHTML(item.title)}">
+            <div class="mq-pw">
+                ${poster ? `<img class="mq-poster" src="${escapeHTML(poster)}" alt="" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'">` : `<div class="mq-poster mq-noposter">${escapeHTML(item.title)}</div>`}
+                <button class="mq-tick" onclick="event.stopPropagation(); markContinueItemWatched('${type}', '${item.id}', '${epId}')" aria-label="Mark ${type === 'tv' ? 'episode' : 'film'} watched">
+                    <svg class="icon" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+                </button>
+            </div>
+            <div class="mq-line"><i style="width:${pct}%"></i></div>
+            <b class="mq-title">${escapeHTML(item.title)}</b>
+            <span class="mq-meta">${meta}</span>
+        </div>`;
+}
+
+// v1.13.0 Marquee: the next few releases from the library, as flat rows
+// under Continue watching ("Tomorrow | Silver Harbor | S2 · E6").
+function renderAiringSoon() {
+    let entries = [];
+    try { entries = getUpcomingItems().slice(0, 3); } catch (e) { entries = []; }
+    if (!entries.length) return "";
+    const rows = entries.map(e => {
+        const date = e.type === 'tv' ? e.episode.releaseDate : e.item.releaseDate;
+        const n = daysUntil(date);
+        const d = new Date(date);
+        const when = n <= 0 ? "Today" : n === 1 ? "Tomorrow" : (n < 7 ? d.toLocaleDateString(undefined, { weekday: "long" }) : d.toLocaleDateString(undefined, { day: "numeric", month: "short" }));
+        const sub = e.type === 'tv' ? `S${e.episode.season} · E${e.episode.number}${e.episode.title ? ` · ${escapeHTML(e.episode.title)}` : ''}` : 'Film';
+        return `<button class="mq-row" onclick="openUpcomingEntry(event, '${e.item.id}', '${e.type === 'tv' ? e.episode.id : ''}')">
+            <span class="mq-when">${when}</span>
+            <span class="mq-rt"><b>${escapeHTML(e.item.title)}</b><i>${sub}</i></span>
+            <svg class="icon mq-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+        </button>`;
+    }).join("");
+    return `<div class="up-label home-label mq-sec">Airing soon</div><div class="mq-rows">${rows}</div>`;
+}
+
 function renderContinueWatching(containerId = "continueWatchingList") {
     const container = document.getElementById(containerId);
     if (!container) return;
@@ -6460,7 +6508,7 @@ function renderContinueWatching(containerId = "continueWatchingList") {
         // screens while the real content "pops" into 2-3 columns the
         // moment it arrives, since the grid CSS is scoped to .continue-
         // group specifically, not this container itself.
-        setInnerHTMLIfChanged(container, `${skeletonSpotlight()}<div class="continue-group">${skeletonRows(3)}</div>`);
+        setInnerHTMLIfChanged(container, `<div class="mq-rail mq-rail-big">${Array.from({ length: 4 }, () => `<div class="mq-tile"><div class="skeleton mq-skel"></div></div>`).join("")}</div>`);
         return;
     }
 
@@ -6481,18 +6529,13 @@ function renderContinueWatching(containerId = "continueWatchingList") {
         return;
     }
 
-    let html = "";
-
-    // Spotlight: a random title from your Continue Watching list (kept
-    // the same until it leaves the list), shown big with its own one-tap
-    // action. It's left out of the list below so it isn't shown twice.
-    const spot = pickSpotlight(data);
-    let spotTv = tvItems, spotMovies = movieItems;
-    if (spot) {
-        html += createSpotlightCard(spot.type, spot.item, spot.ep);
-        if (spot.type === 'tv') spotTv = tvItems.filter(e => e.show.id !== spot.item.id);
-        else spotMovies = movieItems.filter(m => m.id !== spot.item.id);
-    }
+    // v1.13.0 Marquee: one sliding row of posters, each with a thin
+    // progress line, the next episode under it and a quick tick to mark
+    // it watched. Shows first, then films.
+    let html = `<div class="mq-rail mq-rail-big" role="list">${[
+        ...tvItems.map(e => createMarqueeTile('tv', e.show, e.episode)),
+        ...movieItems.map(m => createMarqueeTile('movie', m, null))
+    ].join("")}</div>`;
 
     const dormantShow = getDormantShowToNudge();
     if (dormantShow) {
@@ -6508,30 +6551,14 @@ function renderContinueWatching(containerId = "continueWatchingList") {
                     <div class="dormant-nudge-sub">No activity in about ${monthsDormant} month${monthsDormant === 1 ? '' : 's'}</div>
                 </div>
                 <div class="dormant-nudge-actions">
-                    <button class="confirm-btn cancel" onclick="dismissDormantNudge('${dormantShow.id}')">Still Watching</button>
-                    <button class="confirm-btn danger" onclick="stopFromDormantNudge('${dormantShow.id}')">Stop Watching</button>
+                    <button class="confirm-btn cancel" onclick="dismissDormantNudge('${dormantShow.id}')">Still watching</button>
+                    <button class="confirm-btn danger" onclick="stopFromDormantNudge('${dormantShow.id}')">Stop watching</button>
                 </div>
             </div>
         `;
     }
 
-    if (spotTv.length > 0) {
-        html += `
-            <div class="continue-group">
-                <div class="continue-group-title"><span>TV Shows</span></div>
-                ${spotTv.map(entry => createContinueCard('tv', entry.show, entry.episode)).join("")}
-            </div>
-        `;
-    }
-
-    if (spotMovies.length > 0) {
-        html += `
-            <div class="continue-group">
-                <div class="continue-group-title"><span>Movies</span></div>
-                ${spotMovies.map(movie => createContinueCard('movie', movie, null)).join("")}
-            </div>
-        `;
-    }
+    html += renderAiringSoon();
 
     // Swipe handlers stay attached to unchanged DOM elements, so only
     // re-run initContinueCardSwipe when the content genuinely changed -
@@ -9921,7 +9948,7 @@ window.addEventListener("load", () => {
    update never throws away half-written input - it applies as soon as
    they leave it.
 ========================================================= */
-const APP_BUILD = "2026-12-19.2";
+const APP_BUILD = "2026-12-19.3";
 let updatePending = false;
 let reloadingForUpdate = false;
 
@@ -10002,37 +10029,36 @@ document.addEventListener("keydown", (e) => {
    Nothing else is ever shared: no email, display name, region or dates.
    The Firestore rules enforce the same limits server-side.
 ========================================================= */
-const PRIVACY_DEFAULTS = { findable: false, showAvatar: false, showLibrary: false };
+// v1.13.0: everyone can be found by username (Hanu, 19 Dec), so
+// findable is always on. The picture and library switches stay, and a
+// shared library is only readable by people you've accepted as followers.
+const PRIVACY_DEFAULTS = { findable: true, showAvatar: false, showLibrary: false };
 let publicSyncTimer = null;
 let publicLibCache = null; // id -> JSON of what's on the server, after the first sync
 let peopleSearchToken = 0;
 
 function getPrivacy() {
-    return { ...PRIVACY_DEFAULTS, ...(state.privacy || {}) };
+    return { ...PRIVACY_DEFAULTS, ...(state.privacy || {}), findable: true };
 }
 
 function renderPrivacySettings() {
     const p = getPrivacy();
-    [["findable", "privFindable"], ["showAvatar", "privAvatar"], ["showLibrary", "privLibrary"]].forEach(([key, id]) => {
+    [["showAvatar", "privAvatar"], ["showLibrary", "privLibrary"]].forEach(([key, id]) => {
         const btn = document.getElementById(id);
         if (!btn) return;
-        const on = !!p[key] && (key === "findable" || p.findable);
+        const on = !!p[key];
         btn.classList.toggle("on", on);
         btn.setAttribute("aria-checked", String(on));
-        if (key !== "findable") {
-            btn.disabled = !p.findable;
-            const row = btn.closest(".sv-row");
-            if (row) row.classList.toggle("is-dim", !p.findable);
-        }
+        btn.disabled = false;
+        const row = btn.closest(".sv-row");
+        if (row) row.classList.remove("is-dim");
     });
-    const sub = document.getElementById("privFindableSub");
-    if (sub) sub.textContent = state.username ? `People can search for @${state.username}.` : "People can search for your username.";
 }
 
 async function togglePrivacy(key) {
     if (!auth || !auth.currentUser) return;
     const prev = getPrivacy();
-    if (key !== "findable" && !prev.findable) return;
+    if (key === "findable") return;
     state.privacy = { ...prev, [key]: !prev[key] };
     renderPrivacySettings();
     const saved = await saveUserProfile();
@@ -10087,7 +10113,7 @@ async function removePublicProfile(uid) {
 }
 
 function schedulePublicProfileSync(delay = 4000) {
-    if (!state.privacy || !getPrivacy().findable) return;
+    if (!state.username) return;
     clearTimeout(publicSyncTimer);
     publicSyncTimer = setTimeout(() => { syncPublicProfile(); }, delay);
 }
@@ -10098,18 +10124,9 @@ function schedulePublicProfileSync(delay = 4000) {
 async function syncPublicProfile() {
     try {
         if (!auth || !auth.currentUser || !db || !state.username) return true;
-        // Someone who has never opened the privacy switches has nothing
-        // public, so there is nothing to check or tidy.
-        if (!state.privacy) return true;
         const uid = auth.currentUser.uid;
         const p = getPrivacy();
         const ref = db.collection("publicProfiles").doc(uid);
-
-        if (!p.findable) {
-            const doc = await ref.get();
-            if (doc.exists) await removePublicProfile(uid);
-            return true;
-        }
 
         const profile = {
             username: state.username,
@@ -10200,7 +10217,7 @@ function peopleResultsHTML(people) {
                 ${personAvatarHTML(person, "person-av")}
                 <span class="person-text">
                     <span class="person-name">@${escapeHTML(person.username || "")}</span>
-                    <span class="person-sub">${person.uid === me ? "You" : (person.showLibrary ? "Library shared" : "Library private")}</span>
+                    <span class="person-sub">${person.uid === me ? "You" : followLabel(person.uid)}</span>
                 </span>
                 <svg class="icon person-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
             </button>`).join("")}
@@ -10230,9 +10247,16 @@ async function openUserProfile(uid) {
             return;
         }
         const person = { uid, ...doc.data() };
+        rememberPerson(person);
+        const me = auth.currentUser ? auth.currentUser.uid : null;
+        const isMe = uid === me;
+        const rel = followRelation(uid);
         let libHTML = `<p class="pub-private">This library is private.</p>`;
+        if (!isMe && person.showLibrary && rel !== "following") {
+            libHTML = `<p class="pub-private">${rel === "requested" ? "Your request is waiting. You'll see their library once they accept." : `Follow @${escapeHTML(person.username || "")} to see their library once they accept.`}</p>`;
+        }
         let count = null;
-        if (person.showLibrary) {
+        if (person.showLibrary && (isMe || rel === "following")) {
             const snap = await db.collection("publicProfiles").doc(uid).collection("library").get();
             const items = snap.docs.map(d => d.data());
             count = items.length;
@@ -10260,8 +10284,9 @@ async function openUserProfile(uid) {
                 ${personAvatarHTML(person, "pub-av")}
                 <div class="pub-id">
                     <div class="pub-name">@${escapeHTML(person.username || "")}</div>
-                    <div class="pub-sub">${count === null ? "Library private" : `${count} ${count === 1 ? "title" : "titles"} in their library`}</div>
+                    <div class="pub-sub">${count === null ? (person.showLibrary ? "Shares their library with followers" : "Library private") : `${count} ${count === 1 ? "title" : "titles"} in their library`}</div>
                 </div>
+                ${isMe ? "" : followButtonHTML(uid, "pub-follow")}
             </div>
             ${libHTML}`;
     } catch (err) {
@@ -10279,4 +10304,301 @@ function closeUserProfile() {
 
 function closeUserProfileOutside(event) {
     if (event.target.id === "userProfileModal") closeUserProfile();
+}
+
+/* =========================================================
+   FOLLOWING (v1.13.0)
+   Ask to follow: a request is one followRequests/{from}_{to} doc. The
+   person asked accepts it (status "accepted") or declines it (deleted).
+   Either side can end it later by deleting it. A shared library is only
+   readable by accepted followers - the Firestore rules check this doc.
+   Only from, to, status and the two dates are stored: no names, emails
+   or anything else. Names and pictures come from publicProfiles.
+========================================================= */
+const FOLLOW_COL = "followRequests";
+let followOut = {};   // toUid -> { status }
+let followIn = {};    // fromUid -> { status }
+let followUnsubs = [];
+const peopleCache = {}; // uid -> public profile
+let peopleWatching = null; // [{ person, item }] for the People page
+let peopleSearchTimer = null;
+
+function rememberPerson(person) { if (person && person.uid) peopleCache[person.uid] = person; }
+
+function followRelation(uid) {
+    const o = followOut[uid];
+    if (!o) return "none";
+    return o.status === "accepted" ? "following" : "requested";
+}
+function followLabel(uid) {
+    const rel = followRelation(uid);
+    if (rel === "following") return "Following";
+    if (rel === "requested") return "Requested";
+    if (followIn[uid] && followIn[uid].status === "accepted") return "Follows you";
+    if (followIn[uid]) return "Asked to follow you";
+    return "Not following";
+}
+function followButtonHTML(uid, cls = "") {
+    const rel = followRelation(uid);
+    const label = rel === "following" ? "Following" : rel === "requested" ? "Requested" : "Follow";
+    const pri = rel === "none" ? " is-primary" : "";
+    return `<button class="ppl-btn${pri} ${cls}" type="button" data-uid="${escapeHTML(uid)}" onclick="event.stopPropagation(); onFollowButton(this.dataset.uid)">${label}</button>`;
+}
+
+function stopFollowListeners() {
+    followUnsubs.forEach(u => { try { u(); } catch (e) {} });
+    followUnsubs = [];
+    followOut = {};
+    followIn = {};
+    peopleWatching = null;
+}
+
+function startFollowListeners() {
+    stopFollowListeners();
+    if (!auth || !auth.currentUser || !db) return;
+    const uid = auth.currentUser.uid;
+    const col = db.collection(FOLLOW_COL);
+    const onErr = err => console.warn("Following isn't available yet:", err && err.code);
+    followUnsubs.push(col.where("from", "==", uid).onSnapshot(snap => {
+        followOut = {};
+        snap.forEach(d => { const x = d.data(); if (x && x.to) followOut[x.to] = { status: x.status }; });
+        peopleWatching = null;
+        onFollowChange();
+    }, onErr));
+    followUnsubs.push(col.where("to", "==", uid).onSnapshot(snap => {
+        followIn = {};
+        snap.forEach(d => { const x = d.data(); if (x && x.from) followIn[x.from] = { status: x.status }; });
+        onFollowChange();
+    }, onErr));
+}
+
+function pendingRequestCount() {
+    return Object.values(followIn).filter(x => x.status === "pending").length;
+}
+
+function onFollowChange() {
+    const n = pendingRequestCount();
+    document.querySelectorAll(".ppl-badge").forEach(b => { b.textContent = n ? String(n) : ""; b.hidden = !n; });
+    if (document.getElementById("peopleModal") && document.getElementById("peopleModal").classList.contains("open")) renderPeople();
+}
+
+async function onFollowButton(uid) {
+    if (!auth || !auth.currentUser || !uid || uid === auth.currentUser.uid) return;
+    const me = auth.currentUser.uid;
+    const ref = db.collection(FOLLOW_COL).doc(`${me}_${uid}`);
+    const rel = followRelation(uid);
+    try {
+        if (rel === "none") {
+            followOut[uid] = { status: "pending" };
+            refreshFollowButtons(uid);
+            await ref.set({ from: me, to: uid, status: "pending", createdAt: new Date().toISOString() });
+        } else {
+            const who = peopleCache[uid] ? `@${peopleCache[uid].username}` : "them";
+            const ok = await nvConfirm(rel === "following" ? `Stop following ${who}?` : `Cancel your request to ${who}?`,
+                rel === "following" ? "You won't see their library any more." : "They won't see your request any more.",
+                rel === "following" ? "Unfollow" : "Cancel request");
+            if (!ok) return;
+            delete followOut[uid];
+            refreshFollowButtons(uid);
+            await ref.delete();
+        }
+    } catch (err) {
+        console.warn("Follow change failed:", err);
+        showErrorToast("Couldn't update that right now. Check your connection and try again.");
+        startFollowListeners();
+    }
+}
+
+async function answerFollowRequest(fromUid, accept) {
+    if (!auth || !auth.currentUser || !fromUid) return;
+    const ref = db.collection(FOLLOW_COL).doc(`${fromUid}_${auth.currentUser.uid}`);
+    try {
+        if (accept) {
+            followIn[fromUid] = { status: "accepted" };
+            renderPeople();
+            await ref.update({ status: "accepted", acceptedAt: new Date().toISOString() });
+        } else {
+            delete followIn[fromUid];
+            renderPeople();
+            await ref.delete();
+        }
+    } catch (err) {
+        console.warn("Answering a follow request failed:", err);
+        showErrorToast("Couldn't update that right now. Check your connection and try again.");
+        startFollowListeners();
+    }
+}
+
+async function removeFollower(fromUid) {
+    const who = peopleCache[fromUid] ? `@${peopleCache[fromUid].username}` : "this person";
+    const ok = await nvConfirm(`Remove ${who} as a follower?`, "They won't see your library any more. They can ask to follow you again.", "Remove");
+    if (ok) answerFollowRequest(fromUid, false);
+}
+
+function refreshFollowButtons(uid) {
+    document.querySelectorAll(`.ppl-btn[data-uid="${CSS.escape(uid)}"]`).forEach(b => {
+        const rel = followRelation(uid);
+        b.textContent = rel === "following" ? "Following" : rel === "requested" ? "Requested" : "Follow";
+        b.classList.toggle("is-primary", rel === "none");
+    });
+}
+
+// A small yes/no window, full screen on phones like every other window.
+function nvConfirm(title, text, yesLabel) {
+    return new Promise(resolve => {
+        const wrap = document.createElement("div");
+        wrap.className = "confirm-overlay nv-confirm open";
+        wrap.innerHTML = `<div class="confirm-card"><div class="confirm-title"></div><p class="confirm-message"></p>
+            <div class="confirm-actions"><button class="confirm-btn cancel" type="button">Not now</button><button class="confirm-btn danger" type="button"></button></div></div>`;
+        wrap.querySelector(".confirm-title").textContent = title;
+        wrap.querySelector(".confirm-message").textContent = text;
+        wrap.querySelector(".confirm-btn.danger").textContent = yesLabel;
+        const done = v => { wrap.remove(); resolve(v); };
+        wrap.querySelector(".confirm-btn.cancel").onclick = () => done(false);
+        wrap.querySelector(".confirm-btn.danger").onclick = () => done(true);
+        wrap.addEventListener("click", e => { if (e.target === wrap) done(false); });
+        document.body.appendChild(wrap);
+    });
+}
+
+async function getPeople(uids) {
+    const missing = uids.filter(u => !peopleCache[u]);
+    await Promise.all(missing.map(async u => {
+        try {
+            const d = await db.collection("publicProfiles").doc(u).get();
+            if (d.exists) rememberPerson({ uid: u, ...d.data() });
+        } catch (e) {}
+    }));
+    return uids.map(u => peopleCache[u]).filter(Boolean);
+}
+
+async function loadPeopleWatching() {
+    const following = Object.keys(followOut).filter(u => followOut[u].status === "accepted");
+    const people = await getPeople(following);
+    const rows = [];
+    await Promise.all(people.filter(p => p.showLibrary).map(async person => {
+        try {
+            const snap = await db.collection("publicProfiles").doc(person.uid).collection("library").where("status", "==", "watching").limit(3).get();
+            snap.forEach(d => rows.push({ person, item: d.data() }));
+        } catch (e) {}
+    }));
+    rows.sort((a, b) => String(a.person.username).localeCompare(String(b.person.username)));
+    peopleWatching = rows;
+}
+
+function openPeople() {
+    const modal = document.getElementById("peopleModal");
+    if (!modal) return;
+    if (!modal.classList.contains("open")) {
+        modal.classList.add("open");
+        lockBodyScroll("peopleModal");
+    }
+    peopleWatching = null;
+    renderPeople();
+    const input = document.getElementById("peopleSearchInput");
+    if (input && window.innerWidth >= 1024) setTimeout(() => input.focus(), 50);
+}
+function closePeople() {
+    const modal = document.getElementById("peopleModal");
+    if (!modal) return;
+    modal.classList.remove("open");
+    unlockBodyScroll("peopleModal");
+}
+
+function personRowHTML(person, sub, right) {
+    return `<div class="ppl-row" data-uid="${escapeHTML(person.uid)}" onclick="openUserProfile(this.dataset.uid)" role="button" tabindex="0">
+        ${personAvatarHTML(person, "ppl-av")}
+        <span class="ppl-text"><b>@${escapeHTML(person.username || "")}</b><span>${sub}</span></span>
+        ${right || ""}
+    </div>`;
+}
+
+async function renderPeople() {
+    const body = document.getElementById("peopleBody");
+    if (!body || !auth || !auth.currentUser) return;
+    const pendingIn = Object.keys(followIn).filter(u => followIn[u].status === "pending");
+    const followers = Object.keys(followIn).filter(u => followIn[u].status === "accepted");
+    const following = Object.keys(followOut);
+    await getPeople([...new Set([...pendingIn, ...followers, ...following])]);
+    if (peopleWatching === null) {
+        body.dataset.loading = "1";
+        loadPeopleWatching().then(() => { delete body.dataset.loading; renderPeople(); });
+    }
+    const sec = (label, count, inner) => inner ? `<section class="ppl-sec"><div class="people-label">${label}${count ? ` <em>${count}</em>` : ""}</div>${inner}</section>` : "";
+
+    const reqHTML = pendingIn.map(u => peopleCache[u]).filter(Boolean).map(p => personRowHTML(p, "Asked to follow you",
+        `<button class="ppl-btn is-primary" type="button" onclick="event.stopPropagation(); answerFollowRequest('${escapeHTML(p.uid)}', true)">Accept</button>
+         <button class="ppl-btn" type="button" onclick="event.stopPropagation(); answerFollowRequest('${escapeHTML(p.uid)}', false)">Decline</button>`)).join("");
+
+    let watchHTML = "";
+    if (peopleWatching && peopleWatching.length) {
+        watchHTML = peopleWatching.map(({ person, item }) => {
+            const poster = typeof item.poster === "string" && item.poster.startsWith("https://image.tmdb.org/") ? item.poster : "";
+            const pct = typeof item.progress === "number" ? item.progress : 0;
+            const type = item.type === "movie" ? "movie" : "tv";
+            return `<div class="ppl-row ppl-watch" onclick="openSearchResultDetails(${Number(item.tmdbId) || 0}, '${type}')" role="button" tabindex="0">
+                ${personAvatarHTML(person, "ppl-av")}
+                <span class="ppl-text"><b>@${escapeHTML(person.username || "")}</b><span>${escapeHTML(item.title || "")}${type === "tv" ? ` · ${pct}% watched` : ""}</span><span class="mq-line"><i style="width:${pct}%"></i></span></span>
+                ${poster ? `<img class="ppl-mini" src="${poster}" alt="" loading="lazy" decoding="async">` : ""}
+            </div>`;
+        }).join("");
+    } else if (peopleWatching && following.some(u => followOut[u].status === "accepted")) {
+        watchHTML = `<p class="ppl-note">Nobody you follow is sharing a show they're watching right now.</p>`;
+    }
+
+    const followingHTML = following.map(u => peopleCache[u]).filter(Boolean)
+        .sort((a, b) => String(a.username).localeCompare(String(b.username)))
+        .map(p => personRowHTML(p, followRelation(p.uid) === "following" ? (p.showLibrary ? "Shares their library" : "Library private") : "Waiting for them to accept", followButtonHTML(p.uid))).join("");
+
+    const followersHTML = followers.map(u => peopleCache[u]).filter(Boolean)
+        .sort((a, b) => String(a.username).localeCompare(String(b.username)))
+        .map(p => personRowHTML(p, "Follows you", `<button class="ppl-btn" type="button" onclick="event.stopPropagation(); removeFollower('${escapeHTML(p.uid)}')">Remove</button>`)).join("");
+
+    const empty = !reqHTML && !following.length && !followers.length
+        ? `<p class="ppl-note">Search for a username to follow someone. Once they accept, you'll see what they're watching here.</p>` : "";
+
+    setInnerHTMLIfChanged(body, `
+        <div id="peopleSearchResults"></div>
+        ${sec("Requests", pendingIn.length, reqHTML)}
+        ${sec("Watching now", "", watchHTML)}
+        ${sec("Following", following.length, followingHTML)}
+        ${sec("Followers", followers.length, followersHTML)}
+        ${empty}`);
+    const input = document.getElementById("peopleSearchInput");
+    if (input && input.value.trim()) runPeopleSearch(input.value);
+}
+
+function onPeopleSearchInput(value) {
+    clearTimeout(peopleSearchTimer);
+    peopleSearchTimer = setTimeout(() => runPeopleSearch(value), 250);
+}
+
+async function runPeopleSearch(value) {
+    const box = document.getElementById("peopleSearchResults");
+    if (!box) return;
+    const q = String(value || "").trim();
+    if (!q) { box.innerHTML = ""; return; }
+    const token = ++peopleSearchToken;
+    let people = [];
+    try { people = await searchPeople(q); } catch (e) { people = []; }
+    if (token !== peopleSearchToken) return;
+    const me = auth && auth.currentUser ? auth.currentUser.uid : null;
+    people.forEach(rememberPerson);
+    box.innerHTML = `<section class="ppl-sec"><div class="people-label">Results</div>${people.length
+        ? people.map(p => personRowHTML(p, p.uid === me ? "You" : followLabel(p.uid), p.uid === me ? "" : followButtonHTML(p.uid))).join("")
+        : `<p class="ppl-note">No one has that username.</p>`}</section>`;
+}
+
+async function deleteMyFollowDocs(uid) {
+    if (!db || !uid) return;
+    for (const field of ["from", "to"]) {
+        try {
+            const snap = await db.collection(FOLLOW_COL).where(field, "==", uid).get();
+            for (let i = 0; i < snap.docs.length; i += 400) {
+                const batch = db.batch();
+                snap.docs.slice(i, i + 400).forEach(d => batch.delete(d.ref));
+                await batch.commit();
+            }
+        } catch (e) { console.warn("Couldn't remove follow records:", e); }
+    }
 }
