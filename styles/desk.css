@@ -3689,3 +3689,6 @@ html:not(#nv-b) :is(#homePage, #upcomingPage) .home-hero { height: calc(var(--nv
    and the numbers. */
 html:not(#nv-b) :is(#homePage, #upcomingPage) .home-hero-inner { justify-content: flex-end !important; }
 html:not(#nv-b) :is(#homePage, #upcomingPage) .home-hero-inner > .home-stats { margin-top: 0 !important; }
+/* v1.0.3 (Hanu): no number pills at the top of Home. */
+html:not(#nv-b) #homePage .home-hero #dashboardStats { display: none !important; }
+html:not(#nv-b) #homePage .home-upnext { margin-bottom: 0 !important; }
