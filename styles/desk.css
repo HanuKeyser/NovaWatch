@@ -3009,3 +3009,180 @@ html:not(#nv-b) .nv-confirm .confirm-title { color: var(--gf-text) !important; o
 html:not(#nv-b) .nv-confirm .confirm-message { color: var(--gf-sub) !important; text-align: left !important; margin: 10px 0 22px !important; }
 html:not(#nv-b) .nv-confirm .confirm-btn.cancel { background: #1C2234 !important; color: var(--gf-text) !important; border: 1px solid var(--gf-line) !important; box-shadow: none !important; }
 html:not(#nv-b) .nv-confirm .confirm-btn.danger { box-shadow: none !important; }
+
+/* =====================================================================
+   v1.13.1 MARQUEE, CARRIED FURTHER
+   ===================================================================== */
+
+/* Airing soon: a sliding timeline of posters. A thin line with a dot
+   runs under the posters like a schedule; the poster carries a small
+   "Tomorrow" flag when it's close. */
+.mq-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.mq-head .up-label { margin: 0 !important; }
+.mq-all { border: 0; background: none; padding: 6px 0; font: 700 13px var(--nv-body); color: var(--gf-accent); cursor: pointer; }
+.mq-rail-air { gap: 0; margin-top: 14px; }
+.mq-air {
+    width: 146px; flex: none; scroll-snap-align: start; display: flex; flex-direction: column; gap: 6px;
+    padding: 0 14px 0 0; border: 0; background: none; color: var(--gf-text); text-align: left; cursor: pointer; font: inherit; min-width: 0;
+    -webkit-tap-highlight-color: transparent;
+}
+.mq-air:last-child { padding-right: 0; }
+@media (min-width: 1024px) { .mq-air { width: 172px; padding-right: 18px; } }
+.mq-air .mq-poster { border-radius: 12px; }
+.mq-air:active .mq-poster { transform: scale(.97); }
+@media (hover: hover) { .mq-air:hover .mq-poster { transform: translateY(-3px); } }
+.mq-soon {
+    position: absolute; left: 8px; top: 8px; padding: 4px 9px; border-radius: 999px;
+    background: rgba(8,10,20,.74); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    font: 700 11.5px var(--nv-body); color: #fff; letter-spacing: .01em;
+}
+.mq-soon.is-hot { background: var(--gf-accent); color: #0B1020; }
+.mq-tl { position: relative; display: block; height: 14px; margin: 4px -14px 0 0; }
+.mq-air:last-child .mq-tl { margin-right: 0; }
+@media (min-width: 1024px) { .mq-tl { margin-right: -18px; } }
+.mq-tl::before { content: ""; position: absolute; left: 0; right: 0; top: 6px; height: 2px; border-radius: 2px; background: rgba(143,180,255,.22); }
+.mq-tl i { position: absolute; left: 0; top: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--gf-bg, #0B0F1C); border: 2px solid var(--gf-accent); box-sizing: border-box; }
+.mq-air:first-child .mq-tl i { background: var(--gf-accent); }
+.mq-date { font: 700 12px/1.3 var(--nv-body); color: var(--gf-accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mq-air .mq-title { margin-top: 1px; }
+.mq-air .mq-meta { margin-top: -3px; }
+
+/* People page (v1.13.1): a page like Library, beside the menu on
+   computers. Same top height; the numbers and search sit at the bottom. */
+.nv-glow-people { --g1: rgba(236,72,153,.34); --g2: rgba(107,78,255,.5); --g3: rgba(18,181,229,.24); }
+html:not(#nv-b) #peoplePage .ppl-hero { padding-bottom: 22px !important; }
+html:not(#nv-b) #peoplePage .lib-stats { margin-top: auto !important; }
+html:not(#nv-b) #peoplePage .ppl-search { margin: 18px 0 0 !important; }
+.ppl-back {
+    display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; margin: 0 0 14px -6px; padding: 6px 10px 6px 4px;
+    border: 0; border-radius: 999px; background: rgba(255,255,255,.08); color: var(--gf-text); font: 700 13px var(--nv-body); cursor: pointer;
+}
+.ppl-back .icon { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2.2; }
+@media (min-width: 1024px) { .ppl-back { display: none; } }
+html:not(#nv-b) #peoplePage .ppl-body { padding-top: 6px !important; }
+html:not(#nv-b) #peoplePage .ppl-sec:first-child { margin-top: 18px; }
+.ppl-empty { padding: 34px 0 10px; max-width: 520px; }
+.ppl-empty-title { font: 800 26px/1.1 var(--nv-head); letter-spacing: -.02em; color: var(--gf-text); }
+.ppl-empty p { font: 500 14.5px/1.55 var(--nv-body); color: var(--gf-sub); margin: 10px 0 0; }
+@media (min-width: 1024px) { html:not(#nv-b) #peoplePage .ppl-row { padding: 14px 0; } }
+/* phones: a small dot on Explore when something new waits in People */
+.ppl-badge-dot.has { position: absolute; top: 6px; left: calc(50% + 6px); min-width: 0 !important; width: 9px; height: 9px; padding: 0 !important; border-radius: 50%; font-size: 0 !important; background: var(--gf-accent, #8FB4FF) !important; display: block !important; }
+.ppl-badge-dot[hidden] { display: none !important; }
+@media (min-width: 1024px) { .ppl-badge-dot { display: none !important; } }
+html:not(#nv-b) #navDiscover { position: relative; }
+
+/* A person opens like a show (v1.13.1): a big softened picture on top
+   (their avatar, the way a show has its backdrop), the name under it,
+   the follow button where a show has Add to library, then numbers and
+   their shared library as poster rows. */
+html:not(#nv-b) #userProfileModal .modal-sheet {
+    background: var(--gf-panel) !important; color: var(--gf-text); border: 0 !important; padding: 0 !important; overflow-y: auto !important;
+}
+html:not(#nv-b) #userProfileModal .modal-content { padding: 0 0 calc(40px + env(safe-area-inset-bottom, 0px)) !important; }
+html:not(#nv-b) #userProfileModal .modal-header-nav { position: absolute !important; top: calc(14px + env(safe-area-inset-top, 0px)) !important; right: 14px !important; left: auto !important; z-index: 4; padding: 0 !important; background: none !important; }
+html:not(#nv-b) #userProfileModal .close-button { background: rgba(10,14,28,.6) !important; border: 1px solid rgba(255,255,255,.14) !important; box-shadow: none !important; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+html:not(#nv-b) #userProfileModal .close-button .icon { stroke: #fff !important; }
+@media (max-width: 1023px) {
+    html:not(#nv-b) #userProfileModal { padding: 0 !important; align-items: stretch !important; }
+    html:not(#nv-b) #userProfileModal .modal-sheet { width: 100% !important; max-width: none !important; height: 100% !important; max-height: none !important; border-radius: 0 !important; margin: 0 !important; }
+}
+@media (min-width: 1024px) {
+    html:not(#nv-b) #userProfileModal { justify-content: center !important; align-items: center !important; background: rgba(10,16,40,.35) !important; }
+    html:not(#nv-b) #userProfileModal .modal-sheet { width: min(1100px, 94%) !important; max-width: none !important; height: 94vh !important; max-height: 94vh !important; border-radius: 22px !important; box-shadow: 0 40px 80px -30px rgba(0,0,0,.7) !important; }
+}
+.pp-hero {
+    position: relative; width: 100%; height: 210px; overflow: hidden;
+    background: radial-gradient(120% 90% at 20% 20%, rgba(107,78,255,.5), transparent 60%), radial-gradient(90% 80% at 85% 30%, rgba(236,72,153,.32), transparent 60%), #0B0F1C;
+    display: flex; align-items: flex-end; padding: 0 var(--mq-pad) 22px; box-sizing: border-box;
+}
+.pp-hero::before {
+    content: ""; position: absolute; inset: -30%; background-image: var(--pp-img, none); background-size: cover; background-position: center;
+    filter: blur(50px) saturate(1.1); opacity: .38; transform: scale(1.1);
+}
+.pp-hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(14,18,32,0) 30%, var(--gf-panel) 100%); }
+.pp-hero-loading { background: #141A2B; }
+.pp-av { position: relative; z-index: 1; width: 112px; height: 112px; border-radius: 28px; overflow: hidden; display: grid; place-items: center; background: #1C2234; font: 800 44px var(--nv-head); color: var(--gf-text); box-shadow: 0 22px 44px -18px rgba(0,0,0,.8); }
+.pp-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+@media (min-width: 1024px) { .pp-av { width: 140px; height: 140px; border-radius: 34px; } .pp-hero { height: 280px; padding-bottom: 28px; } }
+.pp-main { padding: 6px var(--mq-pad) 0; }
+.pp-name { font: 800 32px/1.04 var(--nv-head); letter-spacing: -.03em; color: var(--gf-text); margin: 4px 0 0; overflow-wrap: anywhere; }
+@media (min-width: 1024px) { .pp-name { font-size: 46px; } }
+.pp-sub { font: 500 14px var(--nv-body); color: var(--gf-sub); margin-top: 6px; }
+.pp-actions { margin-top: 18px; display: flex; gap: 10px; }
+html:not(#nv-b) .pp-actions .pp-action {
+    height: 46px; padding: 0 26px; border-radius: 12px; font: 700 15px var(--nv-body); cursor: pointer; flex: 1 1 auto;
+    background: #1C2234 !important; border: 1px solid var(--gf-line-strong, #333B52) !important; color: var(--gf-text) !important;
+}
+html:not(#nv-b) .pp-actions .pp-action.is-primary { background: #3567E8 !important; border-color: #3567E8 !important; color: #fff !important; }
+@media (min-width: 768px) { html:not(#nv-b) .pp-actions .pp-action { flex: 0 0 auto; width: auto !important; min-width: 200px; } }
+.pp-stats { margin-top: 22px !important; padding-top: 16px; border-top: 1px solid var(--gf-line); }
+.pp-group { margin-top: 26px; }
+.pp-group .pub-label { margin-bottom: 12px; }
+html:not(#nv-b) .pp-group .pub-label span { color: var(--gf-mute); margin-left: 6px; }
+.pp-note { font: 500 14.5px/1.55 var(--nv-body); color: var(--gf-sub); margin: 26px 0 0; padding-top: 18px; border-top: 1px solid var(--gf-line); }
+.ppl-acts { display: flex; gap: 8px; flex: none; }
+@media (max-width: 767px) {
+    .ppl-row.is-req { flex-wrap: wrap; row-gap: 10px; }
+    .ppl-row.is-req .ppl-acts { flex-basis: 100%; padding-left: 58px; }
+    .ppl-row.is-req .ppl-acts .ppl-btn { flex: 1; }
+}
+
+/* Small yes/no windows (v1.13.1), Marquee style everywhere: the icon in a
+   soft accent circle, a big left-aligned title in the heading font, the
+   text under it, and the buttons at the bottom of the screen on phones,
+   where a thumb reaches them. Computers keep a centred panel. */
+html:not(#nv-b) :is(#addToHomeScreenModal, #deleteAccountModal, #editDisplayNameModal, #markPreviousEpisodesModal, #rewatchCountModal, .nv-confirm) > .confirm-card {
+    display: flex !important; flex-direction: column !important; align-items: stretch !important; text-align: left !important;
+    background: var(--gf-panel) !important; color: var(--gf-text) !important;
+}
+html:not(#nv-b) :is(#addToHomeScreenModal, #deleteAccountModal, #editDisplayNameModal, #markPreviousEpisodesModal, #rewatchCountModal, .nv-confirm) .confirm-card::before { display: none !important; }
+html:not(#nv-b) .confirm-card .confirm-icon-badge {
+    width: 52px !important; height: 52px !important; border-radius: 50% !important; margin: 0 0 18px !important; align-self: flex-start !important;
+    background: rgba(143,180,255,.14) !important; color: var(--gf-accent) !important; box-shadow: none !important; border: 0 !important;
+}
+html:not(#nv-b) .confirm-card .confirm-icon-badge .icon { stroke: currentColor !important; width: 24px; height: 24px; }
+html:not(#nv-b) #deleteAccountModal .confirm-icon-badge { background: rgba(239,68,68,.14) !important; color: #FF8F8F !important; }
+html:not(#nv-b) :is(#addToHomeScreenModal, #deleteAccountModal, #editDisplayNameModal, #markPreviousEpisodesModal, #rewatchCountModal, .nv-confirm) .confirm-title {
+    font: 800 28px/1.1 var(--nv-head) !important; letter-spacing: -.025em !important; text-align: left !important; color: var(--gf-text) !important; margin: 0 !important;
+}
+html:not(#nv-b) :is(#addToHomeScreenModal, #deleteAccountModal, #editDisplayNameModal, #markPreviousEpisodesModal, #rewatchCountModal, .nv-confirm) .confirm-message {
+    font: 500 15px/1.55 var(--nv-body) !important; color: var(--gf-sub) !important; text-align: left !important; margin: 10px 0 0 !important;
+}
+html:not(#nv-b) :is(#addToHomeScreenModal, #deleteAccountModal, #editDisplayNameModal, #markPreviousEpisodesModal, #rewatchCountModal, .nv-confirm) .confirm-actions {
+    margin-top: 26px !important; display: flex !important; gap: 10px !important; width: 100%;
+}
+html:not(#nv-b) :is(#addToHomeScreenModal, #deleteAccountModal, #editDisplayNameModal, #markPreviousEpisodesModal, #rewatchCountModal, .nv-confirm) .confirm-actions .confirm-btn {
+    flex: 1 1 0; height: 50px !important; border-radius: 14px !important; font: 700 15px var(--nv-body) !important; box-shadow: none !important;
+}
+html:not(#nv-b) .confirm-card .confirm-btn.cancel { background: #1C2234 !important; color: var(--gf-text) !important; border: 1px solid var(--gf-line) !important; }
+html:not(#nv-b) #rewatchCountModal .rewatch-count-display, html:not(#nv-b) #rewatchCountModal [class*="count"] { text-align: left; }
+html:not(#nv-b) #editDisplayNameModal .auth-input { margin-top: 20px !important; }
+@media (max-width: 1023px) {
+    html:not(#nv-b) :is(#addToHomeScreenModal, #deleteAccountModal, #editDisplayNameModal, #markPreviousEpisodesModal, #rewatchCountModal, .nv-confirm) > .confirm-card {
+        padding-top: calc(72px + env(safe-area-inset-top, 0px)) !important;
+    }
+    html:not(#nv-b) :is(#addToHomeScreenModal, #deleteAccountModal, #markPreviousEpisodesModal, #rewatchCountModal, .nv-confirm) .confirm-actions { margin-top: auto !important; padding-top: 24px; }
+    html:not(#nv-b) :is(#addToHomeScreenModal, #deleteAccountModal, #editDisplayNameModal, #markPreviousEpisodesModal, #rewatchCountModal, .nv-confirm) .confirm-title { font-size: 32px !important; }
+}
+@media (min-width: 1024px) {
+    html:not(#nv-b) :is(#addToHomeScreenModal, #deleteAccountModal, #editDisplayNameModal, #markPreviousEpisodesModal, #rewatchCountModal, .nv-confirm) > .confirm-card {
+        max-width: 460px !important; padding: 30px 28px 26px !important; border-radius: 22px !important; border: 1px solid var(--gf-line) !important;
+    }
+}
+html:not(#nv-b) #rewatchPopupCount { font: 800 52px/1 var(--nv-head) !important; color: var(--gf-accent) !important; margin-top: 14px; text-align: left; }
+html:not(#nv-b) :is(#rewatchCountModal, #editDisplayNameModal) .confirm-card > .close-button { top: calc(14px + env(safe-area-inset-top, 0px)) !important; right: 14px !important; }
+@media (min-width: 1024px) { html:not(#nv-b) :is(#rewatchCountModal, #editDisplayNameModal) .confirm-card > .close-button { top: 16px !important; right: 16px !important; } }
+
+/* Achievements (v1.13.1): round icons in the accent colour like the
+   rest of the app, unlocked ones lit, locked ones dimmed; the state is
+   plain text, not a pill. */
+html:not(#nv-b) .ach-icon { border-radius: 50% !important; }
+html:not(#nv-b) .ach-row.unlocked .ach-icon { background: rgba(143,180,255,.16) !important; color: var(--gf-accent) !important; }
+html:not(#nv-b) .ach-row.unlocked .ach-icon .icon { stroke: var(--gf-accent) !important; }
+html:not(#nv-b) .ach-row.locked .ach-icon { background: rgba(255,255,255,.05) !important; }
+html:not(#nv-b) .ach-row.locked .ach-icon .icon { stroke: var(--gf-mute) !important; }
+html:not(#nv-b) .ach-state { background: none !important; padding: 0 !important; font: 700 12px var(--nv-body) !important; }
+html:not(#nv-b) .ach-row.unlocked .ach-state { color: var(--gf-accent) !important; }
+html:not(#nv-b) .ach-row.locked .ach-state { color: var(--gf-mute) !important; }
+/* Empty Upcoming: its title may wrap to two lines, nothing cut off. */
+html:not(#nv-b) .up-hero.up-hero-empty .up-hero-title { white-space: normal !important; overflow: visible !important; }

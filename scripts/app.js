@@ -58,7 +58,7 @@ const TMDB_API_KEY = "c8dc4239290060d91afd45c40d8182b7";
 // release is cut. Displayed with a "v" prefix in Settings (see below) -
 // full semver-style "1.0.0" rather than a bare major version, since that
 // reads as the more polished, deliberate release number it's meant to be.
-const APP_VERSION = "1.13.0";
+const APP_VERSION = "1.13.1";
 // Derived from the page's actual current origin rather than hardcoded, so
 // this can never silently mismatch whatever domain/subdomain variant the
 // site is really being served from (e.g. bare novawatch.site vs
@@ -4578,12 +4578,12 @@ async function proceedToApp(user, authScreen, mainApp) {
    renderSearchResults needs it to label and route each row correctly.
 ========================================================= */
 const DISCOVER_CATEGORIES = [
-    { id: 'foryou',   label: 'For You' },
+    { id: 'foryou',   label: 'For you' },
     { id: 'trending', label: 'Trending',      path: 'trending/all/week',       mixed: true },
     { id: 'tv',       label: 'Popular TV',    path: 'tv/popular',              type: 'tv' },
-    { id: 'movies',   label: 'Popular Movies',path: 'movie/popular',           type: 'movie' },
-    { id: 'toptv',    label: 'Top Rated TV',  path: 'tv/top_rated',            type: 'tv' },
-    { id: 'topmovies',label: 'Top Rated Films',path: 'movie/top_rated',        type: 'movie' }
+    { id: 'movies',   label: 'Popular films', path: 'movie/popular',           type: 'movie' },
+    { id: 'toptv',    label: 'Top rated TV',  path: 'tv/top_rated',            type: 'tv' },
+    { id: 'topmovies',label: 'Top rated films', path: 'movie/top_rated',        type: 'movie' }
 ];
 
 let currentDiscoverCategory = 'foryou';
@@ -4632,7 +4632,7 @@ async function fetchDiscoverCategory(cat) {
         const response = await fetch(`https://api.themoviedb.org/3/${cat.path}?api_key=${TMDB_API_KEY}`);
         const data = await response.json();
         if (!response.ok) {
-            listContainer.innerHTML = emptyState("Couldn't Load " + cat.label, "There was a problem reaching TMDB. Check your connection and try again.", null, 'search');
+            listContainer.innerHTML = emptyState("Couldn't load " + cat.label, "TMDB didn't answer. Check your connection and try again.", null, 'search');
             return;
         }
 
@@ -4648,13 +4648,13 @@ async function fetchDiscoverCategory(cat) {
         }
 
         if (results.length === 0) {
-            listContainer.innerHTML = emptyState("Nothing Here", "TMDB returned no titles for this category.", null, 'search');
+            listContainer.innerHTML = emptyState("Nothing here yet", "TMDB has no titles in this list right now.", null, 'search');
             return;
         }
         renderSearchResults(results, { featuredLabel: cat.label });
     } catch (error) {
         console.error("Error fetching category:", error);
-        listContainer.innerHTML = emptyState("Couldn't Load " + cat.label, "Please check your network connection.", null, 'search');
+        listContainer.innerHTML = emptyState("Couldn't load " + cat.label, "You might be offline. Check your connection and try again.", null, 'search');
     }
 }
 
@@ -4736,14 +4736,14 @@ async function fetchTrending() {
 
         if (!response.ok) {
             console.warn(`TMDB trending request failed (${response.status}):`, data?.status_message || data);
-            listContainer.innerHTML = emptyState("Couldn't Load Trending", "There was a problem reaching TMDB. Check your connection and try again.", null, 'search');
+            listContainer.innerHTML = emptyState("Couldn't load Trending", "TMDB didn't answer. Check your connection and try again.", null, 'search');
             return;
         }
 
         renderSearchResults(data.results || []);
     } catch (error) {
         console.error("Error fetching trending media:", error);
-        listContainer.innerHTML = emptyState("Unable to load trending items", "Please check your network connection.", null, 'search');
+        listContainer.innerHTML = emptyState("Couldn't load Trending", "You might be offline. Check your connection and try again.", null, 'search');
     }
 }
 
@@ -4835,14 +4835,14 @@ async function fetchForYou() {
         }
 
         if (ranked.length === 0) {
-            listContainer.innerHTML = emptyState("Nothing New to Suggest Yet", `Add a few more ${/^tv/i.test(mediaLabel) ? 'TV shows' : 'movies'} you like and check back for personalized picks.`);
+            listContainer.innerHTML = emptyState("Nothing new to suggest yet", `Add a few more ${/^tv/i.test(mediaLabel) ? 'TV shows' : 'movies'} you like and check back for personalized picks.`);
             return;
         }
 
         renderSearchResults(ranked);
     } catch (error) {
         console.error("Error fetching For You recommendations:", error);
-        listContainer.innerHTML = emptyState("Unable to Load Recommendations", "Please check your network connection.", null, 'search');
+        listContainer.innerHTML = emptyState("Couldn't load your picks", "You might be offline. Check your connection and try again.", null, 'search');
     }
 }
 
@@ -4879,7 +4879,7 @@ async function performTMDBSearch(query) {
 
         if (!response.ok) {
             console.warn(`TMDB search request failed (${response.status}):`, data?.status_message || data);
-            listContainer.innerHTML = emptyState("Couldn't Load Results", "There was a problem reaching TMDB. Check your connection and try again.", null, 'search');
+            listContainer.innerHTML = emptyState("Couldn't search right now", "TMDB didn't answer. Check your connection and try again.", null, 'search');
             return;
         }
 
@@ -4896,7 +4896,7 @@ async function performTMDBSearch(query) {
             return;
         }
         if (usable.length === 0) {
-            listContainer.innerHTML = emptyState("No Items Found", `No results matching "${escapeHTML(query)}".`, null, 'search');
+            listContainer.innerHTML = emptyState("No matches", `Nothing matches "${escapeHTML(query)}". Check the spelling or try another title.`, null, 'search');
             return;
         }
 
@@ -4904,7 +4904,7 @@ async function performTMDBSearch(query) {
         if (people.length) listContainer.insertAdjacentHTML("afterbegin", peopleResultsHTML(people));
     } catch (error) {
         console.error("Error searching TMDB:", error);
-        listContainer.innerHTML = emptyState("Search Error", "Couldn't reach TMDB. Check your connection and try again.", null, 'search');
+        listContainer.innerHTML = emptyState("Couldn't search right now", "TMDB didn't answer. Check your connection and try again.", null, 'search');
     }
 }
 
@@ -4912,7 +4912,7 @@ function renderSearchResults(results, opts = {}) {
     const listContainer = document.getElementById("searchResultsList");
 
     if (!results || results.length === 0) {
-        listContainer.innerHTML = emptyState("No Items Available");
+        listContainer.innerHTML = emptyState("Nothing to show yet", "Try another list or search for a title.");
         return;
     }
 
@@ -5537,7 +5537,6 @@ function sortMoviesByWatchedDate(movies) {
 const OVERLAY_CLOSERS = [
     ["trailerModal", () => closeTrailer()],
     ["faqModal", () => closeFaq()],
-    ["peopleModal", () => closePeople()],
     ["rewatchCountModal", () => closeRewatchPopup()],
     ["markPreviousEpisodesModal", () => closeMarkPreviousEpisodesModal()],
     ["episodeDetailsModal", () => closeEpisodeModal()],
@@ -5610,7 +5609,9 @@ window.addEventListener("scroll", () => {
 
     document.querySelectorAll(".nav-button").forEach(button => button.classList.remove("active"));
 
-    const navId = `nav${page.charAt(0).toUpperCase()}${page.slice(1)}`;
+    // People has no tab of its own on phones; it lives under Explore there.
+    const navPage = page === "people" && window.innerWidth < 1024 ? "discover" : page;
+    const navId = `nav${navPage.charAt(0).toUpperCase()}${navPage.slice(1)}`;
     const nav = document.getElementById(navId);
     if (nav) {
         nav.classList.add("active");
@@ -5646,6 +5647,13 @@ window.addEventListener("scroll", () => {
     }
     if (page === "home") renderHomeTab();
     if (page === "upcoming") renderUpcomingSection();
+    if (page === "people") {
+        peopleWatching = null;
+        markAcceptsSeen();
+        renderPeople();
+        const input = document.getElementById("peopleSearchInput");
+        if (input && window.innerWidth >= 1024) setTimeout(() => input.focus(), 80);
+    }
 }
 
 // Slides the shared glass capsule under whichever nav button is active,
@@ -6115,7 +6123,7 @@ function renderLibrarySection(containerId = "libraryCategories", inputId = "libr
         // Query-aware: "your library is empty" is simply false when there
         // ARE titles and the search just didn't match any of them.
         if (query) {
-            setInnerHTMLIfChanged(container, emptyState("Nothing Matching", "No titles in your library match your search."));
+            setInnerHTMLIfChanged(container, emptyState("No matches", "Nothing in your library matches that search."));
         } else if (currentLibraryFilter !== 'all') {
             // Distinguishes "you have no movies" from "your library is
             // empty" - claiming the whole library is empty while a filter
@@ -6123,7 +6131,7 @@ function renderLibrarySection(containerId = "libraryCategories", inputId = "libr
             const label = currentLibraryFilter === 'movie' ? 'movies' : 'TV shows';
             setInnerHTMLIfChanged(container, emptyState(`No ${label === 'movies' ? 'Movies' : 'TV Shows'} Yet`, `You haven't added any ${label} to your library.`, { label: "Browse Explore", onclick: "showPage('discover', null, true)" }));
         } else {
-            setInnerHTMLIfChanged(container, emptyState("Your Library Is Empty", "Shows and films you add will appear here.", { label: "Browse Explore", onclick: "showPage('discover', null, true)" }));
+            setInnerHTMLIfChanged(container, emptyState("Your library is empty", "Shows and films you add will show up here.", { label: "Browse Explore", onclick: "showPage('discover', null, true)" }));
         }
         return;
     }
@@ -6181,7 +6189,7 @@ function renderLibrarySection(containerId = "libraryCategories", inputId = "libr
         // Everything the query matched is inside a category the person has
         // hidden in Library Display - so say that, rather than "nothing
         // matched", which would send them looking for a typo.
-        html = emptyState("Nothing to Show", "Everything matching is in a category you've hidden. Check Library Display in Settings.");
+        html = emptyState("Nothing to show", "Everything here is in a group you've hidden. You can turn it back on in Settings under Library display.");
     }
 
     setInnerHTMLIfChanged(container, html);
@@ -6473,25 +6481,32 @@ function createMarqueeTile(type, item, episode) {
         </div>`;
 }
 
-// v1.13.0 Marquee: the next few releases from the library, as flat rows
-// under Continue watching ("Tomorrow | Silver Harbor | S2 · E6").
+// v1.13.1 Marquee: the next releases from the library as a sliding
+// timeline of posters. A line with a dot runs under the posters like a
+// schedule, and each one carries the "date | how soon" line.
 function renderAiringSoon() {
     let entries = [];
-    try { entries = getUpcomingItems().slice(0, 3); } catch (e) { entries = []; }
+    try { entries = getUpcomingItems().slice(0, 10); } catch (e) { entries = []; }
     if (!entries.length) return "";
-    const rows = entries.map(e => {
+    const tiles = entries.map(e => {
         const date = e.type === 'tv' ? e.episode.releaseDate : e.item.releaseDate;
         const n = daysUntil(date);
-        const d = new Date(date);
-        const when = n <= 0 ? "Today" : n === 1 ? "Tomorrow" : (n < 7 ? d.toLocaleDateString(undefined, { weekday: "long" }) : d.toLocaleDateString(undefined, { day: "numeric", month: "short" }));
+        const soon = n <= 0 ? "Today" : n === 1 ? "Tomorrow" : (n < 7 ? `In ${n} days` : "");
+        const poster = e.item.poster ? tmdbThumb(e.item.poster, 'w342') : '';
         const sub = e.type === 'tv' ? `S${e.episode.season} · E${e.episode.number}${e.episode.title ? ` · ${escapeHTML(e.episode.title)}` : ''}` : 'Film';
-        return `<button class="mq-row" onclick="openUpcomingEntry(event, '${e.item.id}', '${e.type === 'tv' ? e.episode.id : ''}')">
-            <span class="mq-when">${when}</span>
-            <span class="mq-rt"><b>${escapeHTML(e.item.title)}</b><i>${sub}</i></span>
-            <svg class="icon mq-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+        const line = formatReleaseDayLine(date, { weekday: false, shortMonth: true });
+        return `<button class="mq-air" type="button" role="listitem" onclick="openUpcomingEntry(event, '${e.item.id}', '${e.type === 'tv' ? e.episode.id : ''}')" aria-label="${escapeHTML(e.item.title)}, ${escapeHTML(line)}">
+            <span class="mq-pw">
+                ${poster ? `<img class="mq-poster" src="${escapeHTML(poster)}" alt="" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'">` : `<span class="mq-poster mq-noposter">${escapeHTML(e.item.title)}</span>`}
+                ${soon ? `<span class="mq-soon${n <= 1 ? ' is-hot' : ''}">${soon}</span>` : ''}
+            </span>
+            <span class="mq-tl" aria-hidden="true"><i></i></span>
+            <span class="mq-date">${escapeHTML(line)}</span>
+            <b class="mq-title">${escapeHTML(e.item.title)}</b>
+            <span class="mq-meta">${sub}</span>
         </button>`;
     }).join("");
-    return `<div class="up-label home-label mq-sec">Airing soon</div><div class="mq-rows">${rows}</div>`;
+    return `<div class="mq-head mq-sec"><div class="up-label home-label">Airing soon</div><button class="mq-all" type="button" onclick="showPage('upcoming')">See all</button></div><div class="mq-rail mq-rail-air" role="list">${tiles}</div>`;
 }
 
 function renderContinueWatching(containerId = "continueWatchingList") {
@@ -6499,7 +6514,7 @@ function renderContinueWatching(containerId = "continueWatchingList") {
     if (!container) return;
 
     // The cloud library hasn't finished its first fetch yet this session -
-    // show a skeleton rather than "You're All Caught Up", which would
+    // show a skeleton rather than "You're all caught up", which would
     // otherwise look identical to a genuinely empty library and read as
     // the app being done loading when it's actually still in flight.
     if (!libraryLoaded) {
@@ -6522,7 +6537,7 @@ function renderContinueWatching(containerId = "continueWatchingList") {
         setInnerHTMLIfChanged(container, tryPick
             ? `<div class="try-new">${createFeaturedBanner(tryPick, "", "Try something new")}<p class="try-new-note">You're all caught up - here's something trending to start next.</p></div>`
             : emptyState(
-                "You're All Caught Up",
+                "You're all caught up",
                 "New episodes and unwatched movies from your library will show up here.",
                 { label: "Browse Explore", onclick: "showPage('discover', null, true)" }
             ));
@@ -7543,7 +7558,8 @@ async function addModalItemToLibrary() {
 function openShortcutTabFromURL() {
     const params = new URLSearchParams(window.location.search);
     const shortcut = params.get('shortcut');
-    if (!['discover', 'library', 'upcoming'].includes(shortcut)) return;
+    // v1.13.1: follow notifications open People (?shortcut=people).
+    if (!['discover', 'library', 'upcoming', 'people'].includes(shortcut)) return;
 
     window.history.replaceState({}, document.title, window.location.pathname + window.location.hash);
     showPage(shortcut);
@@ -7821,7 +7837,7 @@ function updateModalContent() {
                 : 'Date unavailable';
             metaHTML += `<span>•</span><span style="color: var(--success); font-weight:700;">Watched ${escapeHTML(watchedDateStr)}</span>`;
             if (isCurrentItemInLibrary()) {
-                metaHTML += `<span>•</span><span class="rewatch-count-tap" onclick="event.stopPropagation(); openMovieRewatchPopup()">Rewatched \u00d7${currentItem.rewatchCount || 0}</span>`;
+                metaHTML += `<span>•</span><span class="rewatch-count-tap" onclick="event.stopPropagation(); openMovieRewatchPopup()">${currentItem.rewatchCount ? `Rewatched \u00d7${currentItem.rewatchCount}` : 'Add a rewatch'}</span>`;
             }
         }
     } else {
@@ -8003,7 +8019,7 @@ function renderEpisodesList(container) {
                                     <div class="episode-title">E${ep.number} • ${escapeHTML(ep.title)}</div>
                                     <div class="episode-overview">${escapeHTML(ep.overview)}</div>
                                     <div class="episode-meta">
-                                        ${ep.runtime || '45 min'} &bull; <span style="color: ${watchedColor}; font-weight:700;">${watchedText}</span>${(ep.watched && !isFuture) ? ` &bull; <span class="rewatch-count-tap" onclick="event.stopPropagation(); openRewatchPopup('${ep.id}')">Rewatched \u00d7${ep.rewatchCount || 0}</span>` : ''}
+                                        ${ep.runtime ? `${ep.runtime} &bull; ` : ''}<span style="color: ${watchedColor}; font-weight:700;">${watchedText}</span>${(ep.watched && !isFuture) ? ` &bull; <span class="rewatch-count-tap" onclick="event.stopPropagation(); openRewatchPopup('${ep.id}')">${ep.rewatchCount ? `Rewatched \u00d7${ep.rewatchCount}` : 'Add a rewatch'}</span>` : ''}
                                     </div>
                                 </div>
                             </div>
@@ -8273,8 +8289,8 @@ function renderPosterPickerGrid() {
 
     if (!images.length) {
         grid.innerHTML = posterPickerImages.failed
-            ? emptyState("Couldn't Load Images", "There was a problem reaching TMDB. Check your connection and try again.", null, 'search')
-            : emptyState("No Images Found", `TMDB doesn't have any alternate ${posterPickerTab}s for this title.`);
+            ? emptyState("Couldn't load pictures", "TMDB didn't answer. Check your connection and try again.", null, 'search')
+            : emptyState("No other pictures", `TMDB doesn't have any alternate ${posterPickerTab}s for this title.`);
         return;
     }
 
@@ -8651,7 +8667,7 @@ function refreshEpisodeModalMeta() {
         ` : ''}
         ${(currentEpisode.watched && isCurrentItemInLibrary()) ? `
             <span>•</span>
-            <span class="rewatch-count-tap" onclick="event.stopPropagation(); openRewatchPopup('${currentEpisode.id}')">Rewatched \u00d7${currentEpisode.rewatchCount || 0}</span>
+            <span class="rewatch-count-tap" onclick="event.stopPropagation(); openRewatchPopup('${currentEpisode.id}')">${currentEpisode.rewatchCount ? `Rewatched \u00d7${currentEpisode.rewatchCount}` : 'Add a rewatch'}</span>
         ` : ''}
     `;
 }
@@ -9948,7 +9964,7 @@ window.addEventListener("load", () => {
    update never throws away half-written input - it applies as soon as
    they leave it.
 ========================================================= */
-const APP_BUILD = "2026-12-19.3";
+const APP_BUILD = "2026-12-19.4";
 let updatePending = false;
 let reloadingForUpdate = false;
 
@@ -10231,19 +10247,25 @@ const PUBLIC_STATUS_GROUPS = [
     ["stopped", "stopped"]
 ];
 
+// v1.13.1: a person opens the way a show does. A big picture on top
+// (their avatar, blown up and softened, the way a show has its backdrop),
+// their name under it, the follow button where a show has Add to
+// library, a row of numbers, then their shared library as poster rows.
 async function openUserProfile(uid) {
     const modal = document.getElementById("userProfileModal");
     const body = document.getElementById("userProfileBody");
     if (!modal || !body || !uid) return;
-    body.innerHTML = `<div class="up-profile-loading">${skeletonRows(3)}</div>`;
+    body.innerHTML = `<div class="pp-hero pp-hero-loading"></div><div class="pp-main">${skeletonRows(3)}</div>`;
     if (!modal.classList.contains("open")) {
         modal.classList.add("open");
         lockBodyScroll("userProfileModal");
     }
+    const sheet = modal.querySelector(".modal-sheet");
+    if (sheet) sheet.scrollTop = 0;
     try {
         const doc = await db.collection("publicProfiles").doc(uid).get();
         if (!doc.exists) {
-            body.innerHTML = emptyState("Profile not available", "This person has stopped sharing their profile.", null, 'search');
+            body.innerHTML = `<div class="pp-hero"></div><div class="pp-main">${emptyState("Profile not available", "This person has deleted their account or their profile is no longer shared.", null, 'search')}</div>`;
             return;
         }
         const person = { uid, ...doc.data() };
@@ -10251,47 +10273,62 @@ async function openUserProfile(uid) {
         const me = auth.currentUser ? auth.currentUser.uid : null;
         const isMe = uid === me;
         const rel = followRelation(uid);
-        let libHTML = `<p class="pub-private">This library is private.</p>`;
+        const name = escapeHTML(person.username || "");
+        let libHTML = `<p class="pp-note">${isMe ? "Your library is private. Turn on Show my library in Settings to share it with people you accept." : "This library is private."}</p>`;
         if (!isMe && person.showLibrary && rel !== "following") {
-            libHTML = `<p class="pub-private">${rel === "requested" ? "Your request is waiting. You'll see their library once they accept." : `Follow @${escapeHTML(person.username || "")} to see their library once they accept.`}</p>`;
+            libHTML = `<p class="pp-note">${rel === "requested" ? "Your request is waiting. You'll see their library once they accept." : `Follow @${name} to see their library once they accept.`}</p>`;
         }
-        let count = null;
+        let items = null;
         if (person.showLibrary && (isMe || rel === "following")) {
             const snap = await db.collection("publicProfiles").doc(uid).collection("library").get();
-            const items = snap.docs.map(d => d.data());
-            count = items.length;
+            items = snap.docs.map(d => d.data());
             libHTML = items.length ? PUBLIC_STATUS_GROUPS.map(([key, label]) => {
                 const group = items.filter(i => i.status === key).sort((a, b) => String(a.title).localeCompare(String(b.title)));
                 if (!group.length) return "";
-                return `<div class="pub-group">
+                return `<section class="pp-group">
                     <div class="pub-label">${label} <span>${group.length}</span></div>
-                    <div class="pub-grid">${group.map(i => {
+                    <div class="mq-rail" role="list">${group.map(i => {
                         const poster = typeof i.poster === "string" && i.poster.startsWith("https://image.tmdb.org/") ? i.poster : "";
                         const type = i.type === "movie" ? "movie" : "tv";
                         const id = Number(i.tmdbId) || 0;
-                        const meta = type === "tv" && key === "watching" && typeof i.progress === "number" ? `${i.progress}%` : escapeHTML(i.year || "");
-                        return `<button class="pub-item" type="button" onclick="openSearchResultDetails(${id}, '${type}')">
-                            <span class="pub-poster">${poster ? `<img src="${poster}" alt="" loading="lazy" decoding="async">` : `<span>${escapeHTML(i.title || "")}</span>`}</span>
-                            <span class="pub-title">${escapeHTML(i.title || "")}</span>
-                            <span class="pub-meta">${meta}</span>
-                        </button>`;
+                        const pct = type === "tv" && typeof i.progress === "number" ? Math.max(0, Math.min(100, i.progress)) : (key === "finished" ? 100 : 0);
+                        const meta = type === "tv" && key === "watching" ? `${pct}% watched` : `${escapeHTML(i.year || "")}${i.year ? " · " : ""}${type === "tv" ? "TV" : "Film"}`;
+                        return `<div class="mq-tile" role="listitem" tabindex="0" onclick="openSearchResultDetails(${id}, '${type}')">
+                            <div class="mq-pw">${poster ? `<img class="mq-poster" src="${poster}" alt="" loading="lazy" decoding="async">` : `<div class="mq-poster mq-noposter">${escapeHTML(i.title || "")}</div>`}</div>
+                            ${type === "tv" && key !== "watchlist" ? `<div class="mq-line"><i style="width:${pct}%"></i></div>` : ""}
+                            <b class="mq-title">${escapeHTML(i.title || "")}</b>
+                            <span class="mq-meta">${meta}</span>
+                        </div>`;
                     }).join("")}</div>
-                </div>`;
-            }).join("") : `<p class="pub-private">Nothing in this library yet.</p>`;
+                </section>`;
+            }).join("") : `<p class="pp-note">${isMe ? "Nothing in your library yet." : "Nothing in this library yet."}</p>`;
         }
+        const src = avatarSrcFor(person.avatarId);
+        const count = (k) => items ? items.filter(i => i.status === k).length : null;
+        const stats = items ? `<div class="up-stats pp-stats">
+                <div class="sv-stat"><span class="sv-stat-v">${items.length}</span><span class="sv-stat-k">titles</span></div>
+                <div class="sv-stat"><span class="sv-stat-v">${count("watching")}</span><span class="sv-stat-k">watching</span></div>
+                <div class="sv-stat"><span class="sv-stat-v">${count("finished")}</span><span class="sv-stat-k">finished</span></div>
+            </div>` : "";
+        const sub = isMe ? "This is how others see you" : followLabel(uid);
+        const action = isMe
+            ? `<button class="action-button pp-action" type="button" onclick="closeUserProfile(); openSettingsSheet()">Edit in Settings</button>`
+            : followButtonHTML(uid, "action-button pp-action");
         body.innerHTML = `
-            <div class="pub-head">
-                ${personAvatarHTML(person, "pub-av")}
-                <div class="pub-id">
-                    <div class="pub-name">@${escapeHTML(person.username || "")}</div>
-                    <div class="pub-sub">${count === null ? (person.showLibrary ? "Shares their library with followers" : "Library private") : `${count} ${count === 1 ? "title" : "titles"} in their library`}</div>
-                </div>
-                ${isMe ? "" : followButtonHTML(uid, "pub-follow")}
+            <div class="pp-hero"${src ? ` style="--pp-img:url('${src}')"` : ""}>
+                ${personAvatarHTML(person, "pp-av")}
             </div>
-            ${libHTML}`;
+            <div class="pp-main">
+                <div class="up-kicker">profile</div>
+                <h2 class="pp-name">@${name}</h2>
+                <div class="pp-sub">${escapeHTML(sub)}</div>
+                <div class="pp-actions">${action}</div>
+                ${stats}
+                ${libHTML}
+            </div>`;
     } catch (err) {
         console.warn("Couldn't load profile:", err);
-        body.innerHTML = emptyState("Couldn't load profile", "Check your connection and try again.", null, 'search');
+        body.innerHTML = `<div class="pp-hero"></div><div class="pp-main">${emptyState("Couldn't load this profile", "Check your connection and try again.", { label: "Try again", onclick: `openUserProfile('${escapeHTML(uid)}')` }, 'search')}</div>`;
     }
 }
 
@@ -10335,14 +10372,14 @@ function followLabel(uid) {
     if (rel === "following") return "Following";
     if (rel === "requested") return "Requested";
     if (followIn[uid] && followIn[uid].status === "accepted") return "Follows you";
-    if (followIn[uid]) return "Asked to follow you";
+    if (followIn[uid]) return "Wants to follow you";
     return "Not following";
 }
 function followButtonHTML(uid, cls = "") {
     const rel = followRelation(uid);
     const label = rel === "following" ? "Following" : rel === "requested" ? "Requested" : "Follow";
     const pri = rel === "none" ? " is-primary" : "";
-    return `<button class="ppl-btn${pri} ${cls}" type="button" data-uid="${escapeHTML(uid)}" onclick="event.stopPropagation(); onFollowButton(this.dataset.uid)">${label}</button>`;
+    return `<button class="ppl-btn${pri} ${cls}" type="button" data-follow-uid="${escapeHTML(uid)}" onclick="event.stopPropagation(); onFollowButton(this.dataset.followUid)">${label}</button>`;
 }
 
 function stopFollowListeners() {
@@ -10351,6 +10388,7 @@ function stopFollowListeners() {
     followOut = {};
     followIn = {};
     peopleWatching = null;
+    peopleNewAccepts = [];
 }
 
 function startFollowListeners() {
@@ -10376,10 +10414,48 @@ function pendingRequestCount() {
     return Object.values(followIn).filter(x => x.status === "pending").length;
 }
 
+// v1.13.1: "@maya accepted your follow request" shows on the People
+// badge until you open People. Which accepts you've seen is kept on this
+// device; the first time, everything already accepted counts as seen.
+let peopleNewAccepts = [];
+function seenAcceptsKey() { return auth && auth.currentUser ? `novawatch-seenAccepts-${auth.currentUser.uid}` : ""; }
+function getSeenAccepts() {
+    const key = seenAcceptsKey();
+    if (!key) return null;
+    try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+}
+function setSeenAccepts(list) {
+    const key = seenAcceptsKey();
+    if (!key) return;
+    try { localStorage.setItem(key, JSON.stringify(list)); } catch (e) {}
+}
+function acceptedOut() { return Object.keys(followOut).filter(u => followOut[u].status === "accepted"); }
+function unseenAccepts() {
+    const seen = getSeenAccepts();
+    if (seen === null) { setSeenAccepts(acceptedOut()); return []; }
+    return acceptedOut().filter(u => !seen.includes(u));
+}
+function markAcceptsSeen() {
+    const fresh = unseenAccepts();
+    if (fresh.length) peopleNewAccepts = [...new Set([...peopleNewAccepts, ...fresh])];
+    setSeenAccepts(acceptedOut());
+    onFollowBadges();
+}
+function onFollowBadges() {
+    const n = pendingRequestCount() + unseenAccepts().length;
+    document.querySelectorAll(".ppl-badge").forEach(b => {
+        b.textContent = n ? String(n) : "";
+        b.hidden = !n;
+        b.classList.toggle("has", !!n);
+    });
+}
+
 function onFollowChange() {
-    const n = pendingRequestCount();
-    document.querySelectorAll(".ppl-badge").forEach(b => { b.textContent = n ? String(n) : ""; b.hidden = !n; });
-    if (document.getElementById("peopleModal") && document.getElementById("peopleModal").classList.contains("open")) renderPeople();
+    const page = document.getElementById("peoplePage");
+    const onPage = page && page.classList.contains("active");
+    if (onPage) markAcceptsSeen();
+    onFollowBadges();
+    if (onPage) renderPeople();
 }
 
 async function onFollowButton(uid) {
@@ -10436,7 +10512,7 @@ async function removeFollower(fromUid) {
 }
 
 function refreshFollowButtons(uid) {
-    document.querySelectorAll(`.ppl-btn[data-uid="${CSS.escape(uid)}"]`).forEach(b => {
+    document.querySelectorAll(`[data-follow-uid="${CSS.escape(uid)}"]`).forEach(b => {
         const rel = followRelation(uid);
         b.textContent = rel === "following" ? "Following" : rel === "requested" ? "Requested" : "Follow";
         b.classList.toggle("is-primary", rel === "none");
@@ -10487,26 +10563,16 @@ async function loadPeopleWatching() {
 }
 
 function openPeople() {
-    const modal = document.getElementById("peopleModal");
-    if (!modal) return;
-    if (!modal.classList.contains("open")) {
-        modal.classList.add("open");
-        lockBodyScroll("peopleModal");
-    }
-    peopleWatching = null;
-    renderPeople();
-    const input = document.getElementById("peopleSearchInput");
-    if (input && window.innerWidth >= 1024) setTimeout(() => input.focus(), 50);
+    showPage("people");
 }
+// Kept for older callers: People is a page now, so "closing" it goes
+// back to Explore, where phones open it from.
 function closePeople() {
-    const modal = document.getElementById("peopleModal");
-    if (!modal) return;
-    modal.classList.remove("open");
-    unlockBodyScroll("peopleModal");
+    showPage("discover");
 }
 
-function personRowHTML(person, sub, right) {
-    return `<div class="ppl-row" data-uid="${escapeHTML(person.uid)}" onclick="openUserProfile(this.dataset.uid)" role="button" tabindex="0">
+function personRowHTML(person, sub, right, cls = "") {
+    return `<div class="ppl-row ${cls}" data-uid="${escapeHTML(person.uid)}" onclick="openUserProfile(this.dataset.uid)" role="button" tabindex="0">
         ${personAvatarHTML(person, "ppl-av")}
         <span class="ppl-text"><b>@${escapeHTML(person.username || "")}</b><span>${sub}</span></span>
         ${right || ""}
@@ -10526,9 +10592,9 @@ async function renderPeople() {
     }
     const sec = (label, count, inner) => inner ? `<section class="ppl-sec"><div class="people-label">${label}${count ? ` <em>${count}</em>` : ""}</div>${inner}</section>` : "";
 
-    const reqHTML = pendingIn.map(u => peopleCache[u]).filter(Boolean).map(p => personRowHTML(p, "Asked to follow you",
-        `<button class="ppl-btn is-primary" type="button" onclick="event.stopPropagation(); answerFollowRequest('${escapeHTML(p.uid)}', true)">Accept</button>
-         <button class="ppl-btn" type="button" onclick="event.stopPropagation(); answerFollowRequest('${escapeHTML(p.uid)}', false)">Decline</button>`)).join("");
+    const reqHTML = pendingIn.map(u => peopleCache[u]).filter(Boolean).map(p => personRowHTML(p, "Wants to follow you",
+        `<span class="ppl-acts"><button class="ppl-btn is-primary" type="button" onclick="event.stopPropagation(); answerFollowRequest('${escapeHTML(p.uid)}', true)">Accept</button>
+         <button class="ppl-btn" type="button" onclick="event.stopPropagation(); answerFollowRequest('${escapeHTML(p.uid)}', false)">Decline</button></span>`, "is-req")).join("");
 
     let watchHTML = "";
     if (peopleWatching && peopleWatching.length) {
@@ -10555,10 +10621,23 @@ async function renderPeople() {
         .map(p => personRowHTML(p, "Follows you", `<button class="ppl-btn" type="button" onclick="event.stopPropagation(); removeFollower('${escapeHTML(p.uid)}')">Remove</button>`)).join("");
 
     const empty = !reqHTML && !following.length && !followers.length
-        ? `<p class="ppl-note">Search for a username to follow someone. Once they accept, you'll see what they're watching here.</p>` : "";
+        ? `<div class="ppl-empty">
+                <div class="ppl-empty-title">Watch together, apart</div>
+                <p>Search for a friend's @username above and ask to follow them. Once they accept, you'll see what they're watching here.</p>
+           </div>` : "";
+
+    const newHTML = peopleNewAccepts.map(u => peopleCache[u]).filter(Boolean)
+        .map(p => personRowHTML(p, "Accepted your follow request", "")).join("");
+
+    const statsEl = document.getElementById("pplStats");
+    if (statsEl) setInnerHTMLIfChanged(statsEl, `
+        <div class="sv-stat"><span class="sv-stat-v">${following.filter(u => followOut[u].status === "accepted").length}</span><span class="sv-stat-k">following</span></div>
+        <div class="sv-stat"><span class="sv-stat-v">${followers.length}</span><span class="sv-stat-k">followers</span></div>
+        <div class="sv-stat"><span class="sv-stat-v">${pendingIn.length}</span><span class="sv-stat-k">requests</span></div>`);
 
     setInnerHTMLIfChanged(body, `
         <div id="peopleSearchResults"></div>
+        ${sec("New", "", newHTML)}
         ${sec("Requests", pendingIn.length, reqHTML)}
         ${sec("Watching now", "", watchHTML)}
         ${sec("Following", following.length, followingHTML)}
@@ -10586,7 +10665,7 @@ async function runPeopleSearch(value) {
     people.forEach(rememberPerson);
     box.innerHTML = `<section class="ppl-sec"><div class="people-label">Results</div>${people.length
         ? people.map(p => personRowHTML(p, p.uid === me ? "You" : followLabel(p.uid), p.uid === me ? "" : followButtonHTML(p.uid))).join("")
-        : `<p class="ppl-note">No one has that username.</p>`}</section>`;
+        : `<p class="ppl-note">Nobody's username starts with "${escapeHTML(q.replace(/^@+/, ""))}". Check the spelling and try again.</p>`}</section>`;
 }
 
 async function deleteMyFollowDocs(uid) {

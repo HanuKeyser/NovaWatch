@@ -1,0 +1,38 @@
+# Sends a push when someone asks to follow you, or accepts your request
+# (see send-follow-notifications.js). Free: GitHub Actions costs nothing
+# for public repositories, and it uses the same three repository secrets
+# the release notifications already use, so there's nothing to set up.
+#
+# GitHub runs scheduled jobs on a best-effort basis, so a notification
+# can arrive a few minutes after the 15-minute mark. The app itself shows
+# new requests and accepts straight away (the People badge).
+
+name: Send follow notifications
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch: {}
+
+concurrency:
+  group: follow-notifications
+  cancel-in-progress: false
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - run: npm install --no-audit --no-fund
+
+      - run: node send-follow-notifications.js
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          ONESIGNAL_APP_ID: ${{ secrets.ONESIGNAL_APP_ID }}
+          ONESIGNAL_REST_API_KEY: ${{ secrets.ONESIGNAL_REST_API_KEY }}

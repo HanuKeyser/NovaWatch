@@ -1,3 +1,25 @@
+# NovaWatch — v1.13.1
+
+## People
+
+- **Its own page** – People now opens beside the menu on computers, like Library and Upcoming, with the same top area: your following, followers and requests, and the search.
+- **Profiles** – A person opens the way a show does: a big picture on top, their name under it, the Follow button where a show has Add to library, their numbers, and their shared library as poster rows.
+- **Notifications** – You get a notification when someone asks to follow you and when someone accepts your request, if notifications are on. The People badge also shows them in the app, with a small dot on Explore on phones.
+
+## Look and feel
+
+- **Airing soon** – Your next releases are now a sliding row of posters on a timeline, each with its date and how soon it is, and a Tomorrow flag when it's close. See all opens Upcoming.
+- **Small windows** – Yes/no windows like Delete your account, Display name and Rewatches use the big heading type, and on phones their buttons sit at the bottom where your thumb is.
+- **Achievements** – Round icons in the app's accent colour.
+- **Wording** – Titles and buttons use the same plain sentence style everywhere, and error messages say plainly what happened and what to try.
+
+## Fixes
+
+- An empty Upcoming page no longer cuts off its title.
+- Episodes no longer show "Rewatched ×0"; it says Add a rewatch until you've rewatched one.
+
+---
+
 # NovaWatch — v1.13.0
 
 ## New look: Marquee
