@@ -1858,7 +1858,7 @@ async function saveUserProfile() {
         // Privacy switches for user search (v1.12.5). Only written once
         // someone has actually changed one, so older accounts stay as
         // they are: private.
-        if (state.privacy) payload.privacy = { ...PRIVACY_DEFAULTS, ...state.privacy };
+        payload.privacy = { ...PRIVACY_DEFAULTS };
         await db.collection("users")
             .doc(auth.currentUser.uid)
             .set(payload, { merge: true });
@@ -5880,6 +5880,7 @@ function initNavBarDragToSwitch() {
                 let closestDist = Infinity;
                 nav.querySelectorAll(".nav-button").forEach((btn) => {
                     const r = btn.getBoundingClientRect();
+                    if (!r.width) return; // hidden on this screen size
                     const dist = Math.abs(e.clientX - (r.left + r.width / 2));
                     if (dist < closestDist) {
                         closestDist = dist;
@@ -6011,65 +6012,111 @@ function renderHomeTab() {
 
     // Same flat stat strip Library and Upcoming use (no tiles).
     const statCell = (v, k) => `<div class="sv-stat"><span class="sv-stat-v">${v}</span><span class="sv-stat-k">${k}</span></div>`;
+    // v1.0.0: numbers you can act on, not lifetime totals.
+    const hs = computeHomeNow();
     setInnerHTMLIfChanged(document.getElementById("dashboardStats"),
-        statCell(totalShows, "TV shows") + statCell(totalMovies, "movies") +
-        statCell(totalWatchedEpisodes, "episodes") + statCell(totalRewatches, "rewatches"));
+        statCell(hs.waiting, hs.waiting === 1 ? "episode waiting" : "episodes waiting") +
+        statCell(hs.today, "out today") +
+        statCell(hs.weekCount, "watched this week") +
+        statCell(hs.weekTime, "this week"));
 
     renderContinueWatching();
     try { renderHomeHeroArt(); } catch (e) {}
 }
 
-// v1.13.2: the top of Home shows what you're watching. On computers a
-// fan of the posters you're in the middle of sits on the right with
-// what's next under it; on every screen the next show's picture glows
-// softly behind the top. Nothing shows until the library has loaded.
+// v1.0.0: numbers for the top of Home.
+function computeHomeNow() {
+    const lib = state.library || [];
+    const now = Date.now();
+    const weekAgo = now - 7 * 86400000;
+    let waiting = 0, today = 0, weekCount = 0, weekMins = 0;
+    const mins = (r, fallback) => { const m = String(r || "").match(/(\d+)/); return m ? parseInt(m[1], 10) : fallback; };
+    lib.forEach(item => {
+        if (item.type === 'movie') {
+            if (!item.watched && item.releaseDate && isReleased(item.releaseDate)) waiting++;
+            if (item.releaseDate && daysUntil(item.releaseDate) === 0) today++;
+            const t = libTimeOf(item.lastWatchedAt);
+            if (item.watched && t >= weekAgo) { weekCount++; weekMins += mins(item.runtime, 120); }
+            return;
+        }
+        (item.episodes || []).forEach(ep => {
+            if (!item.isStopped && !ep.watched && ep.releaseDate && isReleased(ep.releaseDate)) waiting++;
+            if (ep.releaseDate && daysUntil(ep.releaseDate) === 0) today++;
+            if (ep.watched && libTimeOf(ep.watchedAt) >= weekAgo) { weekCount++; weekMins += mins(ep.runtime, 45); }
+        });
+    });
+    const h = Math.floor(weekMins / 60), m = weekMins % 60;
+    const weekTime = h ? `${h}h${m ? ` ${m}m` : ""}` : `${m}m`;
+    return { waiting, today, weekCount, weekTime };
+}
+
+// v1.0.0: the top of Home is about what to watch next: the newest
+// episode waiting for you, with Mark watched one tap away, its poster on
+// the right on computers and its picture glowing softly behind the top.
 function renderHomeHeroArt() {
     const hero = document.querySelector("#homePage .home-hero");
-    if (!hero) return;
+    const box = document.getElementById("homeUpNext");
+    if (!hero || !box) return;
     let art = hero.querySelector(".home-art");
     let glow = hero.querySelector(".home-backdrop");
     let data = { tvItems: [], movieItems: [] };
     if (libraryLoaded) { try { data = getContinueWatchingItems(); } catch (e) {} }
     const list = [
-        ...data.tvItems.map(e => ({ item: e.show, ep: e.episode })),
-        ...data.movieItems.map(m => ({ item: m, ep: null }))
-    ].filter(x => x.item && x.item.poster).slice(0, 4);
+        ...data.tvItems.map(e => ({ item: e.show, ep: e.episode, type: 'tv' })),
+        ...data.movieItems.map(m => ({ item: m, ep: null, type: 'movie' }))
+    ].filter(x => x.item);
+    if (!libraryLoaded) { setInnerHTMLIfChanged(box, `<div class="skeleton home-upnext-skel"></div>`); return; }
     if (!list.length) {
         if (art) art.remove();
         if (glow) glow.remove();
         hero.classList.remove("has-art");
+        setInnerHTMLIfChanged(box, `
+            <div class="up-kicker">up next</div>
+            <div class="home-un-title">You're all caught up</div>
+            <div class="home-un-sub">Nothing new is waiting in your library.</div>
+            <div class="home-un-actions"><button class="home-un-btn primary" type="button" onclick="showPage('discover', null, true)">Find something new</button></div>`);
         return;
     }
     const lead = list[0];
+    const epId = lead.ep ? lead.ep.id : '';
+    const out = lead.type === 'tv' && lead.ep && lead.ep.releaseDate ? (() => {
+        const n = daysUntil(lead.ep.releaseDate);
+        return n === 0 ? "out today" : n === -1 ? "out yesterday" : `out ${formatReleaseDayLine(lead.ep.releaseDate, { weekday: false, shortMonth: true }).split(" | ")[0]}`;
+    })() : "";
+    const sub = lead.type === 'tv' && lead.ep
+        ? `S${lead.ep.season} · E${lead.ep.number}${lead.ep.title ? ` · ${escapeHTML(lead.ep.title)}` : ""}`
+        : `${escapeHTML(lead.item.year || "")} · Film`;
+    const more = list.length - 1;
+    setInnerHTMLIfChanged(box, `
+        <div class="up-kicker">up next${out ? ` · ${out}` : ""}</div>
+        <button class="home-un-title" type="button" onclick="openDetails('${lead.item.id}')">${escapeHTML(lead.item.title)}</button>
+        <div class="home-un-sub">${sub}</div>
+        <div class="home-un-actions">
+            <button class="home-un-btn primary" type="button" onclick="markContinueItemWatched('${lead.type}', '${lead.item.id}', '${epId}')">
+                <svg class="icon" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Mark watched</button>
+            <button class="home-un-btn" type="button" onclick="${lead.type === 'tv' && epId ? `openDetails('${lead.item.id}'); setTimeout(() => openEpisodeDetails('${epId}'), 250)` : `openDetails('${lead.item.id}')`}">${lead.type === 'tv' ? 'Episode details' : 'Details'}</button>
+        </div>`);
+
     if (!glow) {
         glow = document.createElement("div");
         glow.className = "home-backdrop";
         glow.setAttribute("aria-hidden", "true");
         hero.insertBefore(glow, hero.firstChild);
     }
-    const bg = lead.item.backdrop || lead.item.poster;
-    const bgUrl = `url("${String(tmdbThumb(bg, 'w780')).replace(/"/g, "")}")`;
+    const bg = (lead.ep && lead.ep.still) || lead.item.backdrop || lead.item.poster;
+    const bgUrl = bg ? `url("${String(tmdbThumb(bg, 'w780')).replace(/"/g, "")}")` : "none";
     if (glow.style.backgroundImage !== bgUrl) glow.style.backgroundImage = bgUrl;
     if (!art) {
         art = document.createElement("div");
         art.className = "home-art";
         hero.appendChild(art);
     }
-    const sub = lead.ep
-        ? `S${lead.ep.season} · E${lead.ep.number}${lead.ep.title ? ` · ${escapeHTML(lead.ep.title)}` : ""}`
-        : `${escapeHTML(lead.item.year || "")} · Film`;
-    const fan = list.slice().reverse().map((x, i, arr) => {
-        const pos = arr.length - 1 - i; // 0 = front
-        return `<img class="home-fan-p p${pos}" src="${escapeHTML(tmdbThumb(x.item.poster, 'w342'))}" alt="" decoding="async">`;
-    }).join("");
-    setInnerHTMLIfChanged(art, `
-        <button class="home-fan" type="button" onclick="openDetails('${lead.item.id}')" aria-label="Open ${escapeHTML(lead.item.title)}">${fan}</button>
-        <button class="home-next" type="button" onclick="openDetails('${lead.item.id}')">
-            <span class="up-kicker">up next</span>
-            <b>${escapeHTML(lead.item.title)}</b>
-            <span>${sub}</span>
-        </button>`);
-    hero.classList.add("has-art");
+    setInnerHTMLIfChanged(art, lead.item.poster ? `
+        <button class="home-art-poster" type="button" onclick="openDetails('${lead.item.id}')" aria-label="Open ${escapeHTML(lead.item.title)}">
+            <img src="${escapeHTML(tmdbThumb(lead.item.poster, 'w342'))}" alt="" decoding="async">
+        </button>
+        ${more > 0 ? `<button class="home-art-more" type="button" onclick="document.querySelector('#homePage .home-label').scrollIntoView({ behavior: 'smooth', block: 'start' })">+${more} more in Continue watching</button>` : ""}` : "");
+    hero.classList.toggle("has-art", !!lead.item.poster);
 }
 
 /* =========================================================
@@ -6460,21 +6507,15 @@ function getContinueWatchingItems() {
         return item.type === 'movie' && !item.watched && isReleased(item.releaseDate);
     });
 
-    // v1.0.0 (Hanu): the show you've waited longest to get back to comes
-    // first, the one you watched most recently comes last. "Last watched"
-    // is your latest watched episode, or when you added the show if you
-    // haven't watched any yet. Ties keep the newest-episode order.
-    const waitedSince = (show) => {
-        const t = libItemLastWatched(show);
-        return t || libTimeOf(show.addedAt) || 0;
-    };
+    // v1.0.0 (Hanu): sorted by when the episode you need to watch next
+    // came out, newest first. Ties keep the previous order.
     const tvItems = sortTVShowsByLatestAired(tvShows)
-        .map((show, i) => ({ show, i, t: waitedSince(show) }))
-        .sort((a, b) => (a.t - b.t) || (a.i - b.i))
-        .map(({ show }) => ({
-            show: show,
-            episode: getNextUnwatchedEpisode(show)
-        }));
+        .map((show, i) => {
+            const episode = getNextUnwatchedEpisode(show);
+            return { show, episode, i, t: libTimeOf(episode && episode.releaseDate) };
+        })
+        .sort((a, b) => (b.t - a.t) || (a.i - b.i))
+        .map(({ show, episode }) => ({ show, episode }));
 
     // Newest to oldest by when the movie was most recently watched/updated
     // in your library (falls back to release date for older library items
@@ -9791,9 +9832,9 @@ function pickSpotlight(cw) {
         ...cw.movieItems.map(m => ({ type: 'movie', item: m, ep: null }))
     ];
     if (!all.length) return null;
-    let pick = all.find(x => `${x.type}:${x.item.id}` === spotlightPickKey);
+    let pick = null;
     if (!pick) {
-        pick = all[Math.floor(Math.random() * all.length)];
+        pick = all[0]; // v1.0.0: the same Up next as the top of Home
         spotlightPickKey = `${pick.type}:${pick.item.id}`;
     }
     return pick;
@@ -10136,7 +10177,7 @@ window.addEventListener("load", () => {
    update never throws away half-written input - it applies as soon as
    they leave it.
 ========================================================= */
-const APP_BUILD = "2026-12-19.6";
+const APP_BUILD = "2026-12-19.7";
 let updatePending = false;
 let reloadingForUpdate = false;
 
@@ -10220,13 +10261,15 @@ document.addEventListener("keydown", (e) => {
 // v1.13.0: everyone can be found by username (Hanu, 19 Dec), so
 // findable is always on. The picture and library switches stay, and a
 // shared library is only readable by people you've accepted as followers.
-const PRIVACY_DEFAULTS = { findable: true, showAvatar: false, showLibrary: false };
+// v1.0.0 (Hanu): nothing to choose any more. Every account shows its
+// picture, and shares its library with accepted followers.
+const PRIVACY_DEFAULTS = { findable: true, showAvatar: true, showLibrary: true };
 let publicSyncTimer = null;
 let publicLibCache = null; // id -> JSON of what's on the server, after the first sync
 let peopleSearchToken = 0;
 
 function getPrivacy() {
-    return { ...PRIVACY_DEFAULTS, ...(state.privacy || {}), findable: true };
+    return { ...PRIVACY_DEFAULTS };
 }
 
 function renderPrivacySettings() {
@@ -10460,7 +10503,7 @@ async function openUserProfile(uid) {
         const isMe = uid === me;
         const rel = followRelation(uid);
         const name = escapeHTML(person.username || "");
-        let libHTML = `<p class="pp-note">${isMe ? "Your library is private. Turn on Show my library in Settings to share it with people you accept." : "This library is private."}</p>`;
+        let libHTML = `<p class="pp-note">${isMe ? "Your library is shared with the people you accept as followers." : "This library is private."}</p>`;
         if (!isMe && person.showLibrary && rel !== "following") {
             libHTML = `<p class="pp-note">${rel === "requested" ? "Your request is waiting. You'll see their library once they accept." : `Follow @${name} to see their library once they accept.`}</p>`;
         }
@@ -10824,7 +10867,7 @@ async function renderPeople() {
         </div>
         <div class="ppl-row" role="button" tabindex="0" onclick="openSettingsSheet()">
             <span class="ppl-av ppl-av-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/></svg></span>
-            <span class="ppl-text"><b>What you share</b><span>Your picture and library switches are in Settings.</span></span>
+            <span class="ppl-text"><b>What others see</b><span>Your picture to everyone, your library to followers you accept.</span></span>
             <svg class="icon mq-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
         </div>`;
     if (!myProfile) getPeople([me]).then(list => { if (list.length) renderPeople(); });

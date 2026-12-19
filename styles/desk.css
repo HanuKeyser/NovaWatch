@@ -3410,3 +3410,89 @@ html:not(#nv-b) #settingsModal .sv-body { padding-bottom: calc(110px + env(safe-
     html:not(#nv-b) #settingsModal .sv-body { padding-bottom: 64px !important; }
     html:not(#nv-b) .sidebar-account.active { background: rgba(143,180,255,.1) !important; }
 }
+
+/* v1.0.0: no frame around Questions & answers, Privacy & Terms and the
+   other full pages. On computers, Questions & answers sits beside the
+   menu like every other page. */
+html:not(#nv-b) :is(#faqModal, #pageOverlayModal, #peopleModal),
+html:not(#nv-b) :is(#faqModal, #pageOverlayModal) :is(.modal-sheet, .legal-sheet, .legal-body, iframe) {
+    border: 0 !important; outline: 0 !important; box-shadow: none !important;
+}
+@media (min-width: 1024px) {
+    html:not(#nv-b) #faqModal { left: var(--nv-side) !important; width: auto !important; }
+}
+/* Phones keep their own tab order: Home, Explore, Library, Upcoming. */
+@media (max-width: 1023px) {
+    html:not(#nv-b) #navHome { order: 1; } html:not(#nv-b) #navDiscover { order: 2; }
+    html:not(#nv-b) #navLibrary { order: 3; } html:not(#nv-b) #navUpcoming { order: 4; }
+}
+
+/* Home top (v1.0.0): Up next, ready to tick off. */
+.home-upnext { margin-top: 18px; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
+.home-un-title {
+    border: 0; background: none; padding: 0; cursor: pointer; text-align: left; color: #fff; max-width: 100%;
+    font: 800 30px/1.06 var(--nv-head); letter-spacing: -.025em; margin-top: 6px;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere;
+}
+.home-un-sub { font: 500 14px/1.4 var(--nv-body); color: var(--gf-sub); margin-top: 6px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.home-un-actions { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+.home-un-btn {
+    display: inline-flex; align-items: center; gap: 7px; height: 42px; padding: 0 18px; border-radius: 12px; cursor: pointer;
+    font: 700 14px var(--nv-body); color: var(--gf-text); background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14);
+}
+.home-un-btn.primary { background: #3567E8; border-color: #3567E8; color: #fff; }
+.home-un-btn .icon { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2.4; }
+.home-upnext-skel { width: 260px; height: 92px; border-radius: 12px; }
+@media (min-width: 1024px) {
+    .home-un-title { font-size: 44px; }
+    .home-upnext { margin-top: 22px; }
+}
+html:not(#nv-b) #homePage .home-stats .sv-stat-k { white-space: nowrap; }
+/* desktop: the next show's poster on the right, nothing else */
+.home-art .home-fan, .home-art .home-next { display: none !important; }
+@media (min-width: 900px) {
+    html:not(#nv-b) #homePage .home-hero.has-art .home-hero-inner { max-width: calc(100% - 260px) !important; }
+    .home-art { right: var(--mq-pad) !important; bottom: 36px !important; flex-direction: column !important; align-items: center !important; gap: 10px !important; }
+    .home-art-poster { border: 0; padding: 0; background: none; cursor: pointer; }
+    .home-art-poster img { width: 176px; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 14px; display: block; box-shadow: 0 30px 50px -22px rgba(0,0,0,.9); border: 1px solid rgba(255,255,255,.1); transform: rotate(2deg); }
+    .home-art-more { border: 0; background: none; padding: 4px 0; color: var(--gf-sub); font: 600 12.5px var(--nv-body); cursor: pointer; }
+}
+@media (min-width: 1280px) {
+    html:not(#nv-b) #homePage .home-hero.has-art .home-hero-inner { max-width: calc(100% - 300px) !important; }
+    .home-art-poster img { width: 200px; }
+}
+.sv-q-ic { position: relative; }
+.sv-q-badge.has { position: absolute; top: -2px; right: -2px; display: block !important; }
+html:not(#nv-b) .sv-quick { justify-content: flex-start !important; gap: 28px !important; }
+html:not(#nv-b) .sv-q { flex: none !important; width: 64px; }
+
+/* Spacing pass (v1.0.0): tighter page tops so there are no big empty
+   gaps between the title, the numbers and the page under them. Every
+   page top still shares one height per screen size. */
+:root { --nv-top-h: 262px !important; }
+@media (min-width: 1024px) { :root { --nv-top-h: 330px !important; } }
+html:not(#nv-b) :is(.lib-hero, #peoplePage .ppl-hero) { padding-bottom: 26px !important; }
+html:not(#nv-b) .disc-hero { padding-bottom: 22px !important; }
+html:not(#nv-b) :is(.lib-body, .up-body, .home-body, .disc-body) { padding-top: 18px !important; }
+@media (min-width: 1024px) {
+    html:not(#nv-b) :is(.lib-hero, #peoplePage .ppl-hero) { padding-bottom: 34px !important; }
+    html:not(#nv-b) .disc-hero { padding-bottom: 30px !important; }
+    html:not(#nv-b) :is(.lib-body, .up-body, .home-body, .disc-body) { padding-top: 24px !important; }
+}
+html:not(#nv-b) .ppl-back { margin-bottom: 8px !important; }
+html:not(#nv-b) #settingsModal .sv-back { margin-bottom: 4px !important; }
+
+/* Consistency pass (v1.0.0): every sliding row of posters uses one size
+   (158px on phones and tablets, 180px on computers), and the main action
+   buttons share one height. */
+html:not(#nv-b) .mq-tile, html:not(#nv-b) .ppl-wtile { width: 158px !important; }
+html:not(#nv-b) #libraryCategories .library-grid > * { width: 158px !important; }
+@media (min-width: 1024px) {
+    html:not(#nv-b) .mq-tile, html:not(#nv-b) .ppl-wtile { width: 180px !important; }
+    html:not(#nv-b) #libraryCategories .library-grid > * { width: 180px !important; }
+}
+html:not(#nv-b) .mq-rail { gap: 14px !important; }
+html:not(#nv-b) #libraryCategories .library-grid { gap: 14px !important; }
+html:not(#nv-b) :is(.home-un-btn, .pp-actions .pp-action, .up-btn) { height: 44px !important; border-radius: 12px !important; }
+html:not(#nv-b) .ppl-btn { height: 36px; border-radius: 10px; }
+html:not(#nv-b) .up-btn { display: inline-flex !important; align-items: center !important; justify-content: center !important; padding-top: 0 !important; padding-bottom: 0 !important; }

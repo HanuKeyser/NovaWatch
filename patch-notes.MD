@@ -4,8 +4,8 @@ Version numbers start again from here: this release is 1.0.0, and the next ones 
 
 ## Home
 
-- **Continue watching order** – The show you've waited longest to get back to comes first, and the one you watched most recently comes last.
-- **Top of Home** – Shows what you're watching: on computers a fan of the posters you're in the middle of, with what's up next beside them, and on every screen the next show's picture glows softly behind it.
+- **Continue watching order** – Sorted by when the episode you need to watch next came out, newest first.
+- **Top of Home** – Up next is front and centre: the newest episode waiting for you, with Mark watched and Episode details one tap away, its poster on the right on computers and its picture glowing softly behind. Under it: how many episodes are waiting, how many come out today, and what you've watched this week. Your all-time totals are in Settings.
 - **Airing soon** – Every poster is exactly the size of the Continue watching posters and lines up on the timeline. The extra "In 6 days" tag on the poster is gone, since the date line already says it.
 - **No hover movement** – Posters no longer lift or grow when the pointer is over them, anywhere in the app.
 
@@ -21,7 +21,9 @@ Version numbers start again from here: this release is 1.0.0, and the next ones 
 ## Settings
 
 - **A page, not a window** – Settings is now a page like Home and Library, with your profile at the top and no close button. On computers it opens beside the menu from your name at the bottom of the menu; on phones from the gear on Home, with a Home button to go back.
-- **New look** – Your avatar glows softly behind the top, a row of round quick actions (Avatar, Name, People, Awards, Help) sits under it, and every row has a round icon.
+- **New look** – Your avatar glows softly behind the top, round quick buttons for People, Awards and Help sit under it, and every row has a round icon.
+- **Nothing twice** – Each thing appears once: tap your picture or name at the top to change them.
+- **Sharing** – There are no sharing switches any more. Everyone signed in can see your username and picture, and the people you accept as followers can see your library. The Privacy Notice and Questions & answers say this plainly.
 
 ## Show, film and episode windows
 
@@ -40,6 +42,10 @@ Version numbers start again from here: this release is 1.0.0, and the next ones 
 - **Error messages** – They're now only as wide as their words, sit beside the menu on computers instead of over it, and match the app's look.
 
 ## Everywhere
+
+- **Menu order on computers** – Home, Upcoming, TV shows, Movies, Explore, People: your own things first, then finding new things, then people. Phones keep Home, Explore, Library, Upcoming.
+- **Spacing** – Page tops are a little shorter, so there are no big empty gaps between the title, the numbers and the page. Every sliding row of posters uses one size, and the main buttons share one height.
+- **Questions & answers** – No frame around it, and on computers it opens beside the menu.
 
 - **Flat pages** – The page under each top area is no longer a rounded sheet laid over it.
 - **Wording** – Buttons like Add to library and Mark as unwatched use the same sentence style as the rest.

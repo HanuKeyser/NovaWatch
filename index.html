@@ -383,10 +383,10 @@
                         </svg>
                     </button>
                 </div>
-                <div class="home-watchtime">
-                    <div class="up-kicker">total watch time</div>
-                    <div id="totalWatchTime" class="home-watchtime-value">0 days, 0 hours, 0 minutes</div>
-                </div>
+                <!-- v1.0.0: what to watch next, ready to tick off, instead of
+                     lifetime totals (those are in Settings). -->
+                <div class="home-upnext" id="homeUpNext"></div>
+                <div id="totalWatchTime" class="home-watchtime-value" hidden>0 days, 0 hours, 0 minutes</div>
                 <div id="dashboardStats" class="up-stats home-stats"></div>
             </div>
         </header>
@@ -487,9 +487,7 @@
         <div class="sv-body">
             <!-- v1.13.2: quick actions, round buttons straight on the page. -->
             <div class="sv-quick">
-                <button class="sv-q" type="button" onclick="openAvatarPicker()"><span class="sv-q-ic"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c.9 1.2 2.1 1.8 3.5 1.8s2.6-.6 3.5-1.8"/><path d="M9 9.5h.01M15 9.5h.01"/></svg></span><span>Avatar</span></button>
-                <button class="sv-q" type="button" onclick="openEditDisplayNameModal()"><span class="sv-q-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></span><span>Name</span></button>
-                <button class="sv-q" type="button" onclick="closeAllOverlays(); openPeople()"><span class="sv-q-ic"><svg class="icon" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.6c2.6.2 4.4 1.9 5 4.9"/></svg></span><span>People</span></button>
+                <button class="sv-q" type="button" onclick="closeAllOverlays(); openPeople()"><span class="sv-q-ic"><svg class="icon" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.6c2.6.2 4.4 1.9 5 4.9"/></svg><span class="nav-count ppl-badge sv-q-badge" hidden></span></span><span>People</span></button>
                 <button class="sv-q" type="button" onclick="openAchievementsModal()"><span class="sv-q-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg></span><span>Awards</span></button>
                 <button class="sv-q" type="button" onclick="openFaq()"><span class="sv-q-ic"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.8-.9 1.4v.6"/><path d="M12 17h.01"/></svg></span><span>Help</span></button>
             </div>
@@ -497,11 +495,6 @@
             <div class="sv-sections">
             <section class="sv-section">
             <div class="sv-label">your app</div>
-            <button class="sv-row sv-row-ach" onclick="openAchievementsModal()">
-                <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg></span>
-                <span class="sv-row-text"><span class="sv-row-title">Achievements</span><span class="sv-row-sub" id="achievementsRowSub">0 unlocked</span></span>
-                <svg class="icon sv-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
-            </button>
             <button class="sv-row sv-row-region" onclick="openRegionPicker()">
                 <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span>
                 <span class="sv-row-text"><span class="sv-row-title">Streaming region</span><span class="sv-row-sub" id="regionPillBtn">Region</span></span>
@@ -522,11 +515,6 @@
 
             <section class="sv-section">
             <div class="sv-label">profile</div>
-            <button class="sv-row " onclick="openEditDisplayNameModal()">
-                <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
-                <span class="sv-row-text"><span class="sv-row-title">Display name</span><span class="sv-row-sub" id="settingsDisplayNameLine"></span></span>
-                <svg class="icon sv-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
-            </button>
             <button class="sv-row " onclick="copySettingsUsername()">
                 <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/></svg></span>
                 <span class="sv-row-text"><span class="sv-row-title">Username</span><span class="sv-row-sub" id="settingsUsernameLine">Not set</span></span>
@@ -551,21 +539,9 @@
 
             <section class="sv-section sv-privacy">
             <div class="sv-label">privacy</div>
-            <button class="sv-row" type="button" onclick="closeAllOverlays(); openPeople()">
-                <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.6c2.6.2 4.4 1.9 5 4.9"/></svg></span>
-                <span class="sv-row-text"><span class="sv-row-title">People</span><span class="sv-row-sub">Anyone can find you by your username. Follow requests and who you follow.</span></span>
-                <span class="nav-count ppl-badge" hidden></span>
-                <svg class="icon sv-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
-            </button>
             <div class="sv-row">
-                <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="10" r="3"/><path d="M6.2 18.6a7 7 0 0 1 11.6 0"/></svg></span>
-                <span class="sv-row-text"><span class="sv-row-title">Show profile picture</span><span class="sv-row-sub">Your avatar on your profile and in search.</span></span>
-                <button class="nv-switch" id="privAvatar" type="button" role="switch" aria-checked="false" aria-label="Show profile picture" onclick="togglePrivacy('showAvatar')"><span></span></button>
-            </div>
-            <div class="sv-row">
-                <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span>
-                <span class="sv-row-text"><span class="sv-row-title">Show my library</span><span class="sv-row-sub">Only people you accept as followers see it. Titles and progress only, never dates or account details.</span></span>
-                <button class="nv-switch" id="privLibrary" type="button" role="switch" aria-checked="false" aria-label="Show my library" onclick="togglePrivacy('showLibrary')"><span></span></button>
+                <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/></svg></span>
+                <span class="sv-row-text"><span class="sv-row-title">What others see</span><span class="sv-row-sub">Anyone signed in can see your username and profile picture. People you accept as followers also see your library: titles, posters and progress, never dates or account details.</span></span>
             </div>
             </section>
 
@@ -614,11 +590,6 @@
                 <span class="sv-row-text"><span class="sv-row-title">Check for updates</span><span class="sv-row-sub" id="settingsUpdateLine">NovaWatch updates itself automatically.</span></span>
                 <svg class="icon sv-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
             </button>
-            <button class="sv-row " onclick="openFaq()">
-                <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span>
-                <span class="sv-row-text"><span class="sv-row-title">Questions &amp; answers</span><span class="sv-row-sub">How tracking, alerts, privacy and your account work.</span></span>
-                <svg class="icon sv-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
-            </button>
             <button class="sv-row " onclick="openPageOverlay('privacy-terms/')">
                 <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6l8-4z"/><path d="M9 12l2 2 4-4"/></svg></span>
                 <span class="sv-row-text"><span class="sv-row-title">Privacy &amp; Terms</span></span>
@@ -650,23 +621,23 @@
         <span>NovaWatch</span>
     </div>
     <div class="sidebar-label">menu</div>
+    <!-- v1.0.0 order: your own things first (Home, Upcoming, TV shows,
+         Movies), then finding new things (Explore), then People. -->
     <button id="navHome" class="nav-button active" onclick="showPage('home')">
         <svg class="icon" viewBox="0 0 24 24"><path d="M3.5 10.2L12 3.5l8.5 6.7V19a1.5 1.5 0 0 1-1.5 1.5h-4v-6h-6v6H5A1.5 1.5 0 0 1 3.5 19z"/></svg>
         <span class="nav-label">Home</span>
         <span class="nav-count" id="navCountHome"></span>
     </button>
-    <button id="navDiscover" class="nav-button" onclick="showPage('discover', null, true)">
-        <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>
-        <span class="nav-label">Explore</span>
-        <span class="nav-count ppl-badge ppl-badge-dot" hidden aria-label="New on People"></span>
+    <button id="navUpcoming" class="nav-button" onclick="showPage('upcoming')">
+        <svg class="icon" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M12 13v2.5l1.8 1"/></svg>
+        <span class="nav-label">Upcoming</span>
+        <span class="nav-count" id="navCountUpcoming"></span>
     </button>
     <button id="navLibrary" class="nav-button" onclick="showPage('library')">
         <svg class="icon" viewBox="0 0 24 24"><rect x="3.5" y="7.5" width="17" height="13" rx="2"/><path d="M6 4.5h12"/><path d="M10 11.5l4.5 2.5-4.5 2.5z"/></svg>
         <span class="nav-label">Library</span>
         <span class="nav-count" id="navCountLibrary"></span>
     </button>
-    <!-- Computers only (v1.13.2): the library as two menu items. Phones
-         keep one Library tab with a TV shows / Movies switch inside it. -->
     <button id="navLibraryTv" class="nav-button nav-lib-split" onclick="showPage('library', 'tv')">
         <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12.5" rx="2"/><path d="M8.5 21h7M9 2.8l3 3.2 3-3.2"/></svg>
         <span class="nav-label">TV shows</span>
@@ -677,12 +648,11 @@
         <span class="nav-label">Movies</span>
         <span class="nav-count" id="navCountLibraryMovies"></span>
     </button>
-    <button id="navUpcoming" class="nav-button" onclick="showPage('upcoming')">
-        <svg class="icon" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M12 13v2.5l1.8 1"/></svg>
-        <span class="nav-label">Upcoming</span>
-        <span class="nav-count" id="navCountUpcoming"></span>
+    <button id="navDiscover" class="nav-button" onclick="showPage('discover', null, true)">
+        <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>
+        <span class="nav-label">Explore</span>
+        <span class="nav-count ppl-badge ppl-badge-dot" hidden aria-label="New on People"></span>
     </button>
-    <!-- Computers only: People is its own page (v1.13.1). -->
     <button id="navPeople" class="nav-button nav-people" onclick="openPeople()">
         <svg class="icon" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.6c2.6.2 4.4 1.9 5 4.9"/></svg>
         <span class="nav-label">People</span>
@@ -1048,7 +1018,7 @@
             <div class="faq-list">
                 <details class="faq-item"><summary>Can I change my username?</summary><p>Your username is set when you join and can't be changed in the app for now. Names that read as NovaWatch itself are reserved.</p></details>
                 <details class="faq-item"><summary>How do I change my profile picture?</summary><p>Tap your picture in Settings and pick any of the 8 NovaWatch avatars. Every account always has one of them.</p></details>
-                <details class="faq-item"><summary>Can other people see my library?</summary><p>Only people you accept as followers, and only if you turn on Show my library in Settings, under Privacy. Your profile picture is shown only if you turn on Show profile picture.</p></details>
+                <details class="faq-item"><summary>Can other people see my library?</summary><p>Only people you accept as followers. They see the titles in your library with their posters, status and progress, never dates, your email or other account details. Anyone signed in to NovaWatch can see your username and profile picture.</p></details>
                 <details class="faq-item"><summary>What can others see if I share my library?</summary><p>The titles, posters, whether you&#x27;re watching, finished or stopped, and how far you are. Never dates, your email, your region or any other account details.</p></details>
                 <details class="faq-item"><summary>How do I find and follow someone?</summary><p>Search with their username on the People page, or on Explore with @ in front. Tap Follow to ask. Once they accept, you&#x27;ll see what they&#x27;re watching if they share their library. Every account can be found by its username.</p></details>
                 <details class="faq-item"><summary>How do follow requests work?</summary><p>Requests to follow you show on the People page, where you can accept or decline them. You can remove a follower or stop following someone at any time. When someone asks to follow you, or accepts your request, the People badge lights up in the app.</p></details>
@@ -1100,7 +1070,7 @@
 
                 <h3 class="legal-label">What We Collect</h3>
                 <div class="legal-block">
-                    <p>When you create an account, we collect the information needed to set up and run that account, such as your email address and the sign-in details provided by your chosen sign-in method (for example, Google Sign-In), along with a unique username you choose (or confirm) when you sign up. That username is stored in a way that lets anyone check whether it's available - so the username-to-account mapping itself is technically public. Every account can be found in the app by its username, so other signed-in people can search for you and ask to follow you. You decide whether to accept. In Settings you choose whether others see your profile picture, and whether the people you've accepted as followers see your library; a shared library shows titles, posters, status and progress only, never dates, your email or other account details. Turning a setting off removes it from your public profile. A follow request stores only who asked whom, whether it was accepted, when, and whether we've already sent the notification about it; you can remove a follower or stop following someone at any time. We also store the watchlist data you build inside the app: the movies and TV shows you add, your watch progress, rewatches, and your preferences (including which achievements you've unlocked), so it's there the next time you sign in. This includes a streaming region setting, either detected automatically or chosen by you, which is used only to show accurate "where to watch" information for your country. Automatic detection may ask your browser for your device's location (a standard permission prompt you can decline) to determine your country more accurately than a language setting alone; your precise location itself is never stored, only the resulting country. If you enable notifications, your device subscribes to a push notification service and that subscription is linked to your account so we know where to send the alerts you've opted into; your device's own timezone is also stored, so release-day alerts arrive on the correct day for you specifically. Notifications about follow requests name the other person by their public username only.</p>
+                    <p>When you create an account, we collect the information needed to set up and run that account, such as your email address and the sign-in details provided by your chosen sign-in method (for example, Google Sign-In), along with a unique username you choose (or confirm) when you sign up. That username is stored in a way that lets anyone check whether it's available - so the username-to-account mapping itself is technically public. Every account can be found in the app by its username, so other signed-in people can search for you and ask to follow you. You decide whether to accept. Other signed-in people can see your username and profile picture, and the people you've accepted as followers can also see your library: titles, posters, status and progress only, never dates, your email or other account details. Removing a follower stops them seeing your library. A follow request stores only who asked whom, whether it was accepted, when, and whether we've already sent the notification about it; you can remove a follower or stop following someone at any time. We also store the watchlist data you build inside the app: the movies and TV shows you add, your watch progress, rewatches, and your preferences (including which achievements you've unlocked), so it's there the next time you sign in. This includes a streaming region setting, either detected automatically or chosen by you, which is used only to show accurate "where to watch" information for your country. Automatic detection may ask your browser for your device's location (a standard permission prompt you can decline) to determine your country more accurately than a language setting alone; your precise location itself is never stored, only the resulting country. If you enable notifications, your device subscribes to a push notification service and that subscription is linked to your account so we know where to send the alerts you've opted into; your device's own timezone is also stored, so release-day alerts arrive on the correct day for you specifically. Notifications about follow requests name the other person by their public username only.</p>
                 </div>
 
                 <h3 class="legal-label">What We Use It For</h3>
