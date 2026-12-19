@@ -58,7 +58,7 @@ const TMDB_API_KEY = "c8dc4239290060d91afd45c40d8182b7";
 // release is cut. Displayed with a "v" prefix in Settings (see below) -
 // full semver-style "1.0.0" rather than a bare major version, since that
 // reads as the more polished, deliberate release number it's meant to be.
-const APP_VERSION = "1.0.1";
+const APP_VERSION = "1.0.2";
 // Derived from the page's actual current origin rather than hardcoded, so
 // this can never silently mismatch whatever domain/subdomain variant the
 // site is really being served from (e.g. bare novawatch.site vs
@@ -4982,55 +4982,37 @@ function renderSearchResults(results, opts = {}) {
         }
     }
 
-    listContainer.innerHTML = featuredHTML + results.map(item => {
-        // Type comes from the ITEM now, not from a global toggle. Combined
-        // search returns TV and movies in one list (TMDB tags each result
-        // with media_type), so a single global type would mislabel half of
-        // them - and, worse, feed the wrong type into openSearchResultDetails
-        // and importMediaData, which would fetch the wrong record entirely.
-        // Falls back to currentSearchType for callers that still pass a
-        // single-type list (trending and the recommendation endpoints,
-        // which don't set media_type).
+    // v1.0.2: posters in a grid, the same size as Library and Home, with
+    // the add button on the poster's corner.
+    listContainer.innerHTML = featuredHTML + `<div class="nv-grid ex-grid" role="list">` + results.map(item => {
+        // Type comes from the ITEM (combined search returns TV and movies
+        // together), falling back to currentSearchType for single-type lists.
         const itemType = item.media_type === 'movie' || item.media_type === 'tv'
             ? item.media_type
             : currentSearchType;
         const isMovie = itemType === 'movie';
         const title = isMovie ? item.title : item.name;
-        const posterUrl = item.poster_path ? `https://image.tmdb.org/t/p/w200${item.poster_path}` : '';
+        const posterUrl = item.poster_path ? `https://image.tmdb.org/t/p/w342${item.poster_path}` : '';
         const airDate = isMovie ? item.release_date : item.first_air_date;
-        const year = airDate ? airDate.substring(0, 4) : 'N/A';
-        
+        const year = airDate ? airDate.substring(0, 4) : '';
         const slug = isMovie ? `movie-${item.id}` : "tv-" + (item.name || "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
         const isAdded = state.library.some(s => s.id === slug || s.tmdbId === item.id);
-
         return `
-            <div class="search-card" onclick="openSearchResultDetails(${item.id}, '${itemType}')">
-                ${posterUrl ? 
-                    `<img src="${posterUrl}" class="search-card-poster" alt="${escapeHTML(title)}" draggable="false" loading="lazy" decoding="async" onerror="this.style.display='none'">` :
-                    `<div class="search-card-poster" style="display:flex; align-items:center; justify-content:center; text-align:center; font-size:10px; color:var(--text-muted); padding:5px;">${escapeHTML(title)}</div>`
-                }
-                <div class="search-card-info">
-                    <div class="search-card-title">${escapeHTML(title)}</div>
-                    <div class="search-card-meta">
-                        <span>${year}</span>
-                        <span>•</span>
-                        <span style="text-transform:uppercase;">${isMovie ? 'Movie' : 'TV'}</span>
-                    </div>
-                    <div class="search-card-overview">${escapeHTML(item.overview || 'No description available.')}</div>
-                    
+            <div class="mq-tile ex-tile" role="listitem" tabindex="0" onclick="openSearchResultDetails(${item.id}, '${itemType}')" aria-label="${escapeHTML(title)}">
+                <div class="mq-pw">
+                    ${posterUrl ? `<img class="mq-poster" src="${posterUrl}" alt="" draggable="false" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'">` : `<div class="mq-poster mq-noposter">${escapeHTML(title)}</div>`}
                     ${isAdded ? `
-                        <button class="search-add-btn added" onclick="event.stopPropagation();" disabled aria-label="Already in library" title="Already in library">
+                        <button class="search-add-btn added" onclick="event.stopPropagation();" disabled aria-label="In library">
                             <svg class="icon icon-small" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg>
-                        </button>
-                    ` : `
-                        <button class="search-add-btn" onclick="event.stopPropagation(); importMediaData(${item.id}, '${itemType}', this)" aria-label="Add to library" title="Add to library">
+                        </button>` : `
+                        <button class="search-add-btn" onclick="event.stopPropagation(); importMediaData(${item.id}, '${itemType}', this)" aria-label="Add ${escapeHTML(title)} to library">
                             <svg class="icon icon-small" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
-                        </button>
-                    `}
+                        </button>`}
                 </div>
-            </div>
-        `;
-    }).join("");
+                <b class="mq-title">${escapeHTML(title)}</b>
+                <span class="mq-meta">${year ? `${year} · ` : ''}${isMovie ? 'Film' : 'TV show'}</span>
+            </div>`;
+    }).join("") + `</div>`;
 }
 
 function createFeaturedBanner(item, label, kicker = null) {
@@ -6085,8 +6067,8 @@ function renderHomeHeroArt() {
         ? `S${lead.ep.season} · E${lead.ep.number}${lead.ep.title ? ` · ${escapeHTML(lead.ep.title)}` : ""}`
         : `${escapeHTML(lead.item.year || "")} · Film`;
     setInnerHTMLIfChanged(box, `
-        <div class="up-kicker">up next${out ? ` · ${out}` : ""}</div>
-        <h2 class="home-un-title" role="button" tabindex="0" onclick="openDetails('${lead.item.id}')">${escapeHTML(lead.item.title)}</h2>
+        <div class="up-kicker">up next</div>
+        <h2 class="home-un-title" role="button" tabindex="0" onclick="openDetails('${lead.item.id}')">${escapeHTML(lead.item.title)}${out ? `<span class="nv-accent">${out.charAt(0).toUpperCase() + out.slice(1)}.</span>` : ""}</h2>
         <div class="home-un-sub">${sub}</div>
         <div class="home-un-actions">
             <button class="home-un-btn primary" type="button" onclick="markContinueItemWatched('${lead.type}', '${lead.item.id}', '${epId}')">
@@ -6265,7 +6247,7 @@ function renderLibraryHero() {
     const cell = (v, k) => `<div class="sv-stat"><span class="sv-stat-v">${v}</span><span class="sv-stat-k">${k}</span></div>`;
     const isMovies = currentLibraryFilter === 'movie';
     const title = document.getElementById("libTitle");
-    if (title) title.textContent = isMovies ? "Movies" : "TV shows";
+    if (title) setInnerHTMLIfChanged(title, isMovies ? `Movies<span class="nv-accent">In one place.</span>` : `TV shows<span class="nv-accent">All tracked.</span>`);
     const upToDate = shows.filter(i => !i.isStopped && !isTVFinished(i) && (() => { const p = getTVProgress(i); return p.total > 0 && p.watched === p.total; })()).length;
     setInnerHTMLIfChanged(document.getElementById("libStats"), isMovies
         ? cell(movies.length, "movies") + cell(movies.filter(i => i.watched).length, "watched") + cell(movies.filter(i => !i.watched).length, "to watch")
@@ -6937,7 +6919,9 @@ function renderUpcomingBuckets(container, entries) {
         return;
     }
 
-    const cinemaHTML = renderCinemaSection();
+    // v1.0.2: Upcoming lists only dated releases from your library; the
+    // No date yet and Coming to cinemas lists were removed (Hanu).
+    const cinemaHTML = "";
     if (entries.length === 0) {
         setInnerHTMLIfChanged(container, `
             <div class="up-v2${cinemaHTML ? ' has-cinema' : ''}">
@@ -6952,7 +6936,6 @@ function renderUpcomingBuckets(container, entries) {
                         </div>
                     </div>
                 </header>
-                ${(cinemaHTML || renderNoDateSection()) ? `<div class="up-body">${renderNoDateSection()}${cinemaHTML}</div>` : ''}
             </div>`);
         return;
     }
@@ -6978,7 +6961,6 @@ function renderUpcomingBuckets(container, entries) {
     // softly behind, and counts that help you plan.
     const weekCount = entries.filter(e => { const n = daysUntil(dateOf(e)); return n >= 0 && n < 7; }).length;
     const todayCount = entries.filter(e => daysUntil(dateOf(e)) === 0).length;
-    const noDateCount = getNoDateShows().length;
     const whenWord = isNaN(nd) ? "date to be announced" : (days <= 0 ? "out today" : days === 1 ? "tomorrow" : `in ${days} days`);
     const glowSrc = (next.type === 'tv' && next.episode.still) || next.item.backdrop || next.item.poster || "";
     const glowUrl = glowSrc ? tmdbThumb(glowSrc, 'w780') : "";
@@ -6993,41 +6975,30 @@ function renderUpcomingBuckets(container, entries) {
         byKey[key].items.push(e);
     });
 
-    const row = (e) => {
+    // v1.0.2: each day is a row of posters, the same size and spacing as
+    // Continue watching, under a two-tone day heading.
+    const tile = (e) => {
         const it = e.item;
-        const poster = it.poster ? tmdbThumb(it.poster, 'w185') : '';
+        const dt = dateOf(e);
+        const isToday = daysUntil(dt) <= 0;
+        const when = isNaN(new Date(dt)) ? "Date to be announced" : formatReleaseDayLine(dt, { weekday: false, shortMonth: true });
+        const poster = it.poster ? tmdbThumb(it.poster, 'w342') : '';
         const sub = e.type === 'tv'
             ? `S${e.episode.season} · E${e.episode.number}${e.episode.title ? ` · ${escapeHTML(e.episode.title)}` : ''}`
-            : `Movie release${it.year ? ` · ${escapeHTML(it.year)}` : ''}`;
+            : `Film${it.year ? ` · ${escapeHTML(it.year)}` : ''}`;
         return `
-            <button class="up-row" data-id="${it.id}" onclick="openUpcomingEntry(event, '${it.id}', '${e.type === 'tv' ? e.episode.id : ''}')">
-                ${poster ? `<img class="up-row-poster" src="${escapeHTML(poster)}" alt="" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'">` : `<span class="up-row-poster"></span>`}
-                <span class="up-row-text">
-                    <span class="up-row-title">${escapeHTML(it.title)}</span>
-                    <span class="up-row-sub">${sub}</span>
-                </span>
-                <span class="up-row-tag ${e.type === 'tv' ? 'tv' : 'movie'}">${e.type === 'tv' ? 'Episode' : 'Movie'}</span>
-            </button>`;
+            <div class="mq-tile up-tile" role="listitem" tabindex="0" data-id="${it.id}" onclick="openUpcomingEntry(event, '${it.id}', '${e.type === 'tv' ? e.episode.id : ''}')" aria-label="${escapeHTML(it.title)}">
+                <div class="mq-pw">
+                    ${poster ? `<img class="mq-poster" src="${escapeHTML(poster)}" alt="" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'">` : `<div class="mq-poster mq-noposter">${escapeHTML(it.title)}</div>`}
+                    ${e.type === 'movie' ? `<span class="up-tile-tag">Film</span>` : ''}
+                </div>
+                <span class="mq-date${isToday ? ' is-today' : ''}">${escapeHTML(when)}</span>
+                <b class="mq-title">${escapeHTML(it.title)}</b>
+                <span class="mq-meta">${sub}</span>
+            </div>`;
     };
 
-    const dayHTML = groups.map(g => {
-        const d = g.d;
-        const valid = !isNaN(d);
-        const n = valid ? daysUntil(d.toISOString()) : null;
-        const rel = !valid ? "Date to be announced" : (n <= 0 ? "Today" : n === 1 ? "Tomorrow" : `In ${n} days`);
-        return `
-            <section class="up-day">
-                <div class="up-day-head">
-                    <span class="up-day-num">${valid ? d.getDate() : "—"}</span>
-                    <span class="up-day-txt">
-                        <span class="up-day-name">${valid ? d.toLocaleDateString(undefined, { weekday: "long" }) : "TBA"}</span>
-                        <span class="up-day-rel">${valid ? d.toLocaleDateString(undefined, { month: "long" }) + " | " : ""}${rel}</span>
-                    </span>
-                    <span class="up-day-count">${g.items.length}</span>
-                </div>
-                <div class="up-day-rows">${g.items.map(row).join("")}</div>
-            </section>`;
-    }).join("");
+    const dayHTML = `<div class="nv-grid up-grid" role="list">${entries.map(tile).join("")}</div>`;
 
     setInnerHTMLIfChanged(container, `
         <div class="up-v2">
@@ -7036,26 +7007,23 @@ function renderUpcomingBuckets(container, entries) {
                 <div class="lib-hero-shade"></div>
                 <div class="home-hero-inner">
                     <div class="home-upnext">
-                        <div class="up-kicker">next release${whenWord ? ` · ${whenWord}` : ""}</div>
-                        <h2 class="home-un-title" role="button" tabindex="0" onclick="openDetails('${next.item.id}')">${escapeHTML(next.item.title)}</h2>
+                        <div class="up-kicker">next release</div>
+                        <h2 class="home-un-title" role="button" tabindex="0" onclick="openDetails('${next.item.id}')">${escapeHTML(next.item.title)}<span class="nv-accent">${whenWord === "out today" ? "Out today." : whenWord === "tomorrow" ? "Out tomorrow." : whenWord.startsWith("in ") ? `Out ${whenWord}.` : "Date to come."}</span></h2>
                         <div class="home-un-sub">${nextMeta}${isNaN(nd) ? "" : ` · ${escapeHTML(nd.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" }))}`}</div>
                         <div class="home-un-actions">
                             <button class="home-un-btn primary" type="button" onclick="openUpcomingEntry(event, '${next.item.id}', '${next.type === 'tv' ? next.episode.id : ''}')">${next.type === 'tv' ? 'Episode details' : 'Film details'}</button>
                             ${next.type === 'tv' ? `<button class="home-un-btn" type="button" onclick="openDetails('${next.item.id}')">Show details</button>` : ""}
                         </div>
                     </div>
-                    <div class="up-stats home-stats">
+                    <div class="up-stats home-stats up-stats-3">
                         <div class="sv-stat"><span class="sv-stat-v">${todayCount}</span><span class="sv-stat-k">out today</span></div>
                         <div class="sv-stat"><span class="sv-stat-v">${weekCount}</span><span class="sv-stat-k">out in 7 days</span></div>
                         <div class="sv-stat"><span class="sv-stat-v">${entries.length}</span><span class="sv-stat-k">on the way</span></div>
-                        <div class="sv-stat"><span class="sv-stat-v">${noDateCount}</span><span class="sv-stat-k">no date yet</span></div>
                     </div>
                 </div>
             </header>
             <div class="up-body">
-                <div class="up-label">coming up</div>
-                <div class="up-days">${dayHTML}</div>
-                ${renderNoDateSection()}
+                ${dayHTML}
                 ${cinemaHTML}
             </div>
         </div>`);
@@ -10186,7 +10154,7 @@ window.addEventListener("load", () => {
    update never throws away half-written input - it applies as soon as
    they leave it.
 ========================================================= */
-const APP_BUILD = "2026-12-19.9";
+const APP_BUILD = "2026-12-19.10";
 let updatePending = false;
 let reloadingForUpdate = false;
 

@@ -1,3 +1,16 @@
+# NovaWatch — v1.0.2
+
+The look of the sign-in screen, carried through the rest of the app.
+
+- **Calm tops** – No more coloured glows. Every page opens on the same deep blue as the sign-in screen.
+- **Two-line titles** – Titles read like the sign-in headline, with a light-blue second line: "TV shows / All tracked.", "Find something / to watch.", and on Home and Upcoming when the next episode is out.
+- **Numbers as labels** – The numbers at the top of each page are small rounded labels, like the sign-in screen's "Track every episode". On phones they stay on one line and slide sideways.
+- **Upcoming** – One grid of posters, the same size as everywhere else, with "date | how soon" above each title. Films are tagged "Film". The No date yet and Coming to cinemas lists are gone.
+- **Explore** – Results are posters in a grid, the same size as your library, with the add button on the poster.
+- **Side menu** – The same on every page. Up next lives at the top of Home, not in the menu.
+
+---
+
 # NovaWatch — v1.0.1
 
 - **Home** – The blue glow behind the top of Home is gone; the picture of your next show is enough.

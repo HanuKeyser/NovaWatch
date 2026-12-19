@@ -3530,7 +3530,7 @@ html:not(#nv-b) :is(#homePage, #upcomingPage) .home-stats { max-width: 560px; wi
 html:not(#nv-b) :is(#homePage, #upcomingPage) .home-stats .sv-stat { align-items: flex-start; text-align: left; }
 html:not(#nv-b) #upcomingPage .home-stats .sv-stat-v, html:not(#nv-b) #upcomingPage .home-stats .sv-stat-k { white-space: nowrap; }
 .home-art { display: none !important; }
-body:has(#homePage.active) #sidebarUpNext { display: none !important; }
+/* (v1.0.2: replaced below - the menu is the same on every page) */
 html:not(#nv-b) .mq-rail.mq-rail-air { gap: 0 !important; }
 .home-cw-none { margin: 0; font: 500 14px/1.4 var(--nv-body); color: var(--gf-sub); }
 /* v1.0.1: NovaWatch tooltip in place of the browser's grey one. */
@@ -3541,3 +3541,99 @@ html:not(#nv-b) .mq-rail.mq-rail-air { gap: 0 !important; }
     pointer-events: none; opacity: 0; transform: translateY(2px); transition: opacity .14s ease, transform .14s ease;
 }
 .nv-tip.show { opacity: 1; transform: none; }
+/* v1.0.2: Upcoming's top has three numbers. */
+html:not(#nv-b) #upcomingPage .home-stats.up-stats-3 { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; max-width: 420px; }
+
+/* =====================================================================
+   v1.0.2 "Showcase": the sign-in screen's look carried into the app.
+   Calm deep navy tops (no coloured glows), two-tone Syne titles with a
+   light-blue second line like "Everything you watch. One place.", the
+   numbers as small outlined pills like the sign-in points, and posters
+   in rows of one size everywhere.
+   ===================================================================== */
+html:not(#nv-b) .nv-glow { display: none !important; }
+html:not(#nv-b) :is(.home-hero, .disc-hero, .lib-hero, .sv-hero) { background: #0B0F1C !important; }
+html:not(#nv-b) :is(.disc-hero, .lib-hero, .sv-hero) .lib-hero-shade,
+html:not(#nv-b) .sv-hero .sv-hero-shade {
+    background: radial-gradient(900px 380px at 0% 0%, rgba(53,103,232,.12), transparent 70%),
+                linear-gradient(180deg, rgba(11,15,28,0) 40%, var(--gf-panel) 100%) !important;
+}
+.nv-accent { display: block; color: #9FD8FF; }
+
+/* titles: one size per screen, like the sign-in headline */
+html:not(#nv-b) .lib-title { font: 700 32px/1.06 var(--nv-head) !important; letter-spacing: -.02em !important; white-space: normal !important; margin-top: 6px !important; }
+@media (min-width: 1024px) { html:not(#nv-b) .lib-title { font-size: 48px !important; } }
+html:not(#nv-b) .disc-hero .lib-title { margin-bottom: 18px !important; }
+html:not(#nv-b) .home-un-title .nv-accent { font-size: .8em; margin-top: 4px; }
+
+/* numbers: outlined pills (sign-in points) instead of a ruled strip */
+html:not(#nv-b) :is(.up-stats, .sv-stats) {
+    display: flex !important; flex-wrap: wrap !important; gap: 8px !important; grid-template-columns: none !important;
+    border: 0 !important; border-top: 0 !important; padding: 0 !important; max-width: none !important; width: auto !important;
+}
+html:not(#nv-b) .sv-stat, html:not(#nv-b) .sv-stat + .sv-stat {
+    flex: none !important; flex-direction: row !important; align-items: baseline !important; gap: 6px; text-align: left !important;
+    padding: 7px 13px !important; border: 1px solid rgba(255,255,255,.16) !important; border-radius: 999px !important;
+    background: rgba(255,255,255,.05) !important;
+}
+html:not(#nv-b) .sv-stat::before { display: none !important; }
+html:not(#nv-b) .sv-stat-v { font: 700 14.5px var(--nv-body) !important; color: #fff !important; letter-spacing: 0 !important; white-space: nowrap; }
+html:not(#nv-b) .sv-stat-k { font: 500 13px var(--nv-body) !important; color: rgba(255,255,255,.72) !important; margin: 0 !important; white-space: nowrap; }
+@media (min-width: 1024px) {
+    html:not(#nv-b) .sv-stat, html:not(#nv-b) .sv-stat + .sv-stat { padding: 8px 15px !important; }
+    html:not(#nv-b) .sv-stat-v { font-size: 15.5px !important; }
+    html:not(#nv-b) .sv-stat-k { font-size: 13.5px !important; }
+}
+
+/* the side menu is the same on every page: Up next lives on Home */
+html:not(#nv-b) #sidebarUpNext { display: none !important; }
+html:not(#nv-b) .sidebar-account { margin-top: auto !important; }
+
+/* Upcoming: each day a row of posters under a two-tone heading */
+.up-days2 { display: flex; flex-direction: column; gap: 26px; }
+.up-day2-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.up-day2-name { margin: 0; font: 700 20px/1.15 var(--nv-head); letter-spacing: -.01em; color: #fff; min-width: 0; }
+.up-day2-name span { color: #9FD8FF; margin-left: 4px; }
+.up-day2-count { flex: none; font: 600 13px var(--nv-body); color: var(--gf-sub); }
+@media (min-width: 1024px) { .up-day2-name { font-size: 24px; } .up-days2 { gap: 32px; } }
+html:not(#nv-b) .up-rail .up-tile { width: 158px !important; }
+@media (min-width: 1024px) { html:not(#nv-b) .up-rail .up-tile { width: 180px !important; } }
+.up-tile .mq-pw { position: relative; }
+.up-tile-tag {
+    position: absolute; left: 8px; top: 8px; padding: 3px 8px; border-radius: 999px;
+    font: 700 11px var(--nv-body); color: #fff; background: rgba(11,15,28,.78); border: 1px solid rgba(255,255,255,.18);
+}
+html:not(#nv-b) #upcomingPage .up-body { padding-top: 14px !important; }
+
+/* v1.0.2: one poster grid for Explore, Upcoming and Library - 158px
+   posters on phones and tablets, 180px on computers, 14px apart. */
+html:not(#nv-b) .nv-grid { display: grid; grid-template-columns: repeat(auto-fill, 158px); gap: 22px 14px; justify-content: start; }
+@media (min-width: 1024px) { html:not(#nv-b) .nv-grid { grid-template-columns: repeat(auto-fill, 180px); } }
+@media (max-width: 379px) { html:not(#nv-b) .nv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+html:not(#nv-b) .nv-grid > .mq-tile { width: auto !important; min-width: 0; }
+html:not(#nv-b) .ex-grid { margin-top: 18px; }
+html:not(#nv-b) .ex-tile .search-add-btn {
+    position: absolute !important; right: 8px; bottom: 8px; top: auto !important; left: auto !important; margin: 0 !important;
+    width: 36px !important; height: 36px !important; border-radius: 50% !important; display: grid; place-items: center;
+    background: #3567E8 !important; color: #fff !important; border: 0 !important; box-shadow: 0 6px 16px -6px rgba(0,0,0,.7);
+}
+html:not(#nv-b) .ex-tile .search-add-btn.added { background: rgba(11,15,28,.82) !important; color: #9FD8FF !important; border: 1px solid rgba(255,255,255,.18) !important; }
+html:not(#nv-b) .ex-tile .search-add-btn .icon { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2.6; }
+html:not(#nv-b) .up-grid .mq-date { display: block; font: 600 12.5px var(--nv-body); color: #9FD8FF; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: -4px; }
+html:not(#nv-b) .up-grid .mq-date.is-today { color: #fff; }
+html:not(#nv-b) .up-grid .up-tile .mq-pw { position: relative; }
+
+/* phones: the number pills stay on one line and slide sideways */
+@media (max-width: 767px) {
+    html:not(#nv-b) :is(.up-stats, .sv-stats) {
+        flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain;
+        margin-left: calc(-1 * var(--mq-pad, 20px)) !important; margin-right: calc(-1 * var(--mq-pad, 20px)) !important;
+        padding: 0 var(--mq-pad, 20px) !important; scroll-padding: 0 var(--mq-pad, 20px);
+    }
+    html:not(#nv-b) :is(.up-stats, .sv-stats)::-webkit-scrollbar { display: none; }
+}
+/* v1.0.2: page tops keep one height, with the title sitting just above
+   the numbers instead of a gap between them. */
+html:not(#nv-b) :is(.disc-hero-inner, .lib-hero-inner) { justify-content: flex-end !important; }
+html:not(#nv-b) :is(.disc-hero-inner > .search-box, .lib-hero-inner > .lib-stats) { margin-top: 18px !important; }
+html:not(#nv-b) .lib-hero-inner > .ppl-back { margin-bottom: auto !important; align-self: flex-start; }
