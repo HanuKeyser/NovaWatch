@@ -6084,7 +6084,6 @@ function renderHomeHeroArt() {
     const sub = lead.type === 'tv' && lead.ep
         ? `S${lead.ep.season} · E${lead.ep.number}${lead.ep.title ? ` · ${escapeHTML(lead.ep.title)}` : ""}`
         : `${escapeHTML(lead.item.year || "")} · Film`;
-    const more = list.length - 1;
     setInnerHTMLIfChanged(box, `
         <div class="up-kicker">up next${out ? ` · ${out}` : ""}</div>
         <h2 class="home-un-title" role="button" tabindex="0" onclick="openDetails('${lead.item.id}')">${escapeHTML(lead.item.title)}</h2>
@@ -6104,17 +6103,11 @@ function renderHomeHeroArt() {
     const bg = (lead.ep && lead.ep.still) || lead.item.backdrop || lead.item.poster;
     const bgUrl = bg ? `url("${String(tmdbThumb(bg, 'w780')).replace(/"/g, "")}")` : "none";
     if (glow.style.backgroundImage !== bgUrl) glow.style.backgroundImage = bgUrl;
-    if (!art) {
-        art = document.createElement("div");
-        art.className = "home-art";
-        hero.appendChild(art);
-    }
-    setInnerHTMLIfChanged(art, lead.item.poster ? `
-        <button class="home-art-poster" type="button" onclick="openDetails('${lead.item.id}')" aria-label="Open ${escapeHTML(lead.item.title)}">
-            <img src="${escapeHTML(tmdbThumb(lead.item.poster, 'w342'))}" alt="" decoding="async">
-        </button>
-        ${more > 0 ? `<button class="home-art-more" type="button" onclick="document.querySelector('#homePage .home-label').scrollIntoView({ behavior: 'smooth', block: 'start' })">+${more} more in Continue watching</button>` : ""}` : "");
-    hero.classList.toggle("has-art", !!lead.item.poster);
+    // v1.0.1: no second poster of the same show on the right. The top of
+    // Home is the one place the Up next show appears; Continue watching
+    // below starts with the show after it.
+    if (art) art.remove();
+    hero.classList.add("has-art");
 }
 
 /* =========================================================
@@ -6729,10 +6722,16 @@ function renderContinueWatching(containerId = "continueWatchingList") {
     // v1.13.0 Marquee: one sliding row of posters, each with a thin
     // progress line, the next episode under it and a quick tick to mark
     // it watched. Shows first, then films.
-    let html = `<div class="mq-rail mq-rail-big" role="list">${[
+    const tiles = [
         ...tvItems.map(e => createMarqueeTile('tv', e.show, e.episode)),
         ...movieItems.map(m => createMarqueeTile('movie', m, null))
-    ].join("")}</div>`;
+    ];
+    // v1.0.1: on Home the first one is already the Up next at the top of
+    // the page, so the row starts with the one after it.
+    const rest = containerId === "continueWatchingList" ? tiles.slice(1) : tiles;
+    let html = rest.length
+        ? `<div class="mq-rail mq-rail-big" role="list">${rest.join("")}</div>`
+        : `<p class="home-cw-none">Nothing else is waiting right now.</p>`;
 
     const dormantShow = getDormantShowToNudge();
     if (dormantShow) {
@@ -6972,12 +6971,17 @@ function renderUpcomingBuckets(container, entries) {
     const nextDate = dateOf(next);
     const nd = new Date(nextDate);
     const days = daysUntil(nextDate);
-    const art = next.item.backdrop || next.item.poster || "";
     const nextMeta = next.type === 'tv'
         ? `S${next.episode.season} · E${next.episode.number}${next.episode.title ? ` · ${escapeHTML(next.episode.title)}` : ''}`
         : `${escapeHTML(next.item.year || '')} · Movie`;
-    const weekCount = entries.filter(e => daysUntil(dateOf(e)) <= 7).length;
-    const showCount = new Set(entries.map(e => e.item.id)).size;
+    // v1.0.1: the same top as Home - the next release, its picture glowing
+    // softly behind, and counts that help you plan.
+    const weekCount = entries.filter(e => { const n = daysUntil(dateOf(e)); return n >= 0 && n < 7; }).length;
+    const todayCount = entries.filter(e => daysUntil(dateOf(e)) === 0).length;
+    const noDateCount = getNoDateShows().length;
+    const whenWord = isNaN(nd) ? "date to be announced" : (days <= 0 ? "out today" : days === 1 ? "tomorrow" : `in ${days} days`);
+    const glowSrc = (next.type === 'tv' && next.episode.still) || next.item.backdrop || next.item.poster || "";
+    const glowUrl = glowSrc ? tmdbThumb(glowSrc, 'w780') : "";
 
     // Group by the viewer's local calendar day.
     const groups = [];
@@ -7027,22 +7031,25 @@ function renderUpcomingBuckets(container, entries) {
 
     setInnerHTMLIfChanged(container, `
         <div class="up-v2">
-            <header class="up-hero">
-                <div class="up-hero-art" style="background-image:url('${escapeHTML(art)}')"></div>
-                <div class="up-hero-shade"></div>
-                <div class="up-hero-inner">
-                    <div class="up-kicker">next release</div>
-                    <div class="up-hero-title">${escapeHTML(next.item.title)}</div>
-                    <div class="up-hero-meta">${nextMeta}</div>
-                    <div class="up-hero-when">${isNaN(nd) ? "Date to be announced" : escapeHTML(formatReleaseDayLine(nextDate))}</div>
-                    <div class="up-hero-actions">
-                        <button class="up-btn primary" onclick="openUpcomingEntry(event, '${next.item.id}', '${next.type === 'tv' ? next.episode.id : ''}')">${next.type === 'tv' ? 'View episode' : 'View details'}</button>
+            <header class="home-hero up-top has-art">
+                ${glowUrl ? `<div class="home-backdrop" aria-hidden="true" style="background-image:url('${escapeHTML(glowUrl)}')"></div>` : ""}
+                <div class="lib-hero-shade"></div>
+                <div class="home-hero-inner">
+                    <div class="home-upnext">
+                        <div class="up-kicker">next release${whenWord ? ` · ${whenWord}` : ""}</div>
+                        <h2 class="home-un-title" role="button" tabindex="0" onclick="openDetails('${next.item.id}')">${escapeHTML(next.item.title)}</h2>
+                        <div class="home-un-sub">${nextMeta}${isNaN(nd) ? "" : ` · ${escapeHTML(nd.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" }))}`}</div>
+                        <div class="home-un-actions">
+                            <button class="home-un-btn primary" type="button" onclick="openUpcomingEntry(event, '${next.item.id}', '${next.type === 'tv' ? next.episode.id : ''}')">${next.type === 'tv' ? 'Episode details' : 'Film details'}</button>
+                            ${next.type === 'tv' ? `<button class="home-un-btn" type="button" onclick="openDetails('${next.item.id}')">Show details</button>` : ""}
+                        </div>
                     </div>
-                </div>
-                <div class="up-stats">
-                    <div class="sv-stat"><span class="sv-stat-v">${weekCount}</span><span class="sv-stat-k">this week</span></div>
-                    <div class="sv-stat"><span class="sv-stat-v">${entries.length}</span><span class="sv-stat-k">releases</span></div>
-                    <div class="sv-stat"><span class="sv-stat-v">${showCount}</span><span class="sv-stat-k">titles</span></div>
+                    <div class="up-stats home-stats">
+                        <div class="sv-stat"><span class="sv-stat-v">${todayCount}</span><span class="sv-stat-k">out today</span></div>
+                        <div class="sv-stat"><span class="sv-stat-v">${weekCount}</span><span class="sv-stat-k">out in 7 days</span></div>
+                        <div class="sv-stat"><span class="sv-stat-v">${entries.length}</span><span class="sv-stat-k">on the way</span></div>
+                        <div class="sv-stat"><span class="sv-stat-v">${noDateCount}</span><span class="sv-stat-k">no date yet</span></div>
+                    </div>
                 </div>
             </header>
             <div class="up-body">
@@ -7059,8 +7066,20 @@ function renderUpcomingBuckets(container, entries) {
 // which looked like the app was missing them. TMDB's volunteers often add
 // a season's episodes or dates only days before they air.
 function renderNoDateSection() {
+    const rows = getNoDateShows();
+    if (!rows.length) return "";
+    return `<div class="up-label up-nodate-label">no date yet</div>
+        <div class="mq-rows up-nodate">${rows.map(({ show, sub }) => `
+            <button class="mq-row" type="button" onclick="openDetails('${show.id}')">
+                ${show.poster ? `<img class="up-nodate-poster" src="${escapeHTML(tmdbThumb(show.poster, 'w185'))}" alt="" loading="lazy" decoding="async">` : ""}
+                <span class="mq-rt"><b>${escapeHTML(show.title)}</b><i>${sub}</i></span>
+                <svg class="icon mq-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+            </button>`).join("")}</div>`;
+}
+
+function getNoDateShows() {
     const shows = (state.library || []).filter(i => i.type !== 'movie' && !i.isStopped);
-    const rows = shows.map(show => {
+    return shows.map(show => {
         if (getUpcomingTVEpisodes(show).length) return null;
         const undated = (show.episodes || []).filter(ep => !ep.releaseDate && !ep.watched);
         const returning = /returning|production|planned|pilot/i.test(show.status || "");
@@ -7070,14 +7089,6 @@ function renderNoDateSection() {
             : "Coming back, no date announced yet";
         return { show, sub };
     }).filter(Boolean).sort((a, b) => String(a.show.title).localeCompare(String(b.show.title)));
-    if (!rows.length) return "";
-    return `<div class="up-label up-nodate-label">no date yet</div>
-        <div class="mq-rows up-nodate">${rows.map(({ show, sub }) => `
-            <button class="mq-row" type="button" onclick="openDetails('${show.id}')">
-                ${show.poster ? `<img class="up-nodate-poster" src="${escapeHTML(tmdbThumb(show.poster, 'w185'))}" alt="" loading="lazy" decoding="async">` : ""}
-                <span class="mq-rt"><b>${escapeHTML(show.title)}</b><i>${sub}</i></span>
-                <svg class="icon mq-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
-            </button>`).join("")}</div>`;
 }
 
 // One combined section. getUpcomingItems() already merges TV and movies and
@@ -10175,7 +10186,7 @@ window.addEventListener("load", () => {
    update never throws away half-written input - it applies as soon as
    they leave it.
 ========================================================= */
-const APP_BUILD = "2026-12-19.8";
+const APP_BUILD = "2026-12-19.9";
 let updatePending = false;
 let reloadingForUpdate = false;
 
@@ -10929,3 +10940,78 @@ async function deleteMyFollowDocs(uid) {
         } catch (e) { console.warn("Couldn't remove follow records:", e); }
     }
 }
+
+// v1.0.1: NovaWatch's own tooltips. The browser's grey title bubbles
+// looked out of place and could run past the edge of a window, so every
+// title="" is turned into a small dark NovaWatch label that stays on
+// screen. Buttons keep their name for screen readers (aria-label).
+(function initNovaTips() {
+    const canHover = window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    let tip = null, timer = null, current = null;
+    const adopt = (el) => {
+        if (!el || el.nodeType !== 1 || el.tagName === "IFRAME") return;
+        const t = el.getAttribute("title");
+        if (t === null) return;
+        el.removeAttribute("title");
+        if (!t.trim()) return;
+        el.setAttribute("data-nv-tip", t);
+        if (!el.getAttribute("aria-label") && el.matches("button, a, [role='button']") && !el.textContent.trim()) {
+            el.setAttribute("aria-label", t);
+        }
+    };
+    const scan = (root) => {
+        if (!root || root.nodeType !== 1) return;
+        if (root.hasAttribute("title")) adopt(root);
+        root.querySelectorAll("[title]").forEach(adopt);
+    };
+    const hide = () => {
+        clearTimeout(timer); current = null;
+        if (tip) tip.classList.remove("show");
+    };
+    const place = (el) => {
+        if (!tip) {
+            tip = document.createElement("div");
+            tip.className = "nv-tip";
+            tip.setAttribute("role", "tooltip");
+            document.body.appendChild(tip);
+        }
+        tip.textContent = el.getAttribute("data-nv-tip");
+        tip.style.left = "0px"; tip.style.top = "0px";
+        tip.classList.add("show");
+        const r = el.getBoundingClientRect(), t = tip.getBoundingClientRect();
+        const pad = 8, vw = window.innerWidth, vh = window.innerHeight;
+        let left = r.left + r.width / 2 - t.width / 2;
+        left = Math.max(pad, Math.min(left, vw - t.width - pad));
+        let top = r.bottom + 8;
+        if (top + t.height > vh - pad) top = r.top - t.height - 8;
+        tip.style.left = `${Math.round(left)}px`;
+        tip.style.top = `${Math.round(Math.max(pad, top))}px`;
+    };
+    const showSoon = (el) => {
+        if (current === el) return;
+        hide(); current = el;
+        timer = setTimeout(() => { if (current === el && el.isConnected) place(el); }, 350);
+    };
+    const start = () => {
+        scan(document.body);
+        new MutationObserver(list => {
+            list.forEach(m => {
+                if (m.type === "attributes") adopt(m.target);
+                else m.addedNodes.forEach(scan);
+            });
+        }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["title"] });
+        if (canHover) {
+            document.addEventListener("pointerover", (e) => {
+                const el = e.target.closest && e.target.closest("[data-nv-tip]");
+                if (el) showSoon(el); else if (current) hide();
+            }, true);
+        }
+        document.addEventListener("focusin", (e) => {
+            const el = e.target.closest && e.target.closest("[data-nv-tip]");
+            if (el && el.matches(":focus-visible")) showSoon(el); else hide();
+        }, true);
+        ["pointerdown", "focusout", "scroll", "keydown"].forEach(ev => document.addEventListener(ev, hide, true));
+        window.addEventListener("resize", hide);
+    };
+    if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
+})();

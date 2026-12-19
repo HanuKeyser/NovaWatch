@@ -3514,3 +3514,30 @@ html:not(#nv-b) #homePage .home-body { padding-top: 8px !important; }
 html:not(#nv-b) #homePage .home-body > .home-label:first-child { margin-top: 0 !important; }
 @media (min-width: 900px) { .home-art { bottom: 18px !important; } .home-art-more { padding: 0 !important; } }
 @media (min-width: 1024px) { html:not(#nv-b) #homePage .home-hero { padding-bottom: 28px !important; } }
+
+/* v1.0.1 (round 2): Upcoming gets the same top as Home; the Up next show
+   appears once on Home; even space above the numbers; Airing soon uses
+   the same gap as Continue watching. */
+html:not(#nv-b) #upcomingPage .home-hero { position: relative; isolation: isolate; overflow: hidden; padding-bottom: 24px !important; }
+html:not(#nv-b) #upcomingPage .home-hero .lib-hero-shade { background: linear-gradient(180deg, rgba(8,10,20,.15) 0%, rgba(8,10,20,.35) 55%, var(--gf-panel) 100%) !important; }
+html:not(#nv-b) #upcomingPage .home-hero .home-upnext { margin-top: 0; }
+@media (min-width: 1024px) { html:not(#nv-b) #upcomingPage .home-hero { padding-bottom: 28px !important; } }
+html:not(#nv-b) #upcomingPage .up-body { padding-top: 8px !important; margin-top: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: var(--gf-panel) !important; }
+html:not(#nv-b) #upcomingPage .up-body > .up-label:first-child { margin-top: 0 !important; }
+html:not(#nv-b) :is(#homePage, #upcomingPage) .home-upnext { margin-bottom: 22px !important; }
+html:not(#nv-b) :is(#homePage, #upcomingPage) .home-hero.has-art .home-hero-inner { max-width: none !important; }
+html:not(#nv-b) :is(#homePage, #upcomingPage) .home-stats { max-width: 560px; width: 100%; }
+html:not(#nv-b) :is(#homePage, #upcomingPage) .home-stats .sv-stat { align-items: flex-start; text-align: left; }
+html:not(#nv-b) #upcomingPage .home-stats .sv-stat-v, html:not(#nv-b) #upcomingPage .home-stats .sv-stat-k { white-space: nowrap; }
+.home-art { display: none !important; }
+body:has(#homePage.active) #sidebarUpNext { display: none !important; }
+html:not(#nv-b) .mq-rail.mq-rail-air { gap: 0 !important; }
+.home-cw-none { margin: 0; font: 500 14px/1.4 var(--nv-body); color: var(--gf-sub); }
+/* v1.0.1: NovaWatch tooltip in place of the browser's grey one. */
+.nv-tip {
+    position: fixed; z-index: 100000; max-width: 240px; padding: 7px 11px; border-radius: 10px;
+    background: #0B0F1C; color: #fff; border: 1px solid var(--gf-line-strong, rgba(255,255,255,.16));
+    font: 600 12.5px/1.35 var(--nv-body); box-shadow: 0 12px 28px -12px rgba(0,0,0,.8);
+    pointer-events: none; opacity: 0; transform: translateY(2px); transition: opacity .14s ease, transform .14s ease;
+}
+.nv-tip.show { opacity: 1; transform: none; }

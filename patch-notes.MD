@@ -4,6 +4,11 @@
 - **Up next** – Long titles now wrap onto a second line and get a little smaller on narrower screens, so they're never cut off.
 - **Numbers on Home** – Episodes waiting, shows in progress, out today and out in the next 7 days. The "watched this week" numbers are gone: they counted everything ticked off when a library was added in one go.
 - **Less space** – The gap between the top of Home and Continue watching is smaller, and the four numbers sit on one line.
+- **Up next once** – The show at the top of Home no longer repeats as a poster on the right or in the menu's Up next, and Continue watching starts with the show after it.
+- **Even spacing** – More room between the Up next buttons and the numbers, and the numbers line up on one baseline.
+- **Airing soon** – The space between posters is now the same as in Continue watching.
+- **Upcoming** – Same top as Home: the next release with its picture behind it, Episode details and Show details buttons, and four numbers: out today, out in 7 days, on the way and no date yet. Titles wrap instead of being cut off, and the band under the top is gone.
+- **Tooltips** – The browser's grey hover labels (like "Log a rewatch for this season") are now small dark NovaWatch labels that always stay on screen.
 
 ---
 
