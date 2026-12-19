@@ -58,7 +58,7 @@ const TMDB_API_KEY = "c8dc4239290060d91afd45c40d8182b7";
 // release is cut. Displayed with a "v" prefix in Settings (see below) -
 // full semver-style "1.0.0" rather than a bare major version, since that
 // reads as the more polished, deliberate release number it's meant to be.
-const APP_VERSION = "1.0.2";
+const APP_VERSION = "1.0.3";
 // Derived from the page's actual current origin rather than hardcoded, so
 // this can never silently mismatch whatever domain/subdomain variant the
 // site is really being served from (e.g. bare novawatch.site vs
@@ -136,7 +136,11 @@ function isValidAvatarId(id) {
 function ensureValidAvatar() {
     if (!state.profiles || !state.profiles[0]) return false;
     if (isValidAvatarId(state.profiles[0].avatarId)) return false;
-    state.profiles[0].avatarId = randomAvatarId();
+    // v1.0.3: the avatar this device last saw chosen comes first, so a
+    // profile that lost its avatar gets the same one back, not a new one.
+    let remembered = null;
+    try { if (auth && auth.currentUser) remembered = localStorage.getItem(AVATAR_MEMO_PREFIX + auth.currentUser.uid); } catch (e) {}
+    state.profiles[0].avatarId = isValidAvatarId(remembered) ? remembered : randomAvatarId();
     return true;
 }
 
@@ -1832,9 +1836,34 @@ async function saveItem(item) {
     }
 }
 
+// v1.0.3: the uid whose saved profile has been read this session. Until
+// then a save must not write profiles, region or settings, or it would
+// overwrite the real ones with the signed-out defaults - that is what kept
+// giving accounts a new random avatar (an early save from the
+// notifications or achievements check wiped the chosen one).
+let profileLoadedUid = null;
+function markProfileLoaded() {
+    if (auth && auth.currentUser) profileLoadedUid = auth.currentUser.uid;
+}
+const AVATAR_MEMO_PREFIX = "nv-avatar-";
+function rememberAvatarLocally() {
+    try {
+        const id = state.profiles && state.profiles[0] && state.profiles[0].avatarId;
+        if (auth && auth.currentUser && isValidAvatarId(id)) localStorage.setItem(AVATAR_MEMO_PREFIX + auth.currentUser.uid, id);
+    } catch (e) {}
+}
+
 async function saveUserProfile() {
     try {
         if (!auth || !auth.currentUser || !db) return false;
+        if (profileLoadedUid !== auth.currentUser.uid) {
+            // Not loaded yet: keep only what can't harm the saved profile.
+            const early = { timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone };
+            if (state.username) early.username = state.username;
+            await db.collection("users").doc(auth.currentUser.uid).set(early, { merge: true });
+            return true;
+        }
+        rememberAvatarLocally();
         const payload = {
             profiles: state.profiles,
             activeProfileId: state.activeProfileId,
@@ -2543,6 +2572,7 @@ async function handleSignUp() {
         await userCredential.user.updateProfile({
             displayName: username
         });
+        markProfileLoaded(); // a new account: this is its first profile
 
         if (!state.profiles || state.profiles.length === 0) {
             state.profiles = [{
@@ -4353,10 +4383,23 @@ async function proceedToApp(user, authScreen, mainApp) {
                     } catch (e) {
                         userDoc = await db.collection("users").doc(user.uid).get();
                     }
+                    // v1.0.3: a "no profile" answer from the device's cache
+                    // isn't proof the account is new - ask the server.
+                    if (!userDoc.exists && userDoc.metadata && userDoc.metadata.fromCache) {
+                        try { userDoc = await db.collection("users").doc(user.uid).get({ source: "server" }); } catch (e) { return; }
+                    }
                     if (userDoc.exists) {
                         const userData = userDoc.data();
                         if (userData) {
                             state = { ...state, ...userData };
+                        }
+                        // Only now is the real profile in state, so saves
+                        // may write it (see saveUserProfile).
+                        if (userData && Array.isArray(userData.profiles) && userData.profiles.length) {
+                            markProfileLoaded();
+                            rememberAvatarLocally();
+                        } else {
+                            markProfileLoaded();
                         }
                         // Existing account from before the region field
                         // existed - detect once now and persist it, rather
@@ -4379,6 +4422,8 @@ async function proceedToApp(user, authScreen, mainApp) {
                             saveUserProfile().then(() => schedulePublicProfileSync(3000));
                         }
                     } else {
+                        // Confirmed by the server: a brand new account.
+                        markProfileLoaded();
                         if (user.displayName && state.profiles && state.profiles[0]) {
                             state.profiles[0].name = user.displayName;
                             state.profiles[0].initials = initial;
@@ -6960,7 +7005,9 @@ function renderUpcomingBuckets(container, entries) {
     // v1.0.1: the same top as Home - the next release, its picture glowing
     // softly behind, and counts that help you plan.
     const weekCount = entries.filter(e => { const n = daysUntil(dateOf(e)); return n >= 0 && n < 7; }).length;
-    const todayCount = entries.filter(e => daysUntil(dateOf(e)) === 0).length;
+    // Same count as the Upcoming number in the menu (v1.0.3).
+    let todayCount = 0;
+    try { todayCount = countReleasingToday(); } catch (e) { todayCount = entries.filter(e => daysUntil(dateOf(e)) === 0).length; }
     const whenWord = isNaN(nd) ? "date to be announced" : (days <= 0 ? "out today" : days === 1 ? "tomorrow" : `in ${days} days`);
     const glowSrc = (next.type === 'tv' && next.episode.still) || next.item.backdrop || next.item.poster || "";
     const glowUrl = glowSrc ? tmdbThumb(glowSrc, 'w780') : "";
@@ -6975,30 +7022,32 @@ function renderUpcomingBuckets(container, entries) {
         byKey[key].items.push(e);
     });
 
-    // v1.0.2: each day is a row of posters, the same size and spacing as
-    // Continue watching, under a two-tone day heading.
+    // v1.0.3: wide episode cards, three to a row on computers - the
+    // episode's own still (or the show's backdrop) with the date, title
+    // and episode under it, so one show doesn't repeat the same poster.
     const tile = (e) => {
         const it = e.item;
         const dt = dateOf(e);
         const isToday = daysUntil(dt) <= 0;
         const when = isNaN(new Date(dt)) ? "Date to be announced" : formatReleaseDayLine(dt, { weekday: false, shortMonth: true });
-        const poster = it.poster ? tmdbThumb(it.poster, 'w342') : '';
+        const pic = (e.type === 'tv' && e.episode.still) || it.backdrop || it.poster || '';
+        const img = pic ? tmdbThumb(pic, 'w780') : '';
         const sub = e.type === 'tv'
             ? `S${e.episode.season} · E${e.episode.number}${e.episode.title ? ` · ${escapeHTML(e.episode.title)}` : ''}`
             : `Film${it.year ? ` · ${escapeHTML(it.year)}` : ''}`;
         return `
-            <div class="mq-tile up-tile" role="listitem" tabindex="0" data-id="${it.id}" onclick="openUpcomingEntry(event, '${it.id}', '${e.type === 'tv' ? e.episode.id : ''}')" aria-label="${escapeHTML(it.title)}">
-                <div class="mq-pw">
-                    ${poster ? `<img class="mq-poster" src="${escapeHTML(poster)}" alt="" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'">` : `<div class="mq-poster mq-noposter">${escapeHTML(it.title)}</div>`}
+            <div class="up-card" role="listitem" tabindex="0" data-id="${it.id}" onclick="openUpcomingEntry(event, '${it.id}', '${e.type === 'tv' ? e.episode.id : ''}')" aria-label="${escapeHTML(it.title)}, ${escapeHTML(when)}">
+                <div class="up-card-pic">
+                    ${img ? `<img src="${escapeHTML(img)}" alt="" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'">` : ''}
                     ${e.type === 'movie' ? `<span class="up-tile-tag">Film</span>` : ''}
                 </div>
-                <span class="mq-date${isToday ? ' is-today' : ''}">${escapeHTML(when)}</span>
-                <b class="mq-title">${escapeHTML(it.title)}</b>
-                <span class="mq-meta">${sub}</span>
+                <span class="up-card-when${isToday ? ' is-today' : ''}">${escapeHTML(when)}</span>
+                <b class="up-card-title">${escapeHTML(it.title)}</b>
+                <span class="up-card-sub">${sub}</span>
             </div>`;
     };
 
-    const dayHTML = `<div class="nv-grid up-grid" role="list">${entries.map(tile).join("")}</div>`;
+    const dayHTML = `<div class="up-cards" role="list">${entries.map(tile).join("")}</div>`;
 
     setInnerHTMLIfChanged(container, `
         <div class="up-v2">
@@ -8178,11 +8227,13 @@ function renderEpisodesList(container) {
                     </button>
                 `).join("")}
             </div>
-            ${showSeasonRewatchButton ? `
-                <button class="season-rewatch-button" onclick="openSeasonRewatchPopup(${selectedSeason})" ${seasonFullyWatched ? '' : 'disabled'} style="${seasonFullyWatched ? '' : 'opacity: 0.4; pointer-events: none;'}" aria-label="Log a rewatch for this season" title="${seasonFullyWatched ? 'Log a rewatch for this season' : 'Finish watching the season to rewatch it'}">
-                    ${rewatchIconSVG()}
-                </button>
-            ` : ''}
+        </div>
+        <div class="season-bar">
+            <span class="season-bar-info">Season ${selectedSeason} · ${seasonEpisodes.length} episode${seasonEpisodes.length === 1 ? '' : 's'}${seasonReleasedEpisodes.length ? ` · ${seasonFullyWatched ? 'all watched' : `${seasonReleasedEpisodes.filter(ep => ep.watched).length} of ${seasonReleasedEpisodes.length} watched`}` : ''}</span>
+            ${showSeasonRewatchButton && seasonFullyWatched ? `
+                <button class="season-rewatch-pill" type="button" onclick="openSeasonRewatchPopup(${selectedSeason})">
+                    ${rewatchIconSVG()}<span>Rewatch season</span>
+                </button>` : ''}
         </div>
         <div class="episodes-list">
             ${seasonEpisodes.map(ep => {
@@ -10154,7 +10205,7 @@ window.addEventListener("load", () => {
    update never throws away half-written input - it applies as soon as
    they leave it.
 ========================================================= */
-const APP_BUILD = "2026-12-19.10";
+const APP_BUILD = "2026-12-19.11";
 let updatePending = false;
 let reloadingForUpdate = false;
 

@@ -3637,3 +3637,55 @@ html:not(#nv-b) .up-grid .up-tile .mq-pw { position: relative; }
 html:not(#nv-b) :is(.disc-hero-inner, .lib-hero-inner) { justify-content: flex-end !important; }
 html:not(#nv-b) :is(.disc-hero-inner > .search-box, .lib-hero-inner > .lib-stats) { margin-top: 18px !important; }
 html:not(#nv-b) .lib-hero-inner > .ppl-back { margin-bottom: auto !important; align-self: flex-start; }
+
+/* v1.0.3: Home and Upcoming tops are exactly the same height. Titles
+   keep to two lines at most, and the space is sized for that. */
+html:not(#nv-b) :is(#homePage, #upcomingPage) .home-un-title {
+    display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
+}
+html:not(#nv-b) :is(#homePage, #upcomingPage) .home-hero { min-height: calc(var(--nv-hu-h) + env(safe-area-inset-top, 0px)) !important; }
+
+/* v1.0.3: the season rewatch button sits on its own row under the
+   season tabs, with the season's progress beside it. */
+.season-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--gf-line, rgba(255,255,255,.08)); }
+.season-bar-info { font: 600 13.5px var(--nv-body); color: var(--gf-sub); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.season-rewatch-pill {
+    flex: none; display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 14px; border-radius: 999px; cursor: pointer;
+    font: 700 13.5px var(--nv-body); color: #fff; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.16);
+}
+.season-rewatch-pill .icon { width: 15px; height: 15px; stroke: #9FD8FF; }
+.season-rewatch-pill:active { transform: scale(.97); }
+
+/* v1.0.3: no avatar, name or greeting at the top of Home (Hanu). On
+   phones the Settings button stays, in the top corner. Home and Upcoming
+   tops then hold the same things, at the same height. */
+html:not(#nv-b) #homePage .home-hero .hero-profile { display: none !important; }
+html:not(#nv-b) #homePage .home-hero-top { position: absolute !important; top: calc(18px + env(safe-area-inset-top, 0px)); right: var(--mq-pad, 20px); z-index: 2; margin: 0 !important; }
+html:not(#nv-b) #homePage .home-upnext { margin-top: 0 !important; }
+:root { --nv-hu-h: 300px; }
+@media (min-width: 1024px) { :root { --nv-hu-h: 392px; } }
+html:not(#nv-b) :is(#homePage, #upcomingPage) .home-hero { height: calc(var(--nv-hu-h) + env(safe-area-inset-top, 0px)) !important; }
+
+/* v1.0.3: Upcoming as wide episode cards that fill the page - one per
+   row on phones, two on tablets, three on computers. */
+.up-cards { display: grid; grid-template-columns: 1fr; gap: 24px 16px; }
+@media (min-width: 600px) { .up-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1024px) { .up-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 20px; } }
+.up-card { min-width: 0; cursor: pointer; display: flex; flex-direction: column; gap: 4px; -webkit-tap-highlight-color: transparent; outline: none; }
+.up-card-pic { position: relative; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: #1A2033; margin-bottom: 8px; }
+.up-card-pic img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .25s var(--gf-ease); }
+.up-card:active .up-card-pic img { transform: scale(.98); }
+.up-card:focus-visible .up-card-pic { box-shadow: 0 0 0 2px #9FD8FF; }
+.up-card-when { font: 600 12.5px var(--nv-body); color: #9FD8FF; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.up-card-when.is-today { color: #fff; }
+.up-card-title { font: 700 15.5px/1.25 var(--nv-body); color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.up-card-sub { font: 500 13px/1.3 var(--nv-body); color: var(--gf-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (min-width: 1024px) { .up-card-title { font-size: 16.5px; } }
+
+/* v1.0.3: on phones a long Up next title keeps clear of the Settings
+   button in the corner. */
+@media (max-width: 1023px) { html:not(#nv-b) #homePage .home-upnext { padding-right: 52px; } }
+/* v1.0.3: any spare height sits above the title, not between the buttons
+   and the numbers. */
+html:not(#nv-b) :is(#homePage, #upcomingPage) .home-hero-inner { justify-content: flex-end !important; }
+html:not(#nv-b) :is(#homePage, #upcomingPage) .home-hero-inner > .home-stats { margin-top: 0 !important; }

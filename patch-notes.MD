@@ -1,3 +1,14 @@
+# NovaWatch — v1.0.3
+
+- **Your profile picture stays put** – Once you pick one of the 8 pictures, it stays until you choose another. Before, a save made while NovaWatch was still loading could wipe it, and a new random one was picked.
+- **Rewatch season** – The lone round button beside the season tabs is gone. Under the tabs there's now a row with the season's progress (for example "Season 4 · 22 episodes · all watched") and a "Rewatch season" button once the season is fully watched.
+- **Home top** – No more picture, name and greeting; the top is all about what's up next. On phones the Settings button stays in the corner.
+- **Home and Upcoming tops** – Exactly the same height on every screen, whatever the title, with the numbers right under the buttons.
+- **Upcoming** – Wide episode cards that fill the page: three in a row on computers, two on tablets, one on phones. Each shows the episode's own picture (or the show's), the date and how soon, the show and the episode.
+- **Out today** – The number at the top of Upcoming now matches the Upcoming number in the menu.
+
+---
+
 # NovaWatch — v1.0.2
 
 The look of the sign-in screen, carried through the rest of the app.
