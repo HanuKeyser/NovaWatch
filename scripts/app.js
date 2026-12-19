@@ -58,7 +58,7 @@ const TMDB_API_KEY = "c8dc4239290060d91afd45c40d8182b7";
 // release is cut. Displayed with a "v" prefix in Settings (see below) -
 // full semver-style "1.0.0" rather than a bare major version, since that
 // reads as the more polished, deliberate release number it's meant to be.
-const APP_VERSION = "1.0.0";
+const APP_VERSION = "1.0.1";
 // Derived from the page's actual current origin rather than hardcoded, so
 // this can never silently mismatch whatever domain/subdomain variant the
 // site is really being served from (e.g. bare novawatch.site vs
@@ -6016,38 +6016,36 @@ function renderHomeTab() {
     const hs = computeHomeNow();
     setInnerHTMLIfChanged(document.getElementById("dashboardStats"),
         statCell(hs.waiting, hs.waiting === 1 ? "episode waiting" : "episodes waiting") +
+        statCell(hs.inProgress, hs.inProgress === 1 ? "show in progress" : "shows in progress") +
         statCell(hs.today, "out today") +
-        statCell(hs.weekCount, "watched this week") +
-        statCell(hs.weekTime, "this week"));
+        statCell(hs.week, "out in 7 days"));
 
     renderContinueWatching();
     try { renderHomeHeroArt(); } catch (e) {}
 }
 
-// v1.0.0: numbers for the top of Home.
+// v1.0.1: numbers for the top of Home. Only things that don't depend on
+// when you ticked episodes off (a library added in one go would make
+// "watched this week" count everything you've ever watched).
 function computeHomeNow() {
     const lib = state.library || [];
-    const now = Date.now();
-    const weekAgo = now - 7 * 86400000;
-    let waiting = 0, today = 0, weekCount = 0, weekMins = 0;
-    const mins = (r, fallback) => { const m = String(r || "").match(/(\d+)/); return m ? parseInt(m[1], 10) : fallback; };
+    let waiting = 0, today = 0, week = 0, inProgress = 0;
     lib.forEach(item => {
         if (item.type === 'movie') {
             if (!item.watched && item.releaseDate && isReleased(item.releaseDate)) waiting++;
-            if (item.releaseDate && daysUntil(item.releaseDate) === 0) today++;
-            const t = libTimeOf(item.lastWatchedAt);
-            if (item.watched && t >= weekAgo) { weekCount++; weekMins += mins(item.runtime, 120); }
+            if (item.releaseDate) { const n = daysUntil(item.releaseDate); if (n === 0) today++; if (n >= 0 && n < 7) week++; }
             return;
         }
+        if (item.isStopped) return;
+        let w = 0, seen = 0;
         (item.episodes || []).forEach(ep => {
-            if (!item.isStopped && !ep.watched && ep.releaseDate && isReleased(ep.releaseDate)) waiting++;
-            if (ep.releaseDate && daysUntil(ep.releaseDate) === 0) today++;
-            if (ep.watched && libTimeOf(ep.watchedAt) >= weekAgo) { weekCount++; weekMins += mins(ep.runtime, 45); }
+            if (ep.watched) seen++;
+            if (!ep.watched && ep.releaseDate && isReleased(ep.releaseDate)) { waiting++; w++; }
+            if (ep.releaseDate) { const n = daysUntil(ep.releaseDate); if (n === 0) today++; if (n >= 0 && n < 7) week++; }
         });
+        if (w && seen) inProgress++;
     });
-    const h = Math.floor(weekMins / 60), m = weekMins % 60;
-    const weekTime = h ? `${h}h${m ? ` ${m}m` : ""}` : `${m}m`;
-    return { waiting, today, weekCount, weekTime };
+    return { waiting, today, week, inProgress };
 }
 
 // v1.0.0: the top of Home is about what to watch next: the newest
@@ -6072,7 +6070,7 @@ function renderHomeHeroArt() {
         hero.classList.remove("has-art");
         setInnerHTMLIfChanged(box, `
             <div class="up-kicker">up next</div>
-            <div class="home-un-title">You're all caught up</div>
+            <h2 class="home-un-title">You're all caught up</h2>
             <div class="home-un-sub">Nothing new is waiting in your library.</div>
             <div class="home-un-actions"><button class="home-un-btn primary" type="button" onclick="showPage('discover', null, true)">Find something new</button></div>`);
         return;
@@ -6089,7 +6087,7 @@ function renderHomeHeroArt() {
     const more = list.length - 1;
     setInnerHTMLIfChanged(box, `
         <div class="up-kicker">up next${out ? ` · ${out}` : ""}</div>
-        <button class="home-un-title" type="button" onclick="openDetails('${lead.item.id}')">${escapeHTML(lead.item.title)}</button>
+        <h2 class="home-un-title" role="button" tabindex="0" onclick="openDetails('${lead.item.id}')">${escapeHTML(lead.item.title)}</h2>
         <div class="home-un-sub">${sub}</div>
         <div class="home-un-actions">
             <button class="home-un-btn primary" type="button" onclick="markContinueItemWatched('${lead.type}', '${lead.item.id}', '${epId}')">
@@ -10177,7 +10175,7 @@ window.addEventListener("load", () => {
    update never throws away half-written input - it applies as soon as
    they leave it.
 ========================================================= */
-const APP_BUILD = "2026-12-19.7";
+const APP_BUILD = "2026-12-19.8";
 let updatePending = false;
 let reloadingForUpdate = false;
 

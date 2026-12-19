@@ -1,3 +1,12 @@
+# NovaWatch — v1.0.1
+
+- **Home** – The blue glow behind the top of Home is gone; the picture of your next show is enough.
+- **Up next** – Long titles now wrap onto a second line and get a little smaller on narrower screens, so they're never cut off.
+- **Numbers on Home** – Episodes waiting, shows in progress, out today and out in the next 7 days. The "watched this week" numbers are gone: they counted everything ticked off when a library was added in one go.
+- **Less space** – The gap between the top of Home and Continue watching is smaller, and the four numbers sit on one line.
+
+---
+
 # NovaWatch — v1.0.0
 
 Version numbers start again from here: this release is 1.0.0, and the next ones are 1.0.1, 1.0.2 and so on. The notes for the earlier numbers (up to v1.13.1) stay below as history.
