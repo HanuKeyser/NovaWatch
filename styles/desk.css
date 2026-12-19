@@ -2675,3 +2675,76 @@ html:not(#nv-b) .nv-switch:disabled { opacity: .45; cursor: default; }
 /* v1.12.9: no logo above "Welcome to NovaWatch" - the NovaWatch mark is
    already on the poster side. Only the sign-in / join screen. */
 html:not(#nv-b) #authScreen .auth-logo { display: none !important; }
+
+/* =====================================================================
+   v1.12.10: labels that read like a TV and movie app, not like code.
+   No "//" and no monospace anywhere in the signed-in app: section labels
+   are small uppercase, widely spaced captions in the app's own font, the
+   way a cinema listing or a streaming app labels its rows. Dates and stat
+   captions use the app's font too. The sign-in screens are left exactly
+   as they are.
+   ===================================================================== */
+body > :not(#authScreen):not(#verifyScreen):not(#chooseUsernameScreen):not(#recoveryScreen) { --nv-mono: var(--nv-body); }
+
+html:not(#nv-b) :is(.section-title, .category-title, .continue-group-title, .spotlight-kicker,
+    #detailsModal .watch-on-title, .home-hero .home-greeting, .disc-label, .legal-updated, .legal-label,
+    .ep-kicker, .nv-trailer-kicker)::before { content: none !important; }
+html:not(#nv-b) #detailsModal .episode-up-next .episode-title::before { content: "Up next" !important; }
+
+html:not(#nv-b) :is(.section-title, .category-title, .continue-group-title, .sv-label, .sv-kicker,
+    .up-kicker, .up-label, .home-label, .sidebar-label, .spotlight-kicker, .watch-on-title,
+    .disc-label, .legal-updated, .legal-label, .ep-kicker, .nv-trailer-kicker, .nv-cast-label,
+    .pub-label, .people-label, .home-greeting) {
+    font-family: var(--nv-body) !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    letter-spacing: .14em !important;
+    text-transform: uppercase !important;
+    color: var(--gf-accent) !important;
+}
+
+/* v1.12.10: sideways rows only move sideways. A row that scrolls on x
+   also scrolled on y by default, so a few pixels of extra height let it
+   be dragged up and down on phones. */
+html:not(#nv-b) :is(.category-row, .watch-on-providers, .season-selector, .nv-cast-list,
+    #libraryFilterRow, #discoverCategories, #modalWatchProviders .watch-on-chips) {
+    overflow-y: hidden !important; overscroll-behavior-x: contain; overscroll-behavior-y: auto;
+}
+
+@media (max-width: 1023px) {
+    /* v1.12.10: no band behind the clock / Dynamic Island anywhere. */
+    html:not(#nv-b) body::after, html.nv-scrolled:not(#nv-b) body::after { content: none !important; display: none !important; }
+
+    /* v1.12.10: every window opens full screen on phones and tablets,
+       with room for the notch at the top and the home bar at the bottom. */
+    html:not(#nv-b) :is(#detailsModal, #episodeDetailsModal, #settingsModal, #achievementsModal,
+        #libraryDisplayModal, #regionPickerModal, #avatarPickerModal, #userProfileModal, #posterPickerModal,
+        #pageOverlayModal, #addToHomeScreenModal, #deleteAccountModal, #editDisplayNameModal,
+        #markPreviousEpisodesModal, #rewatchCountModal) {
+        padding: 0 !important; align-items: stretch !important; justify-content: stretch !important;
+    }
+    html:not(#nv-b) :is(#detailsModal, #episodeDetailsModal, #settingsModal, #achievementsModal,
+        #libraryDisplayModal, #regionPickerModal, #avatarPickerModal, #userProfileModal, #posterPickerModal,
+        #pageOverlayModal) > .modal-sheet {
+        width: 100% !important; max-width: none !important; height: 100% !important; max-height: none !important;
+        margin: 0 !important; border-radius: 0 !important; border: 0 !important; box-shadow: none !important;
+        overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+    }
+    html:not(#nv-b) #episodeDetailsModal .modal-sheet-compact { border-radius: 0 !important; }
+    html:not(#nv-b) #episodeDetailsModal .modal-header-nav,
+    html:not(#nv-b) #detailsModal .modal-header-nav { top: calc(14px + env(safe-area-inset-top, 0px)) !important; }
+    html:not(#nv-b) #avatarPickerModal .modal-content, html:not(#nv-b) #libraryDisplayModal .modal-content {
+        padding-top: calc(22px + env(safe-area-inset-top, 0px)) !important;
+        padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px)) !important;
+    }
+    /* Small yes/no windows: the same full page, content from the top. */
+    html:not(#nv-b) :is(#addToHomeScreenModal, #deleteAccountModal, #editDisplayNameModal,
+        #markPreviousEpisodesModal, #rewatchCountModal) > .confirm-card {
+        width: 100% !important; max-width: none !important; height: 100% !important; max-height: none !important;
+        margin: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+        padding: calc(56px + env(safe-area-inset-top, 0px)) 24px calc(28px + env(safe-area-inset-bottom, 0px)) !important;
+        overflow-y: auto; animation: nvFade .2s ease both !important; transform: none !important;
+    }
+    html:not(#nv-b) :is(#addToHomeScreenModal, #deleteAccountModal, #editDisplayNameModal,
+        #markPreviousEpisodesModal, #rewatchCountModal) { background: var(--gf-panel) !important; }
+}

@@ -1,3 +1,18 @@
+# NovaWatch — v1.12.10
+
+## Design
+
+- **New section labels** – Labels like Continue watching, Up next and Coming up are now small capital letters in NovaWatch's own font, the way a streaming app labels its rows. The code-style "//" and typewriter font are gone from the signed-in app.
+- **Full screen windows on phones** – Every window, from show and episode pages to Settings and the small yes or no questions, now opens full screen on phones and tablets, with room for the notch and the home bar.
+
+## Fixes
+
+- **Sideways rows stay sideways** – Rows that slide left and right, like the Explore options, the cast and the seasons, can no longer be dragged up and down.
+- **No band at the top** – The dark band behind the clock and Dynamic Island is gone everywhere, Settings included.
+- **Posters move at one speed** – Every poster column on the sign-in screen now moves at the same speed on every screen size.
+
+---
+
 # NovaWatch — v1.12.9
 
 ## Fixes

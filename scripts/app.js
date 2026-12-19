@@ -58,7 +58,7 @@ const TMDB_API_KEY = "c8dc4239290060d91afd45c40d8182b7";
 // release is cut. Displayed with a "v" prefix in Settings (see below) -
 // full semver-style "1.0.0" rather than a bare major version, since that
 // reads as the more polished, deliberate release number it's meant to be.
-const APP_VERSION = "1.12.9";
+const APP_VERSION = "1.12.10";
 // Derived from the page's actual current origin rather than hardcoded, so
 // this can never silently mismatch whatever domain/subdomain variant the
 // site is really being served from (e.g. bare novawatch.site vs
@@ -6628,7 +6628,7 @@ function renderCinemaSection() {
                 <span class="up-row-tag movie">Cinema</span>
             </button>`;
     }).join("");
-    return `<div class="up-label up-cinema-label">// coming to cinemas</div><div class="up-cinema">${rows}</div>`;
+    return `<div class="up-label up-cinema-label">coming to cinemas</div><div class="up-cinema">${rows}</div>`;
 }
 
 let upcomingHeroKey = null;
@@ -6658,7 +6658,7 @@ function renderUpcomingBuckets(container, entries) {
                 <header class="up-hero up-hero-empty">
                     <div class="up-hero-shade"></div>
                     <div class="up-hero-inner">
-                        <div class="up-kicker">// upcoming</div>
+                        <div class="up-kicker">upcoming</div>
                         <div class="up-hero-title">Nothing on the way yet</div>
                         <div class="up-hero-meta">New episodes and film releases from your library will line up here, day by day.</div>
                         <div class="up-hero-actions">
@@ -6744,7 +6744,7 @@ function renderUpcomingBuckets(container, entries) {
                 <div class="up-hero-art" style="background-image:url('${escapeHTML(art)}')"></div>
                 <div class="up-hero-shade"></div>
                 <div class="up-hero-inner">
-                    <div class="up-kicker">// next release</div>
+                    <div class="up-kicker">next release</div>
                     <div class="up-hero-title">${escapeHTML(next.item.title)}</div>
                     <div class="up-hero-meta">${nextMeta}</div>
                     <div class="up-hero-when">${isNaN(nd) ? "Date to be announced" : escapeHTML(formatReleaseDayLine(nextDate))}</div>
@@ -6759,7 +6759,7 @@ function renderUpcomingBuckets(container, entries) {
                 </div>
             </header>
             <div class="up-body">
-                <div class="up-label">// coming up</div>
+                <div class="up-label">coming up</div>
                 <div class="up-days">${dayHTML}</div>
                 ${cinemaHTML}
             </div>
@@ -8446,7 +8446,7 @@ function castHTML(result) {
             <span class="nv-cast-name">${escapeHTML(p.name)}</span>
             ${p.role ? `<span class="nv-cast-role">${escapeHTML(p.role)}</span>` : ""}
         </li>`).join("");
-    return `<div class="nv-cast-label">// ${escapeHTML(result.label)}</div><ul class="nv-cast-list" aria-label="${escapeHTML(result.label)}">${items}</ul>`;
+    return `<div class="nv-cast-label">${escapeHTML(result.label)}</div><ul class="nv-cast-list" aria-label="${escapeHTML(result.label)}">${items}</ul>`;
 }
 
 function paintCast(el, key, result) {
@@ -9556,7 +9556,35 @@ function buildWallHTML(urls, cols = 5, per = 8) {
     }
     return html;
 }
+// v1.12.10: every column moves at the same on-screen speed. The speed
+// is set from the column's own width, so it looks the same on a phone and
+// a big screen, and the loop time is worked out from the column's length
+// (each column used to get its own loop time, so some ran faster).
+function tuneWallSpeed(wall) {
+    const cols = Array.from(wall.querySelectorAll(".auth-wall-col"));
+    const now = Date.now() / 1000;
+    cols.forEach((col, c) => {
+        const copy = col.firstElementChild;
+        const h = copy ? copy.offsetHeight : 0;
+        const w = col.offsetWidth;
+        if (!h || !w) return;
+        const dur = h / (w * 0.06);
+        const at = (now + c * 37) % dur;
+        col.style.animationDuration = `${dur.toFixed(2)}s`;
+        col.style.animationDelay = `-${at.toFixed(2)}s`;
+    });
+}
+let authWallResizeTimer = null;
+window.addEventListener("resize", () => {
+    clearTimeout(authWallResizeTimer);
+    authWallResizeTimer = setTimeout(() => {
+        const wall = document.getElementById("authPosterWall");
+        if (wall && wall.children.length) tuneWallSpeed(wall);
+    }, 250);
+});
+
 function showWallWhenReady(el) {
+    tuneWallSpeed(el);
     // Every poster, not just the first few: one that finished loading
     // after the wall appeared looked like a poster swapping in.
     const imgs = Array.from(el.querySelectorAll("img"));
@@ -9667,7 +9695,7 @@ function updateSidebarExtras() {
         const box = document.getElementById("sidebarUpNext");
         if (!box) return;
         const first = libraryLoaded ? pickSpotlight(cw) : null;
-        let label = "// up next", it, poster, sub;
+        let label = "Up next", it, poster, sub;
         if (first) {
             it = first.item;
             poster = it.poster ? tmdbThumb(it.poster, 'w185') : '';
@@ -9675,7 +9703,7 @@ function updateSidebarExtras() {
         } else {
             const t = libraryLoaded ? getDiscoverPick() : null;
             if (!t) { box.innerHTML = ""; box.classList.remove("has"); return; }
-            label = "// try something new";
+            label = "Try something new";
             it = { title: t.title || t.name };
             poster = t.poster_path ? `https://image.tmdb.org/t/p/w185${t.poster_path}` : '';
             sub = (t.media_type === 'movie' ? 'Movie' : 'TV show') + ' · Trending';
@@ -9806,7 +9834,7 @@ window.addEventListener("load", () => {
    update never throws away half-written input - it applies as soon as
    they leave it.
 ========================================================= */
-const APP_BUILD = "2026-12-18.10";
+const APP_BUILD = "2026-12-18.11";
 let updatePending = false;
 let reloadingForUpdate = false;
 
@@ -10079,7 +10107,7 @@ function peopleResultsHTML(people) {
     if (!people.length) return "";
     const me = auth && auth.currentUser ? auth.currentUser.uid : null;
     return `<div class="people-results">
-        <div class="people-label">// people</div>
+        <div class="people-label">people</div>
         ${people.map(person => `
             <button class="person-row" type="button" data-uid="${escapeHTML(person.uid)}" onclick="openUserProfile(this.dataset.uid)">
                 ${personAvatarHTML(person, "person-av")}
@@ -10125,7 +10153,7 @@ async function openUserProfile(uid) {
                 const group = items.filter(i => i.status === key).sort((a, b) => String(a.title).localeCompare(String(b.title)));
                 if (!group.length) return "";
                 return `<div class="pub-group">
-                    <div class="pub-label">// ${label} <span>${group.length}</span></div>
+                    <div class="pub-label">${label} <span>${group.length}</span></div>
                     <div class="pub-grid">${group.map(i => {
                         const poster = typeof i.poster === "string" && i.poster.startsWith("https://image.tmdb.org/") ? i.poster : "";
                         const type = i.type === "movie" ? "movie" : "tv";
