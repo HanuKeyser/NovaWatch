@@ -3186,3 +3186,227 @@ html:not(#nv-b) .ach-row.unlocked .ach-state { color: var(--gf-accent) !importan
 html:not(#nv-b) .ach-row.locked .ach-state { color: var(--gf-mute) !important; }
 /* Empty Upcoming: its title may wrap to two lines, nothing cut off. */
 html:not(#nv-b) .up-hero.up-hero-empty .up-hero-title { white-space: normal !important; overflow: visible !important; }
+
+/* v1.13.2: posters don't move on hover anywhere (Hanu). Airing soon
+   items are all exactly the same size and line up; the timeline line
+   runs through the gaps; rows on computers stop cleanly at the page
+   edge instead of running under it. */
+html:not(#nv-b) :is(.mq-tile, .mq-air):hover .mq-poster,
+html:not(#nv-b) .library-grid .card:hover,
+html:not(#nv-b) #libraryPage .library-grid .card:hover .poster,
+html:not(#nv-b) .pub-item:hover .pub-poster img { transform: none !important; box-shadow: none !important; }
+html:not(#nv-b) .mq-air, html:not(#nv-b) .mq-air:last-child { width: 164px !important; padding: 0 18px 0 0 !important; box-sizing: content-box; }
+html:not(#nv-b) .mq-air .mq-pw { width: 164px; }
+html:not(#nv-b) .mq-air .mq-poster { width: 164px; height: 246px; aspect-ratio: auto; }
+html:not(#nv-b) .mq-air .mq-tl, html:not(#nv-b) .mq-air:last-child .mq-tl { margin: 6px -18px 0 0 !important; }
+html:not(#nv-b) .mq-air:last-child .mq-tl::before { right: 18px; }
+html:not(#nv-b) .mq-air.is-soon .mq-tl i { background: var(--gf-accent); }
+html:not(#nv-b) .mq-air:first-child .mq-tl i { background: var(--gf-bg, #0B0F1C); }
+html:not(#nv-b) .mq-air.is-soon:first-child .mq-tl i { background: var(--gf-accent); }
+@media (max-width: 767px) {
+    html:not(#nv-b) .mq-air, html:not(#nv-b) .mq-air:last-child { width: 132px !important; padding-right: 14px !important; }
+    html:not(#nv-b) .mq-air .mq-pw, html:not(#nv-b) .mq-air .mq-poster { width: 132px; height: 198px; }
+    html:not(#nv-b) .mq-air .mq-tl, html:not(#nv-b) .mq-air:last-child .mq-tl { margin-right: -14px !important; }
+    html:not(#nv-b) .mq-air:last-child .mq-tl::before { right: 14px; }
+}
+@media (min-width: 1024px) {
+    html:not(#nv-b) .mq-rail, html:not(#nv-b) #libraryCategories .library-grid { margin-left: 0 !important; margin-right: 0 !important; padding-left: 0 !important; padding-right: 0 !important; scroll-padding: 0; }
+}
+
+/* People, redesigned (v1.13.2): the same page as Library. A soft top
+   with the numbers along the bottom; the search sits on the page under
+   it, like Library's; sections are flat rows with thin lines. On wide
+   screens the sections sit in two columns so the page isn't empty. */
+html:not(#nv-b) #peoplePage .ppl-hero { padding-bottom: 50px !important; }
+@media (min-width: 1024px) { html:not(#nv-b) #peoplePage .ppl-hero { padding-bottom: 72px !important; } }
+html:not(#nv-b) #peoplePage .library-toolbar { margin-bottom: 4px; }
+@media (min-width: 1024px) { html:not(#nv-b) #peoplePage .library-toolbar { max-width: 620px; } }
+#peopleBody { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 56px; align-items: start; }
+#peopleBody > #peopleSearchResults { grid-column: 1 / -1; }
+#peopleBody > #peopleSearchResults:empty { display: none; }
+@media (min-width: 1200px) {
+    #peopleBody { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    #peopleBody > .ppl-sec:has(.mq-rail) { grid-column: 1 / -1; }
+}
+html:not(#nv-b) #peoplePage .ppl-sec { margin-top: 26px; }
+.ppl-none { margin: 0; padding: 14px 0; font: 500 14px var(--nv-body); color: var(--gf-mute); border-bottom: 1px solid var(--gf-line); }
+.ppl-step { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--gf-line); }
+.ppl-step:last-child { border-bottom: 0; }
+.ppl-step-ic, .ppl-av-ic { width: 44px; height: 44px; border-radius: 50%; flex: none; display: grid; place-items: center; background: rgba(143,180,255,.12) !important; color: var(--gf-accent); }
+.ppl-step-ic .icon, .ppl-av-ic .icon { width: 21px; height: 21px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ppl-row .mq-chev { margin-left: auto; }
+/* Watching now: posters with the friend's picture in the corner */
+.ppl-wtile { width: 132px; }
+@media (min-width: 1024px) { .ppl-wtile { width: 150px; } }
+.ppl-wav { position: absolute; left: 8px; bottom: 8px; width: 34px; height: 34px; border-radius: 50%; overflow: hidden; border: 2px solid var(--gf-panel); background: #1C2234; display: grid; place-items: center; font: 700 13px var(--nv-head); color: var(--gf-text); }
+.ppl-wav img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* v1.13.2: the page under each top area is no longer a rounded sheet
+   laid over it. The top fades straight into the page, so nothing reads
+   as a card on the page. */
+html:not(#nv-b) :is(.lib-body, .up-body, .home-body, .disc-body) {
+    margin-top: 0 !important; border-radius: 0 !important; box-shadow: none !important; border-top: 0 !important;
+}
+
+/* Home top (v1.13.2): what you're watching, not just numbers. */
+html:not(#nv-b) #homePage .home-hero { position: relative; isolation: isolate; overflow: hidden; }
+.home-backdrop {
+    position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background-size: cover; background-position: center 30%;
+    opacity: .34; filter: saturate(1.1);
+    -webkit-mask-image: linear-gradient(to left, #000 0%, rgba(0,0,0,.7) 40%, transparent 85%);
+            mask-image: linear-gradient(to left, #000 0%, rgba(0,0,0,.7) 40%, transparent 85%);
+    animation: nvFade .8s ease both;
+}
+html:not(#nv-b) #homePage .home-hero.has-art .lib-hero-shade { background: linear-gradient(180deg, rgba(8,10,20,.15) 0%, rgba(8,10,20,.35) 55%, var(--gf-panel) 100%) !important; }
+.home-art { display: none; }
+@media (min-width: 900px) {
+    html:not(#nv-b) #homePage .home-hero.has-art .home-hero-inner { max-width: calc(100% - 330px); }
+    .home-art {
+        display: flex; position: absolute; z-index: 1; right: var(--mq-pad); bottom: 36px;
+        flex-direction: row; align-items: flex-end; gap: 22px;
+        animation: nvFadeUp .6s var(--gf-ease) both;
+    }
+    .home-fan { position: relative; width: 196px; height: 228px; border: 0; padding: 0; background: none; cursor: pointer; flex: none; }
+    .home-fan-p {
+        position: absolute; bottom: 0; width: 132px; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 12px;
+        box-shadow: 0 24px 40px -18px rgba(0,0,0,.85); border: 1px solid rgba(255,255,255,.08);
+        transform-origin: 50% 100%;
+    }
+    .home-fan-p.p0 { left: 64px; z-index: 4; transform: rotate(3deg); }
+    .home-fan-p.p1 { left: 40px; z-index: 3; transform: rotate(-4deg) scale(.94); filter: brightness(.7); }
+    .home-fan-p.p2 { left: 16px; z-index: 2; transform: rotate(-10deg) scale(.88); filter: brightness(.5); }
+    .home-fan-p.p3 { left: 0;    z-index: 1; transform: rotate(-16deg) scale(.82); filter: brightness(.35); }
+    .home-next {
+        display: flex; flex-direction: column; gap: 4px; align-items: flex-start; text-align: left; width: 170px;
+        border: 0; background: none; padding: 0 0 6px; color: var(--gf-text); cursor: pointer; font: inherit;
+    }
+    .home-next .up-kicker { margin-bottom: 4px; }
+    .home-next b { font: 800 22px/1.1 var(--nv-head); letter-spacing: -.02em; color: #fff; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .home-next > span:last-child { font: 500 13px/1.35 var(--nv-body); color: var(--gf-sub); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+}
+@media (min-width: 1280px) {
+    html:not(#nv-b) #homePage .home-hero.has-art .home-hero-inner { max-width: calc(100% - 420px); }
+    .home-fan { width: 232px; height: 270px; }
+    .home-fan-p { width: 158px; }
+    .home-fan-p.p0 { left: 74px; } .home-fan-p.p1 { left: 48px; } .home-fan-p.p2 { left: 22px; }
+    .home-next { width: 190px; }
+}
+/* Airing soon tiles are exactly the size of the Continue watching tiles,
+   with the same 14px gap (Hanu). */
+html:not(#nv-b) .mq-air, html:not(#nv-b) .mq-air:last-child { width: 158px !important; padding: 0 14px 0 0 !important; }
+html:not(#nv-b) .mq-air .mq-pw, html:not(#nv-b) .mq-air .mq-poster { width: 158px !important; height: auto !important; aspect-ratio: 2 / 3 !important; }
+html:not(#nv-b) .mq-air .mq-tl, html:not(#nv-b) .mq-air:last-child .mq-tl { margin-right: -14px !important; }
+html:not(#nv-b) .mq-air:last-child .mq-tl::before { right: 14px !important; }
+@media (min-width: 1024px) {
+    html:not(#nv-b) .mq-air, html:not(#nv-b) .mq-air:last-child { width: 180px !important; }
+    html:not(#nv-b) .mq-air .mq-pw, html:not(#nv-b) .mq-air .mq-poster { width: 180px !important; }
+}
+html:not(#nv-b) .mq-rail-air { gap: 0 !important; }
+/* Library split (v1.13.2): one Library tab on phones, TV shows and Movies
+   as menu items on computers (where the switch at the top isn't needed). */
+@media (max-width: 1023px) { html:not(#nv-b) .nav-lib-split { display: none !important; } }
+@media (min-width: 1024px) {
+    html:not(#nv-b) #navLibrary { display: none !important; }
+    html:not(#nv-b) #libraryPage #libraryFilterRow { display: none !important; }
+    html:not(#nv-b) #libraryPage .lib-tabs-row { justify-content: flex-end; }
+}
+#peoplePage .search-box { background: var(--gf-raise) !important; border: 1px solid var(--gf-line-strong) !important; box-shadow: none !important; transition: border-color .2s ease, background .2s ease, box-shadow .2s ease; }
+#peoplePage .search-box:focus-within { background: var(--gf-raise-2) !important; border-color: var(--gf-accent) !important; box-shadow: 0 0 0 3px rgba(143,180,255,.18) !important; }
+#peoplePage .search-box input { color: var(--gf-text) !important; background: transparent !important; }
+#peoplePage .search-box input::placeholder { color: var(--gf-mute) !important; }
+#peoplePage .search-box .icon { stroke: var(--gf-mute) !important; }
+#peoplePage .search-box::after { display: none !important; }
+#peoplePage .search-clear-btn .icon { stroke: var(--gf-sub) !important; }
+body:has(#peoplePage.active), html:has(#peoplePage.active) { background: var(--gf-panel) !important; }
+#peoplePage { padding: 0 !important; color: var(--gf-text); }
+#peoplePage > * { max-width: none !important; }
+
+/* Settings (v1.13.2), Marquee: your avatar glows softly behind the top,
+   a row of round quick actions sits straight on the page, the page is
+   flat (no rounded sheet over the top) and every row's icon is a round
+   accent mark, like People. */
+html:not(#nv-b) #settingsModal .sv-hero { position: relative; isolation: isolate; overflow: hidden; }
+html:not(#nv-b) #settingsModal .sv-hero::before {
+    content: ""; position: absolute; inset: -30%; z-index: -1; pointer-events: none;
+    background-image: var(--sv-img, none); background-size: cover; background-position: center;
+    filter: blur(60px) saturate(1.2); opacity: .32;
+}
+html:not(#nv-b) #settingsModal .sv-body { margin-top: 0 !important; border-radius: 0 !important; box-shadow: none !important; padding-top: 8px !important; }
+.sv-quick { display: flex; gap: 6px; justify-content: space-between; padding: 6px 0 22px; border-bottom: 1px solid var(--gf-line); margin-bottom: 6px; }
+.sv-q { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; border: 0; background: none; padding: 0; color: var(--gf-sub); font: 600 12.5px var(--nv-body); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.sv-q-ic { width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; background: rgba(143,180,255,.12); color: var(--gf-accent); transition: background .2s ease; }
+.sv-q-ic .icon { width: 23px; height: 23px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.sv-q:active .sv-q-ic { background: rgba(143,180,255,.24); }
+@media (min-width: 1024px) {
+    .sv-quick { justify-content: flex-start; gap: 34px; padding: 14px 0 26px; }
+    .sv-q { flex: none; width: 64px; }
+    .sv-q-ic { width: 58px; height: 58px; }
+}
+html:not(#nv-b) #settingsModal .sv-ic { border-radius: 50% !important; background: rgba(143,180,255,.12) !important; }
+html:not(#nv-b) #settingsModal .sv-ic .icon { stroke: var(--gf-accent) !important; }
+html:not(#nv-b) #settingsModal .sv-row.danger .sv-ic { background: rgba(239,68,68,.14) !important; }
+html:not(#nv-b) #settingsModal .sv-row.danger .sv-ic .icon { stroke: #FF8F8F !important; }
+html:not(#nv-b) #settingsModal .sv-avatar .large-avatar { box-shadow: 0 18px 36px -14px rgba(0,0,0,.8) !important; }
+
+/* v1.13.2: show, film and episode pictures fill the full width with no
+   dark bars at the sides. TMDB backdrops are 16:9, so a 16:9 box shows
+   the whole picture with nothing cut off; the height follows the width.
+   The shade matches the picture exactly (it was narrower, which left an
+   unshaded strip on the right). */
+@media (min-width: 1024px) {
+    html:not(#nv-b) :is(#detailsModal #modalBackdropHeader, #episodeDetailsModal #episodeModalBackdrop)::before { max-height: none !important; background-size: cover !important; }
+    html:not(#nv-b) :is(#detailsModal, #episodeDetailsModal) .modal-backdrop-overlay { max-height: none !important; }
+    html:not(#nv-b) #detailsModal #modalBackdropHeader.is-poster-fill::before { background-size: contain !important; }
+}
+html:not(#nv-b) :is(#detailsModal, #episodeDetailsModal) .modal-backdrop-overlay { width: 100% !important; aspect-ratio: 16 / 9 !important; height: auto !important; left: 0 !important; right: 0 !important; }
+html:not(#nv-b) #settingsModal .sv-hero::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 90px; z-index: -1; pointer-events: none; background: linear-gradient(to bottom, rgba(14,18,32,0), var(--gf-panel)); }
+/* Upcoming: "No date yet" (v1.13.2) */
+html:not(#nv-b) .up-nodate-label { margin-top: 30px !important; }
+.up-nodate-poster { width: 40px; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 6px; flex: none; }
+.up-nodate .mq-row { gap: 14px; padding: 10px 0; }
+
+/* v1.13.2: the episode window is the same size as the show and film
+   window on computers (and the person window too), beside the menu.
+   The title block and everything under it share one left edge. */
+@media (min-width: 1024px) {
+    html:not(#nv-b) #episodeDetailsModal { left: var(--nv-side) !important; width: auto !important; background: rgba(10,16,40,.35) !important; align-items: center !important; justify-content: center !important; }
+    html:not(#nv-b) #episodeDetailsModal .modal-sheet {
+        width: min(1100px, 94%) !important; max-width: none !important; height: 94vh !important; max-height: 94vh !important;
+        border-radius: 22px !important; box-shadow: 0 40px 80px -30px rgba(0,0,0,.7) !important; overflow-y: auto !important;
+    }
+}
+html:not(#nv-b) :is(#detailsModal, #episodeDetailsModal) .modal-content { padding-left: var(--mq-pad) !important; padding-right: var(--mq-pad) !important; }
+html:not(#nv-b) #detailsModal .modal-hero-title-container,
+html:not(#nv-b) #episodeDetailsModal .ep-hero-text { padding-left: var(--mq-pad) !important; padding-right: var(--mq-pad) !important; }
+html:not(#nv-b) #episodeDetailsModal #episodeModalTitle { } @media (min-width: 1024px) { html:not(#nv-b) #episodeDetailsModal #episodeModalTitle { font-size: 46px !important; } }
+
+/* Notices (v1.0.0): the error message is as wide as its words (up to a
+   comfortable line length), never covers the menu on computers, and
+   matches the app: the page colour, a thin line, a round icon. */
+html:not(#nv-b) .error-toast {
+    width: max-content !important; max-width: min(440px, calc(100vw - 32px)) !important;
+    padding: 12px 18px 12px 12px !important; border-radius: 16px !important; gap: 12px !important;
+    font: 600 14px/1.4 var(--nv-body) !important; letter-spacing: 0 !important; text-align: left;
+    background: rgba(21,26,41,.97) !important; border: 1px solid var(--gf-line-strong, #333B52) !important;
+}
+html:not(#nv-b) .error-toast-icon { width: 30px !important; height: 30px !important; border-radius: 50% !important; }
+html:not(#nv-b) .error-toast-icon .icon { width: 16px !important; height: 16px !important; stroke-width: 2.4 !important; }
+@media (min-width: 1024px) {
+    html:not(#nv-b) .error-toast {
+        left: calc(var(--nv-side) + (100vw - var(--nv-side)) / 2) !important; bottom: 28px !important;
+        max-width: min(460px, calc(100vw - var(--nv-side) - 48px)) !important;
+    }
+}
+
+/* Settings as a page (v1.0.0) */
+body:has(#settingsModal.active), html:has(#settingsModal.active) { background: var(--gf-panel) !important; }
+#settingsModal.page { padding: 0 !important; color: var(--gf-text); background: var(--gf-panel); }
+#settingsModal.page > * { max-width: none !important; }
+#settingsModal.page .settings-v2 { min-height: 100vh; min-height: 100dvh; }
+html:not(#nv-b) #settingsModal .sv-back { position: relative; z-index: 2; margin: 0 0 12px -6px; }
+html:not(#nv-b) #settingsModal .sv-body { padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px)) !important; }
+@media (min-width: 1024px) {
+    html:not(#nv-b) #settingsModal .sv-body { padding-bottom: 64px !important; }
+    html:not(#nv-b) .sidebar-account.active { background: rgba(143,180,255,.1) !important; }
+}

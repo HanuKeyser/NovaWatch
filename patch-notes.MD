@@ -1,3 +1,50 @@
+# NovaWatch — v1.0.0
+
+Version numbers start again from here: this release is 1.0.0, and the next ones are 1.0.1, 1.0.2 and so on. The notes for the earlier numbers (up to v1.13.1) stay below as history.
+
+## Home
+
+- **Top of Home** – Shows what you're watching: on computers a fan of the posters you're in the middle of, with what's up next beside them, and on every screen the next show's picture glows softly behind it.
+- **Airing soon** – Every poster is exactly the size of the Continue watching posters and lines up on the timeline. The extra "In 6 days" tag on the poster is gone, since the date line already says it.
+- **No hover movement** – Posters no longer lift or grow when the pointer is over them, anywhere in the app.
+
+## Library
+
+- **TV shows and Movies apart** – On computers they're two items in the menu, each with its own count. On phones, Library has a TV shows / Movies switch at the top.
+
+## People
+
+- **Redesigned** – The same page as Library: numbers along the bottom of the top, the search on the page under it, and flat rows. When you're new, it shows how following works and your own profile, instead of a mostly empty page.
+- **Watching now** – What the people you follow are watching, as posters with their picture in the corner.
+
+## Settings
+
+- **A page, not a window** – Settings is now a page like Home and Library, with your profile at the top and no close button. On computers it opens beside the menu from your name at the bottom of the menu; on phones from the gear on Home, with a Home button to go back.
+- **New look** – Your avatar glows softly behind the top, a row of round quick actions (Avatar, Name, People, Awards, Help) sits under it, and every row has a round icon.
+
+## Show, film and episode windows
+
+- **Same size** – Episode windows are now the same size as show and film windows on computers.
+- **Whole picture, full width** – No dark bars at the sides and no stray strip on the right.
+- **Lined up** – The title and everything under it share one left edge.
+
+## Upcoming
+
+- **No date yet** – Shows in your library that are coming back but have no dated episode on TMDB yet now show in their own list, instead of being left out.
+
+## Fixes
+
+- **Username** – NovaWatch no longer asks you to choose a username when you already have one. It now checks your account on the server and your public profile first, and never asks while you're offline.
+- **Public profile** – If your profile couldn't be saved because your username record had gone missing, NovaWatch now restores it and tries again.
+- **Error messages** – They're now only as wide as their words, sit beside the menu on computers instead of over it, and match the app's look.
+
+## Everywhere
+
+- **Flat pages** – The page under each top area is no longer a rounded sheet laid over it.
+- **Wording** – Buttons like Add to library and Mark as unwatched use the same sentence style as the rest.
+
+---
+
 # NovaWatch — v1.13.1
 
 ## People

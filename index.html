@@ -323,7 +323,7 @@
             <div class="lib-hero-shade"></div>
             <div class="lib-hero-inner">
                 <div class="up-kicker">your library</div>
-                <div class="lib-title">Library</div>
+                <div class="lib-title" id="libTitle">TV shows</div>
                 <div class="up-stats lib-stats" id="libStats"></div>
             </div>
         </header>
@@ -423,18 +423,24 @@
      and who follows you. A person opens like a show does.
 ================================================     -->
 <main id="peoplePage" class="page">
-    <div class="ppl-v2">
-        <header class="ppl-hero lib-hero">
+    <div class="lib-v2 ppl-v2">
+        <!-- Same shape as Library: a soft glow with the numbers along the
+             bottom, then the page itself with the search at the top. -->
+        <header class="lib-hero ppl-hero">
             <div class="nv-glow nv-glow-people" aria-hidden="true"></div>
             <div class="lib-hero-shade"></div>
             <div class="lib-hero-inner">
                 <button class="ppl-back" type="button" onclick="showPage('discover')" aria-label="Back to Explore">
                     <svg class="icon" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg><span>Explore</span>
                 </button>
-                <div class="up-kicker">people</div>
-                <div class="lib-title" id="peopleTitle">Friends</div>
+                <div class="up-kicker">find and follow</div>
+                <div class="lib-title" id="peopleTitle">People</div>
                 <div class="up-stats lib-stats" id="pplStats"></div>
-                <div class="search-box ppl-search">
+            </div>
+        </header>
+        <div class="lib-body ppl-body">
+            <div class="library-toolbar">
+                <div class="search-box">
                     <svg class="icon search-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
                     <input id="peopleSearchInput" type="text" inputmode="search" placeholder="Search by @username" autocomplete="off" autocapitalize="off" enterkeyhint="search" aria-label="Search by username" oninput="onPeopleSearchInput(this.value)">
                     <button class="search-clear-btn" type="button" onclick="clearSearch('peopleSearchInput'); runPeopleSearch('')" aria-label="Clear search">
@@ -442,8 +448,195 @@
                     </button>
                 </div>
             </div>
+            <div id="peopleBody"></div>
+        </div>
+    </div>
+</main>
+
+<!-- Settings (v1.0.0) is a page like the others: your profile and settings,
+     beside the menu on computers, with no close button. -->
+<main id="settingsModal" class="page settings-page">
+    <div class="settings-v2">
+        <!-- Hero: who you are and a few headline numbers (filled by
+             renderSettingsExtras). The poster wall is kept for sign-in only. -->
+        <header class="sv-hero">
+            <div class="nv-glow nv-glow-settings" aria-hidden="true"></div>
+            <div class="sv-hero-shade"></div>
+            <button class="ppl-back sv-back" type="button" onclick="showPage('home')" aria-label="Back to Home"><svg class="icon" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg><span>Home</span></button>
+            <div class="sv-hero-inner">
+                <button class="avatar-edit-wrap sv-avatar" onclick="openAvatarPicker()" aria-label="Change avatar">
+                    <div class="large-avatar" id="settingsAvatar">G</div>
+                    <div class="avatar-edit-badge"><svg class="icon icon-small" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></div>
+                </button>
+                <div class="sv-id">
+                    <div class="sv-kicker">your space</div>
+                    <button class="settings-name-edit" onclick="openEditDisplayNameModal()" aria-label="Edit display name">
+                        <span class="home-name" id="settingsName">Guest</span>
+                        <svg class="icon icon-small" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                    </button>
+                    <div class="sv-handles">
+                        <span class="home-subtitle" id="settingsUsernameSubtitle" style="display: none;"></span>
+                        <span class="home-subtitle" id="settingsEmailSubtitle">Guest Account</span>
+                        <span class="sv-since" id="settingsSinceLine"></span>
+                    </div>
+                </div>
+            </div>
+            <div class="sv-stats" id="settingsStats"></div>
         </header>
-        <div class="lib-body ppl-body" id="peopleBody"></div>
+
+        <div class="sv-body">
+            <!-- v1.13.2: quick actions, round buttons straight on the page. -->
+            <div class="sv-quick">
+                <button class="sv-q" type="button" onclick="openAvatarPicker()"><span class="sv-q-ic"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c.9 1.2 2.1 1.8 3.5 1.8s2.6-.6 3.5-1.8"/><path d="M9 9.5h.01M15 9.5h.01"/></svg></span><span>Avatar</span></button>
+                <button class="sv-q" type="button" onclick="openEditDisplayNameModal()"><span class="sv-q-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></span><span>Name</span></button>
+                <button class="sv-q" type="button" onclick="closeAllOverlays(); openPeople()"><span class="sv-q-ic"><svg class="icon" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.6c2.6.2 4.4 1.9 5 4.9"/></svg></span><span>People</span></button>
+                <button class="sv-q" type="button" onclick="openAchievementsModal()"><span class="sv-q-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg></span><span>Awards</span></button>
+                <button class="sv-q" type="button" onclick="openFaq()"><span class="sv-q-ic"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.8-.9 1.4v.6"/><path d="M12 17h.01"/></svg></span><span>Help</span></button>
+            </div>
+            <!-- Quick tiles: the four things people open Settings for most. -->
+            <div class="sv-sections">
+            <section class="sv-section">
+            <div class="sv-label">your app</div>
+            <button class="sv-row sv-row-ach" onclick="openAchievementsModal()">
+                <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg></span>
+                <span class="sv-row-text"><span class="sv-row-title">Achievements</span><span class="sv-row-sub" id="achievementsRowSub">0 unlocked</span></span>
+                <svg class="icon sv-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+            <button class="sv-row sv-row-region" onclick="openRegionPicker()">
+                <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span>
+                <span class="sv-row-text"><span class="sv-row-title">Streaming region</span><span class="sv-row-sub" id="regionPillBtn">Region</span></span>
+                <svg class="icon sv-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+            <button class="sv-row sv-row-lib" onclick="openLibraryDisplayModal()">
+                <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span>
+                <span class="sv-row-text"><span class="sv-row-title">Library display</span><span class="sv-row-sub" id="settingsLibDisplaySub">Categories</span></span>
+                <svg class="icon sv-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+            <button class="sv-row sv-row-install" id="settingsInstallTile" onclick="openInstallInstructions()">
+                <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg></span>
+                <span class="sv-row-text"><span class="sv-row-title">Install app</span><span class="sv-row-sub" id="settingsInstallSub">Add to Home Screen</span></span>
+                <svg class="icon sv-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+            </section>
+
+
+            <section class="sv-section">
+            <div class="sv-label">profile</div>
+            <button class="sv-row " onclick="openEditDisplayNameModal()">
+                <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+                <span class="sv-row-text"><span class="sv-row-title">Display name</span><span class="sv-row-sub" id="settingsDisplayNameLine"></span></span>
+                <svg class="icon sv-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+            <button class="sv-row " onclick="copySettingsUsername()">
+                <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/></svg></span>
+                <span class="sv-row-text"><span class="sv-row-title">Username</span><span class="sv-row-sub" id="settingsUsernameLine">Not set</span></span>
+                <span class="sv-pill" id="settingsCopyLabel">Copy</span>
+            </button>
+            <div class="sv-row ">
+                <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 7l-10 6L2 7"/></svg></span>
+                <span class="sv-row-text"><span class="sv-row-title">Email</span><span class="sv-row-sub" id="settingsEmailLine">—</span></span>
+                
+            </div>
+            <div class="sv-row ">
+                <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3L21 2M17 6l3 3M15 8l2 2"/></svg></span>
+                <span class="sv-row-text"><span class="sv-row-title">Sign-in method</span><span class="sv-row-sub" id="settingsProviderLine">—</span></span>
+                
+            </div>
+            <div class="sv-row ">
+                <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span>
+                <span class="sv-row-text"><span class="sv-row-title">Member since</span><span class="sv-row-sub" id="settingsMemberLine">—</span></span>
+                
+            </div>
+            </section>
+
+            <section class="sv-section sv-privacy">
+            <div class="sv-label">privacy</div>
+            <button class="sv-row" type="button" onclick="closeAllOverlays(); openPeople()">
+                <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.6c2.6.2 4.4 1.9 5 4.9"/></svg></span>
+                <span class="sv-row-text"><span class="sv-row-title">People</span><span class="sv-row-sub">Anyone can find you by your username. Follow requests and who you follow.</span></span>
+                <span class="nav-count ppl-badge" hidden></span>
+                <svg class="icon sv-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+            <div class="sv-row">
+                <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="10" r="3"/><path d="M6.2 18.6a7 7 0 0 1 11.6 0"/></svg></span>
+                <span class="sv-row-text"><span class="sv-row-title">Show profile picture</span><span class="sv-row-sub">Your avatar on your profile and in search.</span></span>
+                <button class="nv-switch" id="privAvatar" type="button" role="switch" aria-checked="false" aria-label="Show profile picture" onclick="togglePrivacy('showAvatar')"><span></span></button>
+            </div>
+            <div class="sv-row">
+                <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span>
+                <span class="sv-row-text"><span class="sv-row-title">Show my library</span><span class="sv-row-sub">Only people you accept as followers see it. Titles and progress only, never dates or account details.</span></span>
+                <button class="nv-switch" id="privLibrary" type="button" role="switch" aria-checked="false" aria-label="Show my library" onclick="togglePrivacy('showLibrary')"><span></span></button>
+            </div>
+            </section>
+
+            <section class="sv-section">
+            <div class="sv-label">watching</div>
+            <div class="sv-row ">
+                <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span>
+                <span class="sv-row-text"><span class="sv-row-title">Release alerts</span><span class="sv-row-sub">New episodes and films from your library.</span></span>
+                <button class="hero-pill-btn" id="notificationBtn" onclick="requestNotificationPermission()">Enable</button>
+            </div>
+            <button class="sv-row " onclick="refreshLibraryFromSettings()">
+                <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5M3 21v-5h5"/></svg></span>
+                <span class="sv-row-text"><span class="sv-row-title">Refresh show info</span><span class="sv-row-sub" id="settingsRefreshLine">Update episodes, dates and posters from TMDB.</span></span>
+                <span class="sv-pill" id="settingsRefreshLabel">Refresh</span>
+            </button>
+            </section>
+
+            <section class="sv-section">
+            <div class="sv-label">account &amp; data</div>
+            <button class="sv-row " onclick="exportLibraryData()">
+                <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/></svg></span>
+                <span class="sv-row-text"><span class="sv-row-title">Export my data</span><span class="sv-row-sub">Download your library and history as a file.</span></span>
+                <svg class="icon sv-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+            <button class="sv-row " id="settingsPasswordRow" onclick="sendPasswordResetFromSettings()">
+                <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3L21 2M17 6l3 3M15 8l2 2"/></svg></span>
+                <span class="sv-row-text"><span class="sv-row-title">Change password</span><span class="sv-row-sub" id="settingsPasswordLine">Email yourself a reset link.</span></span>
+                <svg class="icon sv-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+            <button class="sv-row " onclick="handleSignOut()">
+                <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg></span>
+                <span class="sv-row-text"><span class="sv-row-title">Sign out</span></span>
+                <svg class="icon sv-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+            <button class="sv-row danger" onclick="handleDeleteAccount()">
+                <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M3 6h18M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></span>
+                <span class="sv-row-text"><span class="sv-row-title">Delete account</span><span class="sv-row-sub">Permanently removes your account and library.</span></span>
+                <svg class="icon sv-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+            </section>
+
+            <section class="sv-section">
+            <div class="sv-label">app</div>
+            <button class="sv-row " onclick="checkForUpdatesFromSettings()">
+                <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></span>
+                <span class="sv-row-text"><span class="sv-row-title">Check for updates</span><span class="sv-row-sub" id="settingsUpdateLine">NovaWatch updates itself automatically.</span></span>
+                <svg class="icon sv-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+            <button class="sv-row " onclick="openFaq()">
+                <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span>
+                <span class="sv-row-text"><span class="sv-row-title">Questions &amp; answers</span><span class="sv-row-sub">How tracking, alerts, privacy and your account work.</span></span>
+                <svg class="icon sv-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+            <button class="sv-row " onclick="openPageOverlay('privacy-terms/')">
+                <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6l8-4z"/><path d="M9 12l2 2 4-4"/></svg></span>
+                <span class="sv-row-text"><span class="sv-row-title">Privacy &amp; Terms</span></span>
+                <svg class="icon sv-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+            <div class="sv-row ">
+                <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg></span>
+                <span class="sv-row-text"><span class="sv-row-title">Version</span></span>
+                <span class="settings-row-value" id="appVersionLabel"></span>
+            </div>
+            <div class="sv-row ">
+                <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="2"/><path d="M7 2v20M17 2v20M2 12h20M2 7h5M2 17h5M17 17h5M17 7h5"/></svg></span>
+                <span class="sv-row-text"><span class="sv-row-title">Data sources</span><span class="sv-row-sub">Show and film data from TMDB. Streaming info from JustWatch. This product uses the TMDB API but is not endorsed or certified by TMDB.</span><picture class="sv-tmdb-logo"><source media="(min-width: 768px)" srcset="https://www.themoviedb.org/assets/v4/logos/v2/blue_long_2-9665a76b1ae401a510ec1e0ca40ddcb3b0cfe45f1d51b77a308fea0845885648.svg"><img src="https://www.themoviedb.org/assets/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg" alt="The Movie Database (TMDB)" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;var p=this.parentNode;p.querySelectorAll('source').forEach(function(x){x.remove()});this.src='images/tmdb-logo.png'"></picture></span>
+                
+            </div>
+            </section>
+            </div>
+        </div>
     </div>
 </main>
 
@@ -471,6 +664,18 @@
         <svg class="icon" viewBox="0 0 24 24"><rect x="3.5" y="7.5" width="17" height="13" rx="2"/><path d="M6 4.5h12"/><path d="M10 11.5l4.5 2.5-4.5 2.5z"/></svg>
         <span class="nav-label">Library</span>
         <span class="nav-count" id="navCountLibrary"></span>
+    </button>
+    <!-- Computers only (v1.13.2): the library as two menu items. Phones
+         keep one Library tab with a TV shows / Movies switch inside it. -->
+    <button id="navLibraryTv" class="nav-button nav-lib-split" onclick="showPage('library', 'tv')">
+        <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12.5" rx="2"/><path d="M8.5 21h7M9 2.8l3 3.2 3-3.2"/></svg>
+        <span class="nav-label">TV shows</span>
+        <span class="nav-count" id="navCountLibraryTv"></span>
+    </button>
+    <button id="navLibraryMovies" class="nav-button nav-lib-split" onclick="showPage('library', 'movie')">
+        <svg class="icon" viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M7.5 4v16M16.5 4v16M3.5 9h4M3.5 15h4M16.5 9h4M16.5 15h4"/></svg>
+        <span class="nav-label">Movies</span>
+        <span class="nav-count" id="navCountLibraryMovies"></span>
     </button>
     <button id="navUpcoming" class="nav-button" onclick="showPage('upcoming')">
         <svg class="icon" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M12 13v2.5l1.8 1"/></svg>
@@ -592,10 +797,10 @@
             <p id="episodeModalDescription" class="modal-description"></p>
             <div class="modal-stack">
                 <button id="episodeWatchedToggleBtn" class="action-button primary" onclick="toggleCurrentEpisodeWatched()">
-                    Mark as Watched
+                    Mark as watched
                 </button>
                 <button id="episodeMarkUpToHereBtn" class="action-button" onclick="markWatchedUpToCurrentEpisode()" style="display: none;">
-                    Mark Watched Up to Here
+                    Mark watched up to here
                 </button>
                 <button id="episodeTrailerBtn" class="action-button trailer" onclick="playEpisodeTrailer()" hidden>
                     <svg class="icon icon-small trailer-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg><span>Play trailer</span>
@@ -770,184 +975,6 @@
      Account actions & preferences, reached by tapping the gear icon
      on Home's hero card instead of permanently occupying Home space.
 ================================================     -->
-<div id="settingsModal" class="modal" onclick="closeSettingsOutside(event)">
-    <div class="modal-sheet">
-        <div class="settings-v2">
-            <!-- Hero: who you are and a few headline numbers (filled by
-                 renderSettingsExtras). The poster wall is kept for sign-in only. -->
-            <header class="sv-hero">
-                <div class="nv-glow nv-glow-settings" aria-hidden="true"></div>
-                <div class="sv-hero-shade"></div>
-                <button class="sv-close" onclick="closeSettingsSheet()" aria-label="Close settings"><svg class="icon" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
-                <div class="sv-hero-inner">
-                    <button class="avatar-edit-wrap sv-avatar" onclick="openAvatarPicker()" aria-label="Change avatar">
-                        <div class="large-avatar" id="settingsAvatar">G</div>
-                        <div class="avatar-edit-badge"><svg class="icon icon-small" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></div>
-                    </button>
-                    <div class="sv-id">
-                        <div class="sv-kicker">your space</div>
-                        <button class="settings-name-edit" onclick="openEditDisplayNameModal()" aria-label="Edit display name">
-                            <span class="home-name" id="settingsName">Guest</span>
-                            <svg class="icon icon-small" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
-                        </button>
-                        <div class="sv-handles">
-                            <span class="home-subtitle" id="settingsUsernameSubtitle" style="display: none;"></span>
-                            <span class="home-subtitle" id="settingsEmailSubtitle">Guest Account</span>
-                            <span class="sv-since" id="settingsSinceLine"></span>
-                        </div>
-                    </div>
-                </div>
-                <div class="sv-stats" id="settingsStats"></div>
-            </header>
-
-            <div class="sv-body">
-                <!-- Quick tiles: the four things people open Settings for most. -->
-                <div class="sv-sections">
-                <section class="sv-section">
-                <div class="sv-label">your app</div>
-                <button class="sv-row sv-row-ach" onclick="openAchievementsModal()">
-                    <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg></span>
-                    <span class="sv-row-text"><span class="sv-row-title">Achievements</span><span class="sv-row-sub" id="achievementsRowSub">0 unlocked</span></span>
-                    <svg class="icon sv-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
-                </button>
-                <button class="sv-row sv-row-region" onclick="openRegionPicker()">
-                    <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span>
-                    <span class="sv-row-text"><span class="sv-row-title">Streaming region</span><span class="sv-row-sub" id="regionPillBtn">Region</span></span>
-                    <svg class="icon sv-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
-                </button>
-                <button class="sv-row sv-row-lib" onclick="openLibraryDisplayModal()">
-                    <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span>
-                    <span class="sv-row-text"><span class="sv-row-title">Library display</span><span class="sv-row-sub" id="settingsLibDisplaySub">Categories</span></span>
-                    <svg class="icon sv-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
-                </button>
-                <button class="sv-row sv-row-install" id="settingsInstallTile" onclick="openInstallInstructions()">
-                    <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg></span>
-                    <span class="sv-row-text"><span class="sv-row-title">Install app</span><span class="sv-row-sub" id="settingsInstallSub">Add to Home Screen</span></span>
-                    <svg class="icon sv-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
-                </button>
-                </section>
-
-
-                <section class="sv-section">
-                <div class="sv-label">profile</div>
-                <button class="sv-row " onclick="openEditDisplayNameModal()">
-                    <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
-                    <span class="sv-row-text"><span class="sv-row-title">Display name</span><span class="sv-row-sub" id="settingsDisplayNameLine"></span></span>
-                    <svg class="icon sv-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
-                </button>
-                <button class="sv-row " onclick="copySettingsUsername()">
-                    <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/></svg></span>
-                    <span class="sv-row-text"><span class="sv-row-title">Username</span><span class="sv-row-sub" id="settingsUsernameLine">Not set</span></span>
-                    <span class="sv-pill" id="settingsCopyLabel">Copy</span>
-                </button>
-                <div class="sv-row ">
-                    <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 7l-10 6L2 7"/></svg></span>
-                    <span class="sv-row-text"><span class="sv-row-title">Email</span><span class="sv-row-sub" id="settingsEmailLine">—</span></span>
-                    
-                </div>
-                <div class="sv-row ">
-                    <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3L21 2M17 6l3 3M15 8l2 2"/></svg></span>
-                    <span class="sv-row-text"><span class="sv-row-title">Sign-in method</span><span class="sv-row-sub" id="settingsProviderLine">—</span></span>
-                    
-                </div>
-                <div class="sv-row ">
-                    <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span>
-                    <span class="sv-row-text"><span class="sv-row-title">Member since</span><span class="sv-row-sub" id="settingsMemberLine">—</span></span>
-                    
-                </div>
-                </section>
-
-                <section class="sv-section sv-privacy">
-                <div class="sv-label">privacy</div>
-                <button class="sv-row" type="button" onclick="closeAllOverlays(); openPeople()">
-                    <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.6c2.6.2 4.4 1.9 5 4.9"/></svg></span>
-                    <span class="sv-row-text"><span class="sv-row-title">People</span><span class="sv-row-sub">Anyone can find you by your username. Follow requests and who you follow.</span></span>
-                    <span class="nav-count ppl-badge" hidden></span>
-                    <svg class="icon sv-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
-                </button>
-                <div class="sv-row">
-                    <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="10" r="3"/><path d="M6.2 18.6a7 7 0 0 1 11.6 0"/></svg></span>
-                    <span class="sv-row-text"><span class="sv-row-title">Show profile picture</span><span class="sv-row-sub">Your avatar on your profile and in search.</span></span>
-                    <button class="nv-switch" id="privAvatar" type="button" role="switch" aria-checked="false" aria-label="Show profile picture" onclick="togglePrivacy('showAvatar')"><span></span></button>
-                </div>
-                <div class="sv-row">
-                    <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span>
-                    <span class="sv-row-text"><span class="sv-row-title">Show my library</span><span class="sv-row-sub">Only people you accept as followers see it. Titles and progress only, never dates or account details.</span></span>
-                    <button class="nv-switch" id="privLibrary" type="button" role="switch" aria-checked="false" aria-label="Show my library" onclick="togglePrivacy('showLibrary')"><span></span></button>
-                </div>
-                </section>
-
-                <section class="sv-section">
-                <div class="sv-label">watching</div>
-                <div class="sv-row ">
-                    <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span>
-                    <span class="sv-row-text"><span class="sv-row-title">Release alerts</span><span class="sv-row-sub">New episodes and films from your library.</span></span>
-                    <button class="hero-pill-btn" id="notificationBtn" onclick="requestNotificationPermission()">Enable</button>
-                </div>
-                <button class="sv-row " onclick="refreshLibraryFromSettings()">
-                    <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5M3 21v-5h5"/></svg></span>
-                    <span class="sv-row-text"><span class="sv-row-title">Refresh show info</span><span class="sv-row-sub" id="settingsRefreshLine">Update episodes, dates and posters from TMDB.</span></span>
-                    <span class="sv-pill" id="settingsRefreshLabel">Refresh</span>
-                </button>
-                </section>
-
-                <section class="sv-section">
-                <div class="sv-label">account &amp; data</div>
-                <button class="sv-row " onclick="exportLibraryData()">
-                    <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/></svg></span>
-                    <span class="sv-row-text"><span class="sv-row-title">Export my data</span><span class="sv-row-sub">Download your library and history as a file.</span></span>
-                    <svg class="icon sv-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
-                </button>
-                <button class="sv-row " id="settingsPasswordRow" onclick="sendPasswordResetFromSettings()">
-                    <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3L21 2M17 6l3 3M15 8l2 2"/></svg></span>
-                    <span class="sv-row-text"><span class="sv-row-title">Change password</span><span class="sv-row-sub" id="settingsPasswordLine">Email yourself a reset link.</span></span>
-                    <svg class="icon sv-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
-                </button>
-                <button class="sv-row " onclick="handleSignOut()">
-                    <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg></span>
-                    <span class="sv-row-text"><span class="sv-row-title">Sign out</span></span>
-                    <svg class="icon sv-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
-                </button>
-                <button class="sv-row danger" onclick="handleDeleteAccount()">
-                    <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M3 6h18M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></span>
-                    <span class="sv-row-text"><span class="sv-row-title">Delete account</span><span class="sv-row-sub">Permanently removes your account and library.</span></span>
-                    <svg class="icon sv-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
-                </button>
-                </section>
-
-                <section class="sv-section">
-                <div class="sv-label">app</div>
-                <button class="sv-row " onclick="checkForUpdatesFromSettings()">
-                    <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></span>
-                    <span class="sv-row-text"><span class="sv-row-title">Check for updates</span><span class="sv-row-sub" id="settingsUpdateLine">NovaWatch updates itself automatically.</span></span>
-                    <svg class="icon sv-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
-                </button>
-                <button class="sv-row " onclick="openFaq()">
-                    <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span>
-                    <span class="sv-row-text"><span class="sv-row-title">Questions &amp; answers</span><span class="sv-row-sub">How tracking, alerts, privacy and your account work.</span></span>
-                    <svg class="icon sv-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
-                </button>
-                <button class="sv-row " onclick="openPageOverlay('privacy-terms/')">
-                    <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6l8-4z"/><path d="M9 12l2 2 4-4"/></svg></span>
-                    <span class="sv-row-text"><span class="sv-row-title">Privacy &amp; Terms</span></span>
-                    <svg class="icon sv-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
-                </button>
-                <div class="sv-row ">
-                    <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg></span>
-                    <span class="sv-row-text"><span class="sv-row-title">Version</span></span>
-                    <span class="settings-row-value" id="appVersionLabel"></span>
-                </div>
-                <div class="sv-row ">
-                    <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="2"/><path d="M7 2v20M17 2v20M2 12h20M2 7h5M2 17h5M17 17h5M17 7h5"/></svg></span>
-                    <span class="sv-row-text"><span class="sv-row-title">Data sources</span><span class="sv-row-sub">Show and film data from TMDB. Streaming info from JustWatch. This product uses the TMDB API but is not endorsed or certified by TMDB.</span><picture class="sv-tmdb-logo"><source media="(min-width: 768px)" srcset="https://www.themoviedb.org/assets/v4/logos/v2/blue_long_2-9665a76b1ae401a510ec1e0ca40ddcb3b0cfe45f1d51b77a308fea0845885648.svg"><img src="https://www.themoviedb.org/assets/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg" alt="The Movie Database (TMDB)" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;var p=this.parentNode;p.querySelectorAll('source').forEach(function(x){x.remove()});this.src='images/tmdb-logo.png'"></picture></span>
-                    
-                </div>
-                </section>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
 <!-- =====================================================
      STREAMING REGION PICKER
 ================================================     -->

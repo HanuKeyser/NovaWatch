@@ -58,7 +58,7 @@ const TMDB_API_KEY = "c8dc4239290060d91afd45c40d8182b7";
 // release is cut. Displayed with a "v" prefix in Settings (see below) -
 // full semver-style "1.0.0" rather than a bare major version, since that
 // reads as the more polished, deliberate release number it's meant to be.
-const APP_VERSION = "1.13.1";
+const APP_VERSION = "1.0.0";
 // Derived from the page's actual current origin rather than hardcoded, so
 // this can never silently mismatch whatever domain/subdomain variant the
 // site is really being served from (e.g. bare novawatch.site vs
@@ -1200,7 +1200,7 @@ function getDormantShowToNudge() {
 
 function dismissDormantNudge(id) {
     dormantNudgeDismissedThisSession.add(id);
-    renderContinueWatching();
+    renderContinueWatching(); try { renderHomeHeroArt(); } catch (e) {}
 }
 
 async function stopFromDormantNudge(id) {
@@ -1934,8 +1934,37 @@ async function isUsernameAvailable(username) {
 // update) gets it restored instead of asking. Checks the name this device
 // last showed for this same account first (one direct read), then looks
 // the reservation up by account.
+// Looks hard for an account's username before NovaWatch ever asks for
+// one again (v1.0.0, Hanu kept being asked after updates). In order:
+// a fresh server read of the profile (the first read can come from an
+// old offline copy), the public profile (every account with a username
+// has one since v1.13.0), then this device's saved name. Each is only
+// trusted when the usernames record says it belongs to this account.
+let usernameLookupReachedServer = false;
 async function findExistingUsername(uid) {
+    usernameLookupReachedServer = false;
     if (!db || !uid) return null;
+    const owns = async (name) => {
+        if (!name) return null;
+        try {
+            const doc = await db.collection("usernames").doc(String(name).toLowerCase()).get();
+            if (doc.exists && doc.data() && doc.data().uid === uid) return doc.data().username || name;
+        } catch (e) {}
+        return null;
+    };
+    try {
+        const fresh = await db.collection("users").doc(uid).get({ source: "server" });
+        usernameLookupReachedServer = true;
+        const name = fresh.exists && fresh.data() ? fresh.data().username : null;
+        if (name) return name;
+    } catch (e) { console.warn("Fresh profile read failed:", e && e.code); }
+    try {
+        const pub = await db.collection("publicProfiles").doc(uid).get();
+        if (pub.exists && pub.data()) {
+            const found = await owns(pub.data().username);
+            if (found) return found;
+        }
+    } catch (e) { console.warn("Public profile read failed:", e && e.code); }
     try {
         let cachedName = null, lastUid = null;
         try {
@@ -1944,13 +1973,13 @@ async function findExistingUsername(uid) {
             if (raw) cachedName = (JSON.parse(raw) || {}).username || null;
         } catch (e) {}
         if (cachedName && lastUid === uid) {
-            const doc = await db.collection("usernames").doc(String(cachedName).toLowerCase()).get();
-            if (doc.exists && doc.data() && doc.data().uid === uid) return doc.data().username || cachedName;
+            const found = await owns(cachedName);
+            if (found) return found;
         }
     } catch (e) { console.warn("Cached username check failed:", e); }
-    // Listing usernames is blocked by the Firestore rules on purpose, so a
-    // new device can't look the name up. The choose-username screen then
-    // accepts the person's own reserved name (see isUsernameAvailable).
+    // Listing usernames is blocked by the Firestore rules on purpose. The
+    // choose-username screen still accepts the person's own reserved name
+    // (see isUsernameAvailable).
     return null;
 }
 
@@ -2838,17 +2867,29 @@ function unlockBodyScroll(modalId) {
 // Settings sheet - account actions (Sign Out / Delete Account) and
 // preferences (notifications, streaming region), reached from the gear
 // icon on Home's hero card rather than sitting permanently on Home.
+// v1.0.0: Settings is a page like Home and Library (Hanu), not a window.
+// The element keeps its old id so its styles still apply.
 function openSettingsSheet() {
-    const modal = document.getElementById("settingsModal");
-    if (modal.classList.contains("open")) return;
-    modal.classList.add("open");
-    lockBodyScroll("settingsModal");
+    showPage("settings");
+}
+
+function prepareSettingsPage() {
+    const page = document.getElementById("settingsModal");
+    if (!page) return;
     try { renderSettingsExtras(); } catch (e) { console.warn("Settings extras:", e); }
+    // Your avatar, blown up and softened, glows behind the top.
+    try {
+        const img = document.querySelector("#settingsAvatar img");
+        const hero = page.querySelector(".sv-hero");
+        if (hero) hero.style.setProperty("--sv-img", img && img.src ? `url("${img.src.replace(/"/g, "")}")` : "none");
+    } catch (e) {}
+    const acct = document.querySelector(".sidebar-account");
+    if (acct) acct.classList.add("active");
 }
 
 function closeSettingsSheet() {
-    document.getElementById("settingsModal").classList.remove("open");
-    unlockBodyScroll("settingsModal");
+    const page = document.getElementById("settingsModal");
+    if (page && page.classList.contains("active")) showPage("home");
 }
 
 // Kept, but it can no longer fire in practice: .modal-sheet fills
@@ -4374,7 +4415,21 @@ async function proceedToApp(user, authScreen, mainApp) {
                             saveUserProfile();
                             try { updateHomeUI(); } catch (e) {}
                         } else if (auth.currentUser && auth.currentUser.uid === user.uid) {
-                            showChooseUsernameScreen(user);
+                            // Only ask when the server itself says there's no
+                            // username. Offline or a failed read is never a
+                            // reason to ask; look again once back online.
+                            if (usernameLookupReachedServer) {
+                                showChooseUsernameScreen(user);
+                            } else {
+                                const retry = async () => {
+                                    window.removeEventListener("online", retry);
+                                    if (state.username || !auth.currentUser || auth.currentUser.uid !== user.uid) return;
+                                    const again = await findExistingUsername(user.uid);
+                                    if (again) { state.username = again; saveUserProfile(); try { updateHomeUI(); } catch (e) {} }
+                                    else if (usernameLookupReachedServer && auth.currentUser && auth.currentUser.uid === user.uid) showChooseUsernameScreen(user);
+                                };
+                                if (navigator.onLine) setTimeout(retry, 8000); else window.addEventListener("online", retry);
+                            }
                         }
                     }
                 })();
@@ -4546,7 +4601,7 @@ async function proceedToApp(user, authScreen, mainApp) {
                     });
             } catch (err) {
                 console.error("Error fetching cloud data:", err);
-                showErrorToast("Library sync failed.");
+                showErrorToast("Couldn't load your latest library. Showing what's saved on this device.");
                 // Stop showing the loading skeleton even though the fetch
                 // failed - otherwise Home/Library would be stuck looking
                 // like they're still loading forever instead of falling
@@ -5205,7 +5260,7 @@ async function importMediaData(id, type, buttonElement) {
                 showErrorToast("Couldn't add to your library right now. Please try again.");
                 if (buttonElement) {
                     buttonElement.disabled = false;
-                    buttonElement.textContent = "Add to Library";
+                    buttonElement.textContent = "Add to library";
                 }
                 return;
             }
@@ -5332,7 +5387,7 @@ async function importMediaData(id, type, buttonElement) {
                 showErrorToast("Couldn't add to your library right now. Please try again.");
                 if (buttonElement) {
                     buttonElement.disabled = false;
-                    buttonElement.textContent = "Add to Library";
+                    buttonElement.textContent = "Add to library";
                 }
                 return;
             }
@@ -5366,7 +5421,7 @@ async function importMediaData(id, type, buttonElement) {
         showErrorToast(error?.message?.startsWith("TMDB") ? error.message : "Failed to add item.");
         if (buttonElement) {
             buttonElement.disabled = false;
-            buttonElement.textContent = "Add to Library";
+            buttonElement.textContent = "Add to library";
         }
     } finally {
         // MUST run on every exit, including the early returns and the
@@ -5549,7 +5604,6 @@ const OVERLAY_CLOSERS = [
     ["deleteAccountModal", () => closeDeleteAccountModal()],
     ["addToHomeScreenModal", () => closeAddToHomeScreenModal()],
     ["pageOverlayModal", () => closePageOverlay()],
-    ["settingsModal", () => closeSettingsSheet()],
     ["detailsModal", () => closeModal()],
     ["userProfileModal", () => closeUserProfile()],
 ];
@@ -5602,7 +5656,9 @@ window.addEventListener("scroll", () => {
 
     document.querySelectorAll(".page").forEach(element => element.classList.remove("active"));
 
-    const target = document.getElementById(`${page}Page`);
+    const target = document.getElementById(page === "settings" ? "settingsModal" : `${page}Page`);
+    const acct = document.querySelector(".sidebar-account");
+    if (acct) acct.classList.remove("active");
     if (target) {
         target.classList.add("active");
     }
@@ -5610,7 +5666,8 @@ window.addEventListener("scroll", () => {
     document.querySelectorAll(".nav-button").forEach(button => button.classList.remove("active"));
 
     // People has no tab of its own on phones; it lives under Explore there.
-    const navPage = page === "people" && window.innerWidth < 1024 ? "discover" : page;
+    const navPage = page === "people" && window.innerWidth < 1024 ? "discover"
+        : page === "settings" ? (window.innerWidth < 1024 ? "home" : "") : page;
     const navId = `nav${navPage.charAt(0).toUpperCase()}${navPage.slice(1)}`;
     const nav = document.getElementById(navId);
     if (nav) {
@@ -5619,7 +5676,7 @@ window.addEventListener("scroll", () => {
 
     updateNavIndicator();
 
-    if (page === "library") setLibraryView(subType || currentLibraryView);
+    if (page === "library") setLibraryView(subType === 'tv' || subType === 'movie' ? subType : null);
     if (page === "discover") {
         // subType used to pick TV vs Movies here; the combined tab has no
         // type to pick, so every entry point behaves the same - keep any
@@ -5647,6 +5704,7 @@ window.addEventListener("scroll", () => {
     }
     if (page === "home") renderHomeTab();
     if (page === "upcoming") renderUpcomingSection();
+    if (page === "settings") prepareSettingsPage();
     if (page === "people") {
         peopleWatching = null;
         markAcceptsSeen();
@@ -5867,9 +5925,24 @@ document.addEventListener("DOMContentLoaded", initNavBarDragToSwitch);
 // Kept because showPage() and several empty-state CTAs still pass a
 // subType ('tv'/'movie') when navigating here. There is no view to switch
 // any more, so the argument is ignored and the one combined list renders.
-function setLibraryView() {
+function setLibraryView(type) {
+    if (type === 'tv' || type === 'movie') {
+        currentLibraryFilter = type;
+        try { localStorage.setItem(LIBRARY_FILTER_KEY, type); } catch (e) {}
+    }
     renderLibraryControls();
     renderLibrarySection();
+    markLibraryNav();
+}
+
+// Which menu item is lit on computers depends on the half of the library
+// that's open.
+function markLibraryNav() {
+    const onLib = document.getElementById("libraryPage") && document.getElementById("libraryPage").classList.contains("active");
+    const tv = document.getElementById("navLibraryTv");
+    const mv = document.getElementById("navLibraryMovies");
+    if (tv) tv.classList.toggle("active", !!onLib && currentLibraryFilter !== 'movie');
+    if (mv) mv.classList.toggle("active", !!onLib && currentLibraryFilter === 'movie');
 }
 
 
@@ -5943,6 +6016,60 @@ function renderHomeTab() {
         statCell(totalWatchedEpisodes, "episodes") + statCell(totalRewatches, "rewatches"));
 
     renderContinueWatching();
+    try { renderHomeHeroArt(); } catch (e) {}
+}
+
+// v1.13.2: the top of Home shows what you're watching. On computers a
+// fan of the posters you're in the middle of sits on the right with
+// what's next under it; on every screen the next show's picture glows
+// softly behind the top. Nothing shows until the library has loaded.
+function renderHomeHeroArt() {
+    const hero = document.querySelector("#homePage .home-hero");
+    if (!hero) return;
+    let art = hero.querySelector(".home-art");
+    let glow = hero.querySelector(".home-backdrop");
+    let data = { tvItems: [], movieItems: [] };
+    if (libraryLoaded) { try { data = getContinueWatchingItems(); } catch (e) {} }
+    const list = [
+        ...data.tvItems.map(e => ({ item: e.show, ep: e.episode })),
+        ...data.movieItems.map(m => ({ item: m, ep: null }))
+    ].filter(x => x.item && x.item.poster).slice(0, 4);
+    if (!list.length) {
+        if (art) art.remove();
+        if (glow) glow.remove();
+        hero.classList.remove("has-art");
+        return;
+    }
+    const lead = list[0];
+    if (!glow) {
+        glow = document.createElement("div");
+        glow.className = "home-backdrop";
+        glow.setAttribute("aria-hidden", "true");
+        hero.insertBefore(glow, hero.firstChild);
+    }
+    const bg = lead.item.backdrop || lead.item.poster;
+    const bgUrl = `url("${String(tmdbThumb(bg, 'w780')).replace(/"/g, "")}")`;
+    if (glow.style.backgroundImage !== bgUrl) glow.style.backgroundImage = bgUrl;
+    if (!art) {
+        art = document.createElement("div");
+        art.className = "home-art";
+        hero.appendChild(art);
+    }
+    const sub = lead.ep
+        ? `S${lead.ep.season} · E${lead.ep.number}${lead.ep.title ? ` · ${escapeHTML(lead.ep.title)}` : ""}`
+        : `${escapeHTML(lead.item.year || "")} · Film`;
+    const fan = list.slice().reverse().map((x, i, arr) => {
+        const pos = arr.length - 1 - i; // 0 = front
+        return `<img class="home-fan-p p${pos}" src="${escapeHTML(tmdbThumb(x.item.poster, 'w342'))}" alt="" decoding="async">`;
+    }).join("");
+    setInnerHTMLIfChanged(art, `
+        <button class="home-fan" type="button" onclick="openDetails('${lead.item.id}')" aria-label="Open ${escapeHTML(lead.item.title)}">${fan}</button>
+        <button class="home-next" type="button" onclick="openDetails('${lead.item.id}')">
+            <span class="up-kicker">up next</span>
+            <b>${escapeHTML(lead.item.title)}</b>
+            <span>${sub}</span>
+        </button>`);
+    hero.classList.add("has-art");
 }
 
 /* =========================================================
@@ -5955,13 +6082,14 @@ function renderHomeTab() {
 ========================================================= */
 const LIBRARY_FILTER_KEY = "novawatch-library-filter";
 
+// v1.13.2: TV shows and movies are kept apart (Hanu). Phones switch
+// between them at the top of Library; computers have a menu item each.
 const LIBRARY_FILTERS = [
-    { id: 'all',   label: 'All' },
-    { id: 'tv',    label: 'TV Shows' },
+    { id: 'tv',    label: 'TV shows' },
     { id: 'movie', label: 'Movies' }
 ];
 
-let currentLibraryFilter = 'all';
+let currentLibraryFilter = 'tv';
 
 function loadLibraryPrefs() {
     try {
@@ -5983,10 +6111,11 @@ function renderLibraryControls() {
 }
 
 function setLibraryFilter(id) {
-    currentLibraryFilter = id;
-    try { localStorage.setItem(LIBRARY_FILTER_KEY, id); } catch (e) {}
+    currentLibraryFilter = id === 'movie' ? 'movie' : 'tv';
+    try { localStorage.setItem(LIBRARY_FILTER_KEY, currentLibraryFilter); } catch (e) {}
     renderLibraryControls();
     renderLibrarySection();
+    markLibraryNav();
 }
 
 
@@ -6096,8 +6225,13 @@ function renderLibraryHero() {
     const inProg = shows.filter(i => { if (i.isStopped) return false; const p = getTVProgress(i); return p.watched > 0 && p.watched < p.total; }).length;
     const done = shows.filter(i => !i.isStopped && isTVFinished(i)).length + movies.filter(i => i.watched).length;
     const cell = (v, k) => `<div class="sv-stat"><span class="sv-stat-v">${v}</span><span class="sv-stat-k">${k}</span></div>`;
-    setInnerHTMLIfChanged(document.getElementById("libStats"),
-        cell(shows.length, "shows") + cell(movies.length, "movies") + cell(inProg, "in progress") + cell(done, "finished"));
+    const isMovies = currentLibraryFilter === 'movie';
+    const title = document.getElementById("libTitle");
+    if (title) title.textContent = isMovies ? "Movies" : "TV shows";
+    const upToDate = shows.filter(i => !i.isStopped && !isTVFinished(i) && (() => { const p = getTVProgress(i); return p.total > 0 && p.watched === p.total; })()).length;
+    setInnerHTMLIfChanged(document.getElementById("libStats"), isMovies
+        ? cell(movies.length, "movies") + cell(movies.filter(i => i.watched).length, "watched") + cell(movies.filter(i => !i.watched).length, "to watch")
+        : cell(shows.length, "shows") + cell(inProg, "in progress") + cell(upToDate, "up to date") + cell(shows.filter(i => !i.isStopped && isTVFinished(i)).length, "finished"));
 }
 
 function renderLibrarySection(containerId = "libraryCategories", inputId = "librarySearchInput") {
@@ -6399,7 +6533,7 @@ function createContinueCard(type, item, episode) {
     return `
         <div class="continue-card-wrap">
             <div class="continue-card-bg">
-                <span>Mark Watched</span>
+                <span>Mark watched</span>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
             </div>
             <div class="continue-card" data-type="${type}" data-item-id="${item.id}" data-ep-id="${epId}" data-left-action="${leftAction}">
@@ -6491,14 +6625,12 @@ function renderAiringSoon() {
     const tiles = entries.map(e => {
         const date = e.type === 'tv' ? e.episode.releaseDate : e.item.releaseDate;
         const n = daysUntil(date);
-        const soon = n <= 0 ? "Today" : n === 1 ? "Tomorrow" : (n < 7 ? `In ${n} days` : "");
         const poster = e.item.poster ? tmdbThumb(e.item.poster, 'w342') : '';
         const sub = e.type === 'tv' ? `S${e.episode.season} · E${e.episode.number}${e.episode.title ? ` · ${escapeHTML(e.episode.title)}` : ''}` : 'Film';
         const line = formatReleaseDayLine(date, { weekday: false, shortMonth: true });
-        return `<button class="mq-air" type="button" role="listitem" onclick="openUpcomingEntry(event, '${e.item.id}', '${e.type === 'tv' ? e.episode.id : ''}')" aria-label="${escapeHTML(e.item.title)}, ${escapeHTML(line)}">
+        return `<button class="mq-air${n <= 1 ? ' is-soon' : ''}" type="button" role="listitem" onclick="openUpcomingEntry(event, '${e.item.id}', '${e.type === 'tv' ? e.episode.id : ''}')" aria-label="${escapeHTML(e.item.title)}, ${escapeHTML(line)}">
             <span class="mq-pw">
                 ${poster ? `<img class="mq-poster" src="${escapeHTML(poster)}" alt="" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'">` : `<span class="mq-poster mq-noposter">${escapeHTML(e.item.title)}</span>`}
-                ${soon ? `<span class="mq-soon${n <= 1 ? ' is-hot' : ''}">${soon}</span>` : ''}
             </span>
             <span class="mq-tl" aria-hidden="true"><i></i></span>
             <span class="mq-date">${escapeHTML(line)}</span>
@@ -6771,7 +6903,7 @@ function renderUpcomingBuckets(container, entries) {
                         </div>
                     </div>
                 </header>
-                ${cinemaHTML ? `<div class="up-body">${cinemaHTML}</div>` : ''}
+                ${(cinemaHTML || renderNoDateSection()) ? `<div class="up-body">${renderNoDateSection()}${cinemaHTML}</div>` : ''}
             </div>`);
         return;
     }
@@ -6866,9 +6998,36 @@ function renderUpcomingBuckets(container, entries) {
             <div class="up-body">
                 <div class="up-label">coming up</div>
                 <div class="up-days">${dayHTML}</div>
+                ${renderNoDateSection()}
                 ${cinemaHTML}
             </div>
         </div>`);
+}
+
+// v1.13.2: shows in your library that are coming back but have no dated
+// episode on TMDB yet. They used to be left out of Upcoming completely,
+// which looked like the app was missing them. TMDB's volunteers often add
+// a season's episodes or dates only days before they air.
+function renderNoDateSection() {
+    const shows = (state.library || []).filter(i => i.type !== 'movie' && !i.isStopped);
+    const rows = shows.map(show => {
+        if (getUpcomingTVEpisodes(show).length) return null;
+        const undated = (show.episodes || []).filter(ep => !ep.releaseDate && !ep.watched);
+        const returning = /returning|production|planned|pilot/i.test(show.status || "");
+        if (!undated.length && !returning) return null;
+        const sub = undated.length
+            ? `S${undated[0].season} · E${undated[0].number} announced, no date yet`
+            : "Coming back, no date announced yet";
+        return { show, sub };
+    }).filter(Boolean).sort((a, b) => String(a.show.title).localeCompare(String(b.show.title)));
+    if (!rows.length) return "";
+    return `<div class="up-label up-nodate-label">no date yet</div>
+        <div class="mq-rows up-nodate">${rows.map(({ show, sub }) => `
+            <button class="mq-row" type="button" onclick="openDetails('${show.id}')">
+                ${show.poster ? `<img class="up-nodate-poster" src="${escapeHTML(tmdbThumb(show.poster, 'w185'))}" alt="" loading="lazy" decoding="async">` : ""}
+                <span class="mq-rt"><b>${escapeHTML(show.title)}</b><i>${sub}</i></span>
+                <svg class="icon mq-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+            </button>`).join("")}</div>`;
 }
 
 // One combined section. getUpcomingItems() already merges TV and movies and
@@ -6893,8 +7052,8 @@ function renderUpcomingSection() {
 function initContinueCardSwipe(container) {
     const threshold = 90;
 
-    const RIGHT_BG_HTML = `<span>Mark Watched</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
-    const STOP_BG_HTML = `<span>Stop Watching</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="8" y1="12" x2="16" y2="12"/></svg>`;
+    const RIGHT_BG_HTML = `<span>Mark watched</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
+    const STOP_BG_HTML = `<span>Stop watching</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="8" y1="12" x2="16" y2="12"/></svg>`;
     const REMOVE_BG_HTML = `<span>Remove</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>`;
     const RIGHT_BG_COLOR = "var(--glass-sheen), var(--green-gradient)";
     const STOP_BG_COLOR = "var(--glass-sheen), var(--orange-gradient)";
@@ -7894,7 +8053,7 @@ function updateModalContent() {
             </div>
             <div style="margin-top: 10px;">
                 <button id="modalAddLibBtn" class="action-button ${isAdded ? '' : 'primary'}" style="width: 100%; ${isAdded ? 'background: var(--surface-2); color: var(--success); border: 1px solid rgba(52, 199, 89, 0.3);' : ''}" onclick="addModalItemToLibrary()" ${isAdded ? 'disabled' : ''}>
-                    ${isAdded ? 'In Library' : 'Add to Library'}
+                    ${isAdded ? 'In library' : 'Add to library'}
                 </button>
             </div>
         `;
@@ -7918,16 +8077,16 @@ function updateModalContent() {
             </div>
             <div class="modal-actions-row" style="grid-template-columns: repeat(2, 1fr); margin-top: 10px;">
                 <button class="action-button ${currentItem.isStopped ? 'primary' : 'warning'}" onclick="toggleStopWatching('${currentItem.id}')">
-                    ${currentItem.isStopped ? 'Resume Show' : 'Stop Watching'}
+                    ${currentItem.isStopped ? 'Resume show' : 'Stop watching'}
                 </button>
                 <button id="modalAddLibBtn" class="action-button ${isAdded ? '' : 'primary'}" style="${isAdded ? 'background: var(--surface-2); color: var(--success); border: 1px solid rgba(52, 199, 89, 0.3);' : ''}" onclick="addModalItemToLibrary()" ${isAdded ? 'disabled' : ''}>
-                    ${isAdded ? 'In Library' : 'Add to Library'}
+                    ${isAdded ? 'In library' : 'Add to library'}
                 </button>
             </div>
             ${hasUnwatched ? `
                 <div style="margin-top: 10px;">
                     <button class="action-button" style="width: 100%;" onclick="markAllReleasedEpisodesWatched()">
-                        Mark All Episodes Watched
+                        Mark all episodes watched
                     </button>
                 </div>
             ` : ''}
@@ -8629,7 +8788,7 @@ function openEpisodeDetails(epId) {
         btn.textContent = `Releases ${countdown.charAt(0).toLowerCase()}${countdown.slice(1)}`;
         btn.disabled = true;
     } else {
-        btn.textContent = currentEpisode.watched ? "Mark as Unwatched" : "Mark as Watched";
+        btn.textContent = currentEpisode.watched ? "Mark as unwatched" : "Mark as watched";
         btn.disabled = false;
     }
 
@@ -8838,7 +8997,7 @@ async function markWatchedUpToCurrentEpisode() {
     refreshActivePage();
 }
 
-// Search-result "preview" items (opened before the user taps "Add to Library")
+// Search-result "preview" items (opened before the user taps "Add to library")
 // carry a real tmdbId and full data, but aren't in state.library yet. Without
 // this check, tapping Watch/Next/Stop on a preview would still call saveItem()
 // (which only checks item.id) and silently write a partial, incomplete doc
@@ -9650,7 +9809,7 @@ function getDiscoverPick() {
     if (discoverPick && !isInLibrary(discoverPick)) return discoverPick;
     if (!trendingCache) {
         loadTrendingCache().then(() => {
-            if (document.getElementById("homePage").classList.contains("active")) renderContinueWatching();
+            if (document.getElementById("homePage").classList.contains("active")) { renderContinueWatching(); try { renderHomeHeroArt(); } catch (e) {} }
             updateSidebarExtras();
         });
         return null;
@@ -9817,6 +9976,8 @@ function updateSidebarExtras() {
         const cw = libraryLoaded ? getContinueWatchingItems() : { tvItems: [], movieItems: [] };
         setCount("navCountHome", cw.tvItems.length + cw.movieItems.length);
         setCount("navCountLibrary", (state.library || []).length);
+        setCount("navCountLibraryTv", (state.library || []).filter(i => i.type !== 'movie').length);
+        setCount("navCountLibraryMovies", (state.library || []).filter(i => i.type === 'movie').length);
         // Upcoming: how many things from the library come out today, in the
         // viewer's own time zone (v1.12.1; was "within 7 days"). Counts
         // today's drops whether or not they've already gone live.
@@ -9964,7 +10125,7 @@ window.addEventListener("load", () => {
    update never throws away half-written input - it applies as soon as
    they leave it.
 ========================================================= */
-const APP_BUILD = "2026-12-19.4";
+const APP_BUILD = "2026-12-19.5";
 let updatePending = false;
 let reloadingForUpdate = false;
 
@@ -10085,7 +10246,7 @@ async function togglePrivacy(key) {
         return;
     }
     const synced = await syncPublicProfile();
-    if (!synced) showErrorToast("Your setting is saved, but your profile couldn't be updated right now. NovaWatch will try again next time you open it.");
+    if (!synced) showErrorToast("Saved. Your public profile will catch up next time you open NovaWatch.");
 }
 
 function publicItemStatus(item) {
@@ -10153,7 +10314,21 @@ async function syncPublicProfile() {
         const avatar = getSelectedAvatar();
         if (p.showAvatar && avatar) profile.avatarId = avatar.id;
         // No merge, so a switched-off avatar disappears from the doc.
-        await ref.set(profile);
+        try {
+            await ref.set(profile);
+        } catch (err) {
+            // v1.0.0: the rules only allow a public profile for a username
+            // this account has reserved. If that reservation went missing
+            // (it happened once when the database was emptied), reserve it
+            // again - it fails safely if someone else holds the name - and
+            // try once more.
+            if (!err || err.code !== "permission-denied") throw err;
+            const rec = await db.collection("usernames").doc(profile.usernameLower).get();
+            if (rec.exists && rec.data() && rec.data().uid === uid) throw err;
+            if (rec.exists) throw err;
+            await claimUsername(uid, state.username);
+            await ref.set(profile);
+        }
 
         if (!p.showLibrary) {
             if (publicLibCache === null || Object.keys(publicLibCache).length) await deletePublicLibrary(uid);
@@ -10590,7 +10765,7 @@ async function renderPeople() {
         body.dataset.loading = "1";
         loadPeopleWatching().then(() => { delete body.dataset.loading; renderPeople(); });
     }
-    const sec = (label, count, inner) => inner ? `<section class="ppl-sec"><div class="people-label">${label}${count ? ` <em>${count}</em>` : ""}</div>${inner}</section>` : "";
+    const sec = (label, count, inner, cls = "") => inner ? `<section class="ppl-sec ${cls}"><div class="people-label">${label}${count ? ` <em>${count}</em>` : ""}</div>${inner}</section>` : "";
 
     const reqHTML = pendingIn.map(u => peopleCache[u]).filter(Boolean).map(p => personRowHTML(p, "Wants to follow you",
         `<span class="ppl-acts"><button class="ppl-btn is-primary" type="button" onclick="event.stopPropagation(); answerFollowRequest('${escapeHTML(p.uid)}', true)">Accept</button>
@@ -10602,10 +10777,12 @@ async function renderPeople() {
             const poster = typeof item.poster === "string" && item.poster.startsWith("https://image.tmdb.org/") ? item.poster : "";
             const pct = typeof item.progress === "number" ? item.progress : 0;
             const type = item.type === "movie" ? "movie" : "tv";
-            return `<div class="ppl-row ppl-watch" onclick="openSearchResultDetails(${Number(item.tmdbId) || 0}, '${type}')" role="button" tabindex="0">
-                ${personAvatarHTML(person, "ppl-av")}
-                <span class="ppl-text"><b>@${escapeHTML(person.username || "")}</b><span>${escapeHTML(item.title || "")}${type === "tv" ? ` · ${pct}% watched` : ""}</span><span class="mq-line"><i style="width:${pct}%"></i></span></span>
-                ${poster ? `<img class="ppl-mini" src="${poster}" alt="" loading="lazy" decoding="async">` : ""}
+            return `<div class="mq-tile ppl-wtile" role="listitem" tabindex="0" onclick="openSearchResultDetails(${Number(item.tmdbId) || 0}, '${type}')">
+                <div class="mq-pw">${poster ? `<img class="mq-poster" src="${poster}" alt="" loading="lazy" decoding="async">` : `<div class="mq-poster mq-noposter">${escapeHTML(item.title || "")}</div>`}
+                    ${personAvatarHTML(person, "ppl-wav")}</div>
+                ${type === "tv" ? `<div class="mq-line"><i style="width:${pct}%"></i></div>` : ""}
+                <b class="mq-title">${escapeHTML(item.title || "")}</b>
+                <span class="mq-meta">@${escapeHTML(person.username || "")}${type === "tv" ? ` · ${pct}%` : ""}</span>
             </div>`;
         }).join("");
     } else if (peopleWatching && following.some(u => followOut[u].status === "accepted")) {
@@ -10620,11 +10797,26 @@ async function renderPeople() {
         .sort((a, b) => String(a.username).localeCompare(String(b.username)))
         .map(p => personRowHTML(p, "Follows you", `<button class="ppl-btn" type="button" onclick="event.stopPropagation(); removeFollower('${escapeHTML(p.uid)}')">Remove</button>`)).join("");
 
-    const empty = !reqHTML && !following.length && !followers.length
-        ? `<div class="ppl-empty">
-                <div class="ppl-empty-title">Watch together, apart</div>
-                <p>Search for a friend's @username above and ask to follow them. Once they accept, you'll see what they're watching here.</p>
-           </div>` : "";
+    const me = auth.currentUser.uid;
+    const myProfile = peopleCache[me];
+    const nothingYet = !pendingIn.length && !following.length && !followers.length;
+    const ic = (path) => `<span class="ppl-step-ic"><svg class="icon" viewBox="0 0 24 24">${path}</svg></span>`;
+    const howHTML = nothingYet ? `
+        <div class="ppl-step">${ic('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>')}<span class="ppl-text"><b>Search for a friend</b><span>Type their @username in the search above.</span></span></div>
+        <div class="ppl-step">${ic('<circle cx="10" cy="8" r="3.5"/><path d="M3.5 20c.8-3.6 3.4-5.5 6.5-5.5 1.6 0 3 .5 4.1 1.4"/><path d="M18 14v6M15 17h6"/>')}<span class="ppl-text"><b>Ask to follow</b><span>They choose whether to accept.</span></span></div>
+        <div class="ppl-step">${ic('<rect x="3" y="5" width="18" height="13" rx="2"/><path d="M10 9.5l4 2.5-4 2.5z"/>')}<span class="ppl-text"><b>See what they're watching</b><span>Their shows show up here once they accept.</span></span></div>` : "";
+    const youHTML = `
+        <div class="ppl-row" role="button" tabindex="0" onclick="openUserProfile('${escapeHTML(me)}')">
+            ${myProfile ? personAvatarHTML(myProfile, "ppl-av") : `<span class="ppl-av"></span>`}
+            <span class="ppl-text"><b>${myProfile ? `@${escapeHTML(myProfile.username || "")}` : "Your profile"}</b><span>See how others see you</span></span>
+            <svg class="icon mq-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+        </div>
+        <div class="ppl-row" role="button" tabindex="0" onclick="openSettingsSheet()">
+            <span class="ppl-av ppl-av-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/></svg></span>
+            <span class="ppl-text"><b>What you share</b><span>Your picture and library switches are in Settings.</span></span>
+            <svg class="icon mq-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+        </div>`;
+    if (!myProfile) getPeople([me]).then(list => { if (list.length) renderPeople(); });
 
     const newHTML = peopleNewAccepts.map(u => peopleCache[u]).filter(Boolean)
         .map(p => personRowHTML(p, "Accepted your follow request", "")).join("");
@@ -10635,19 +10827,23 @@ async function renderPeople() {
         <div class="sv-stat"><span class="sv-stat-v">${followers.length}</span><span class="sv-stat-k">followers</span></div>
         <div class="sv-stat"><span class="sv-stat-v">${pendingIn.length}</span><span class="sv-stat-k">requests</span></div>`);
 
+    const note = (t) => `<p class="ppl-none">${t}</p>`;
     setInnerHTMLIfChanged(body, `
         <div id="peopleSearchResults"></div>
         ${sec("New", "", newHTML)}
-        ${sec("Requests", pendingIn.length, reqHTML)}
-        ${sec("Watching now", "", watchHTML)}
-        ${sec("Following", following.length, followingHTML)}
-        ${sec("Followers", followers.length, followersHTML)}
-        ${empty}`);
+        ${nothingYet ? sec("How it works", "", howHTML) : ""}
+        ${sec("Requests", pendingIn.length, reqHTML || note("No one is waiting for an answer."))}
+        ${sec("Watching now", "", watchHTML && watchHTML.includes("mq-tile") ? `<div class="mq-rail" role="list">${watchHTML}</div>` : watchHTML)}
+        ${sec("Following", following.length, followingHTML || note("You're not following anyone yet."))}
+        ${sec("Followers", followers.length, followersHTML || note("Nobody follows you yet."))}
+        ${sec("You", "", youHTML)}`);
     const input = document.getElementById("peopleSearchInput");
     if (input && input.value.trim()) runPeopleSearch(input.value);
 }
 
 function onPeopleSearchInput(value) {
+    const input = document.getElementById("peopleSearchInput");
+    if (input && input.parentElement) input.parentElement.classList.toggle("has-text", !!String(value || "").length);
     clearTimeout(peopleSearchTimer);
     peopleSearchTimer = setTimeout(() => runPeopleSearch(value), 250);
 }
