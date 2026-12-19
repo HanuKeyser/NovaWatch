@@ -54,9 +54,9 @@ service cloud.firestore {
       allow delete: if signedIn() && resource.data.uid == request.auth.uid;
     }
 
-    // Public profiles for user search. A doc exists only while its owner has
-    // "Findable by username" switched on, and holds only what they chose to
-    // share: username, an optional avatar id and whether the library is shared.
+    // Public profiles for user search. Every account with a username has one
+    // (v1.13.0: everyone can be found), holding only the username, an avatar
+    // id if they chose to show it, and whether they share their library.
     // Signed-in people can read single profiles and search by username prefix
     // (at most 20 results per query). Only the owner can write, and only for
     // the username their account has reserved.
