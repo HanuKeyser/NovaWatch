@@ -298,7 +298,7 @@ body { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
         padding-left: 48px;
         font-family: var(--nv-head); font-weight: 700; font-size: 20px; letter-spacing: -0.02em;
         color: var(--text);
-        background: url("https://www.novawatch.site/images/NovaWatch_App_Icon_192.png") left center / 38px 38px no-repeat;
+        background: url("https://www.novawatch.site/images/NovaWatch_Favicon_192.png") left center / 38px 38px no-repeat;
         border-radius: 0; box-shadow: none; animation: none; opacity: 1;
     }
     .nav-button {
@@ -2748,3 +2748,58 @@ html:not(#nv-b) :is(.category-row, .watch-on-providers, .season-selector, .nv-ca
     html:not(#nv-b) :is(#addToHomeScreenModal, #deleteAccountModal, #editDisplayNameModal,
         #markPreviousEpisodesModal, #rewatchCountModal) { background: var(--gf-panel) !important; }
 }
+
+/* v1.12.11: Questions & answers page - the same full page as Privacy &
+   Terms, with each question a flat row that opens its answer. */
+#faqModal.legal-modal { padding: 0 !important; align-items: stretch !important; justify-content: stretch !important; }
+#faqModal .legal-sheet {
+    width: 100% !important; max-width: none !important; height: 100% !important; max-height: none !important;
+    margin: 0 !important; border-radius: 0 !important; padding: 0 !important;
+    display: flex; flex-direction: column; overflow: hidden !important;
+    background: var(--gf-panel) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+    animation: nvFade .25s var(--gf-ease);
+}
+#faqModal .modal-header-nav {
+    position: absolute; top: calc(16px + env(safe-area-inset-top, 0px)); right: calc(16px + env(safe-area-inset-right, 0px));
+    z-index: 3; display: flex; gap: 8px;
+}
+#faqModal .close-button { background: rgba(255,255,255,.08) !important; border: 1px solid var(--gf-line) !important; box-shadow: none !important; }
+#faqModal .close-button .icon { stroke: var(--gf-text) !important; }
+@media (min-width: 768px) { #faqModal .modal-header-nav { top: 24px; right: 24px; } }
+.faq-list { margin: 0 auto 22px; }
+.faq-item { border-bottom: 1px solid var(--gf-line); }
+.faq-item:last-child { border-bottom: 0; }
+.faq-item summary {
+    list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 15px 0; font: 600 15px/1.4 var(--nv-body); color: var(--gf-text); -webkit-tap-highlight-color: transparent;
+}
+.faq-item summary::-webkit-details-marker { display: none; }
+.faq-item summary::after {
+    content: ""; flex: 0 0 auto; width: 8px; height: 8px; margin-right: 4px;
+    border-right: 2px solid var(--gf-sub); border-bottom: 2px solid var(--gf-sub);
+    transform: rotate(45deg) translateY(-2px); transition: transform .2s var(--gf-ease);
+}
+.faq-item[open] summary::after { transform: rotate(-135deg) translateY(-2px); }
+.faq-item p { margin: -4px 0 16px; font: 400 14.5px/1.65 var(--nv-body); color: var(--gf-sub); }
+.faq-item p a { color: var(--gf-accent); font-weight: 600; text-decoration: none; }
+html:not(#nv-b) #faqModal .legal-label { border-top: 0; padding-top: 6px; margin-bottom: 2px; }
+
+/* v1.12.11: Home, Explore, Library and Upcoming share one top-area height
+   on each screen size. The bottom row of each (stats, or the Explore
+   search) sits on the same line, and Upcoming's next-release block is a
+   little tighter so it fits the same height. */
+html:not(#nv-b) :is(.home-hero, .disc-hero, .lib-hero, .up-hero:not(.sk-hero)) {
+    box-sizing: border-box !important; display: flex !important; flex-direction: column !important;
+    min-height: calc(var(--nv-top-h) + env(safe-area-inset-top, 0px)) !important;
+    height: auto !important;
+}
+:root { --nv-top-h: 306px; }
+@media (min-width: 1024px) { :root { --nv-top-h: 388px; } }
+html:not(#nv-b) :is(.home-hero-inner, .disc-hero-inner, .lib-hero-inner) {
+    flex: 1 1 auto; display: flex !important; flex-direction: column;
+}
+html:not(#nv-b) :is(.home-hero-inner > .home-stats, .disc-hero-inner > .search-box, .lib-hero-inner > .lib-stats) { margin-top: auto !important; }
+html:not(#nv-b) .up-hero:not(.up-hero-empty) > .up-stats { margin-top: auto !important; }
+html:not(#nv-b) .up-hero .up-hero-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-bottom: 2px; }
+html:not(#nv-b) .up-hero .up-hero-actions { margin-top: 12px !important; }
+html:not(#nv-b) .up-hero .up-hero-actions .up-btn { padding-top: 9px !important; padding-bottom: 9px !important; }

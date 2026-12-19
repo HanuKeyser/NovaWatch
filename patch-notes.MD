@@ -1,3 +1,18 @@
+# NovaWatch — v1.12.11
+
+## New
+
+- **Questions & answers** – A new page in Settings explains how tracking, release dates and alerts, where to watch, privacy, your profile and your account work.
+
+## Fixes
+
+- **Refresh from TMDB** – Refresh show info in Settings now always does a full check, also when NovaWatch was already checking in the background, and says how many titles changed or couldn't be reached. It skips your browser's stored copy so you get TMDB's latest data, and a title TMDB couldn't answer for is tried again later instead of being skipped for hours. Watched episodes are always kept.
+- **Quicker sign-in** – NovaWatch now asks for your profile and library at the same moment it checks your account, and no longer waits on the location question before showing Home.
+- **Logo without a background** – The logo in the menu on computers no longer sits on a dark square.
+- **Same-size page tops** – Home, Explore, Library and Upcoming now have the same top-area height on each screen size.
+
+---
+
 # NovaWatch — v1.12.10
 
 ## Design

@@ -58,7 +58,7 @@ const TMDB_API_KEY = "c8dc4239290060d91afd45c40d8182b7";
 // release is cut. Displayed with a "v" prefix in Settings (see below) -
 // full semver-style "1.0.0" rather than a bare major version, since that
 // reads as the more polished, deliberate release number it's meant to be.
-const APP_VERSION = "1.12.10";
+const APP_VERSION = "1.12.11";
 // Derived from the page's actual current origin rather than hardcoded, so
 // this can never silently mismatch whatever domain/subdomain variant the
 // site is really being served from (e.g. bare novawatch.site vs
@@ -1631,10 +1631,11 @@ function getEpisodeReleaseDate(tmdbEp, seasonNumber, broadcastTimingMap) {
 // single transient failure (a network blip, a rate limit) on the very
 // first load of a show could otherwise silently ship it with a season
 // missing entirely, never retried, never surfaced as an error.
-async function fetchTMDBSeason(tmdbId, seasonNumber) {
+async function fetchTMDBSeason(tmdbId, seasonNumber, fresh = false) {
     for (let attempt = 0; attempt < 2; attempt++) {
         try {
-            const r = await fetch(`https://api.themoviedb.org/3/tv/${tmdbId}/season/${seasonNumber}?api_key=${TMDB_API_KEY}`);
+            const r = await fetch(`https://api.themoviedb.org/3/tv/${tmdbId}/season/${seasonNumber}?api_key=${TMDB_API_KEY}`, fresh ? { cache: "no-cache" } : undefined);
+            if (!r.ok) continue;
             const data = await r.json();
             if (data && data.episodes) return data;
         } catch (e) {
@@ -2956,9 +2957,29 @@ const ACCOUNT_GRACE_DAYS = 30;
 // deletion, otherwise null. Reads the profile doc directly rather than
 // going through loadUserProfile(), because that populates app state for a
 // session this account shouldn't be starting yet.
+// v1.12.11: quicker sign-in. The profile doc and the library are asked
+// for the moment someone is signed in, at the same time as the
+// pending-deletion check, instead of one after the other. proceedToApp()
+// then uses those same answers rather than asking Firestore again.
+let signInPrefetch = null;
+function startSignInPrefetch(uid) {
+    if (signInPrefetch && signInPrefetch.uid === uid && (Date.now() - signInPrefetch.at) < 30000) return signInPrefetch;
+    const userDoc = db.collection("users").doc(uid).get();
+    const library = db.collection("users").doc(uid).collection("library").get();
+    userDoc.catch(() => {}); library.catch(() => {});
+    signInPrefetch = { uid, at: Date.now(), userDoc, library };
+    return signInPrefetch;
+}
+function takeSignInPrefetch(uid) {
+    const p = signInPrefetch;
+    signInPrefetch = null;
+    return (p && p.uid === uid && (Date.now() - p.at) < 30000) ? p : null;
+}
+
 async function getPendingDeletion(uid) {
     try {
-        const snap = await db.collection("users").doc(uid).get();
+        const pre = signInPrefetch && signInPrefetch.uid === uid ? signInPrefetch : null;
+        const snap = await (pre ? pre.userDoc : db.collection("users").doc(uid).get());
         if (!snap.exists) return null;
         const data = snap.data() || {};
         if (!data.deletedAt) return null;
@@ -3196,14 +3217,14 @@ let isSyncingLibrary = false;
 // on-open modal refresh happen to land on the same item at the same time.
 const itemRefreshesInFlight = new Map();
 
-function refreshItemFromTMDB(item) {
+function refreshItemFromTMDB(item, fresh = false) {
     if (!item.tmdbId) return Promise.resolve({ changed: false, failed: false });
 
     if (itemRefreshesInFlight.has(item.id)) {
         return itemRefreshesInFlight.get(item.id);
     }
 
-    const promise = refreshItemFromTMDBInternal(item).finally(() => {
+    const promise = refreshItemFromTMDBInternal(item, fresh).finally(() => {
         itemRefreshesInFlight.delete(item.id);
     });
 
@@ -3230,10 +3251,23 @@ function writeItemRefreshLog(log) {
     try { localStorage.setItem(ITEM_REFRESH_LOG_KEY, JSON.stringify(log)); } catch (e) {}
 }
 
+// v1.12.11: returns what happened ({ checked, updated, failed }) so the
+// Settings refresh can say so. A forced refresh that lands while the
+// automatic pass is running used to return straight away and report "Up
+// to date" without refreshing anything - it now waits for that pass and
+// then does its own full one.
+let librarySyncPromise = null;
 async function checkLibraryForUpdates(force = false) {
-    if (!state.library || state.library.length === 0) return;
-    if (isSyncingLibrary) return;
+    const stats = { checked: 0, updated: 0, failed: 0 };
+    if (!state.library || state.library.length === 0) return stats;
+    if (isSyncingLibrary) {
+        if (!force) return stats;
+        try { await librarySyncPromise; } catch (e) {}
+        if (isSyncingLibrary) return stats;
+    }
     isSyncingLibrary = true;
+    let resolveSync;
+    librarySyncPromise = new Promise(r => { resolveSync = r; });
     let updated = false;
 
     try {
@@ -3248,10 +3282,12 @@ async function checkLibraryForUpdates(force = false) {
             while (index < queue.length) {
                 const item = queue[index++];
                 try {
-                    const result = await refreshItemFromTMDB(item);
-                    if (result.changed) updated = true;
-                    if (!result.failed) log[item.id] = now();
-                } catch (e) { /* skip this one, keep going */ }
+                    const result = await refreshItemFromTMDB(item, force);
+                    stats.checked++;
+                    if (result.changed) { updated = true; stats.updated++; }
+                    if (result.failed) stats.failed++;
+                    else log[item.id] = now();
+                } catch (e) { stats.failed++; /* skip this one, keep going */ }
             }
         };
         await Promise.all(Array.from({ length: Math.min(CONCURRENCY, queue.length) }, worker));
@@ -3264,7 +3300,9 @@ async function checkLibraryForUpdates(force = false) {
         setLastLibraryCheck(now());
     } finally {
         isSyncingLibrary = false;
+        resolveSync();
     }
+    return stats;
 }
 
 // Refreshes a single library item's TMDB-sourced fields (and watch
@@ -3274,16 +3312,22 @@ async function checkLibraryForUpdates(force = false) {
 // periodic background sync above and by the details modal below, which
 // calls this the moment it opens so info is never stale even if the last
 // background pass hasn't run recently.
-async function refreshItemFromTMDBInternal(item) {
+async function refreshItemFromTMDBInternal(item, fresh = false) {
     if (!item.tmdbId) return { changed: false, failed: false };
+    // A manual refresh skips the browser's copy of TMDB's answers, so it
+    // really gets TMDB's latest data.
+    const fetchOpts = fresh ? { cache: "no-cache" } : undefined;
     let changed = false;
     let failed = false;
 
     try {
                 if (item.type === 'movie') {
-                    const res = await fetch(`https://api.themoviedb.org/3/movie/${item.tmdbId}?api_key=${TMDB_API_KEY}`);
+                    const res = await fetch(`https://api.themoviedb.org/3/movie/${item.tmdbId}?api_key=${TMDB_API_KEY}`, fetchOpts);
+                    // A TMDB error (rate limit, outage) used to count as
+                    // "checked, nothing new" and was skipped for 6 hours.
+                    if (!res.ok) return { changed: false, failed: true };
                     const movieData = await res.json();
-                    if (!movieData || !movieData.id) return { changed: false, failed: false };
+                    if (!movieData || !movieData.id) return { changed: false, failed: true };
 
                     const newTitle = movieData.title || item.title;
                     const newYear = movieData.release_date ? movieData.release_date.substring(0, 4) : item.year;
@@ -3331,11 +3375,13 @@ async function refreshItemFromTMDBInternal(item) {
                     // TV Shows: refresh show-level metadata AND the full episode/season list.
                     // external_ids appended so resolveTVmazeShow() below has an
                     // IMDB id for an exact TVmaze lookup, without a second round-trip.
-                    const res = await fetch(`https://api.themoviedb.org/3/tv/${item.tmdbId}?api_key=${TMDB_API_KEY}&append_to_response=external_ids`);
+                    const res = await fetch(`https://api.themoviedb.org/3/tv/${item.tmdbId}?api_key=${TMDB_API_KEY}&append_to_response=external_ids`, fetchOpts);
+                    if (!res.ok) return { changed: false, failed: true };
                     const showData = await res.json();
-                    if (!showData || !showData.seasons) return { changed: false, failed: false };
+                    if (!showData || !showData.seasons) return { changed: false, failed: true };
                     const validSeasons = showData.seasons.filter(s => s.season_number > 0);
-                    const seasonsData = await Promise.all(validSeasons.map(season => fetchTMDBSeason(item.tmdbId, season.season_number)));
+                    const seasonsData = await Promise.all(validSeasons.map(season => fetchTMDBSeason(item.tmdbId, season.season_number, fresh)));
+                    if (validSeasons.length && seasonsData.some(d => !d)) failed = true;
 
                     // Real per-episode timing (see the TV EPISODE RELEASE TIMING
                     // block near tmdbDateToISO) - resolved every sync so a show
@@ -4128,6 +4174,7 @@ if (auth) {
             // never reaches the app. If it did, the person would be using
             // a library that a scheduled job is about to erase, with no
             // indication anything was wrong.
+            startSignInPrefetch(user.uid);
             const pending = await getPendingDeletion(user.uid);
             if (pending) {
                 showRecoveryScreen(user, pending);
@@ -4255,8 +4302,14 @@ async function proceedToApp(user, authScreen, mainApp) {
                 // the other roughly halves the wait before Home has real
                 // data to show, instead of paying for two round trips
                 // back to back.
+                const prefetched = takeSignInPrefetch(user.uid);
                 const profilePromise = (async () => {
-                    const userDoc = await db.collection("users").doc(user.uid).get();
+                    let userDoc;
+                    try {
+                        userDoc = await (prefetched ? prefetched.userDoc : db.collection("users").doc(user.uid).get());
+                    } catch (e) {
+                        userDoc = await db.collection("users").doc(user.uid).get();
+                    }
                     if (userDoc.exists) {
                         const userData = userDoc.data();
                         if (userData) {
@@ -4267,16 +4320,20 @@ async function proceedToApp(user, authScreen, mainApp) {
                         // than falling back to the default priority list on
                         // every single lookup for the rest of this account's
                         // life.
+                        // Not awaited (v1.12.11): asking for the location can
+                        // wait on a permission prompt, and Home shouldn't.
                         if (!state.region) {
-                            state.region = await detectDefaultRegion();
-                            await saveUserProfile();
+                            detectDefaultRegion().then(region => {
+                                if (!state.region) state.region = region;
+                                saveUserProfile();
+                                try { syncRegionUI(); } catch (e) {}
+                            }).catch(() => {});
                         }
                         // Accounts saved without one of the 8 avatars
                         // (older sign-ups, or an id that isn't one of the
                         // 8) get one now and keep it.
                         if (ensureValidAvatar()) {
-                            await saveUserProfile();
-                            schedulePublicProfileSync(3000);
+                            saveUserProfile().then(() => schedulePublicProfileSync(3000));
                         }
                     } else {
                         if (user.displayName && state.profiles && state.profiles[0]) {
@@ -4291,8 +4348,13 @@ async function proceedToApp(user, authScreen, mainApp) {
                         if (state.profiles && state.profiles[0] && !isValidAvatarId(state.profiles[0].avatarId)) {
                             state.profiles[0].avatarId = randomAvatarId();
                         }
-                        state.region = await detectDefaultRegion();
                         await saveUserProfile();
+                        // Region found after Home is up (v1.12.11).
+                        detectDefaultRegion().then(region => {
+                            if (!state.region) state.region = region;
+                            saveUserProfile();
+                            try { syncRegionUI(); } catch (e) {}
+                        }).catch(() => {});
                     }
                     syncRegionUI();
 
@@ -4319,10 +4381,10 @@ async function proceedToApp(user, authScreen, mainApp) {
                     // Fetch Personal Library with error handling
                     let cloudLibrary = [];
                     try {
-                        const librarySnapshot = await db.collection("users")
+                        const librarySnapshot = await (prefetched ? prefetched.library : db.collection("users")
                             .doc(user.uid)
                             .collection("library")
-                            .get();
+                            .get());
 
                         librarySnapshot.forEach(doc => {
                             if (doc.exists) cloudLibrary.push(doc.data());
@@ -5471,6 +5533,7 @@ function sortMoviesByWatchedDate(movies) {
 // way as when the user closes it by hand.
 const OVERLAY_CLOSERS = [
     ["trailerModal", () => closeTrailer()],
+    ["faqModal", () => closeFaq()],
     ["rewatchCountModal", () => closeRewatchPopup()],
     ["markPreviousEpisodesModal", () => closeMarkPreviousEpisodesModal()],
     ["episodeDetailsModal", () => closeEpisodeModal()],
@@ -9424,6 +9487,20 @@ async function copySettingsUsername() {
     }
 }
 
+// v1.12.11: Questions & answers page, opened from Settings.
+function openFaq() {
+    const modal = document.getElementById("faqModal");
+    const body = document.getElementById("faqBody");
+    if (body) body.scrollTop = 0;
+    if (modal.classList.contains("open")) return;
+    modal.classList.add("open");
+    lockBodyScroll("faqModal");
+}
+function closeFaq() {
+    document.getElementById("faqModal").classList.remove("open");
+    unlockBodyScroll("faqModal");
+}
+
 async function refreshLibraryFromSettings() {
     const label = document.getElementById("settingsRefreshLabel");
     const line = document.getElementById("settingsRefreshLine");
@@ -9435,8 +9512,13 @@ async function refreshLibraryFromSettings() {
     label.dataset.busy = "1";
     label.textContent = "Refreshing…";
     try {
-        await checkLibraryForUpdates(true);
-        if (line) line.textContent = `Up to date · checked ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+        const stats = await checkLibraryForUpdates(true);
+        const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        if (line) {
+            if (stats.checked && stats.failed === stats.checked) line.textContent = "Couldn't reach TMDB. Check your connection and try again.";
+            else if (stats.failed) line.textContent = `${stats.updated ? `${stats.updated} updated` : "Checked"} · ${stats.failed} couldn't be reached, try again later · ${time}`;
+            else line.textContent = `${stats.updated ? `${stats.updated} updated` : "Up to date"} · checked ${time}`;
+        }
     } catch (e) {
         if (line) line.textContent = "Couldn't reach TMDB. Check your connection and try again.";
     }
@@ -9834,7 +9916,7 @@ window.addEventListener("load", () => {
    update never throws away half-written input - it applies as soon as
    they leave it.
 ========================================================= */
-const APP_BUILD = "2026-12-18.11";
+const APP_BUILD = "2026-12-19.1";
 let updatePending = false;
 let reloadingForUpdate = false;
 

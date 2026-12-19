@@ -416,7 +416,7 @@
 <nav class="bottom-nav">
     <div id="navIndicator" class="nav-indicator"></div>
     <div class="sidebar-brand">
-        <span class="sidebar-brand-logo"><img src="images/NovaWatch_App_Icon_192.png" alt=""></span>
+        <span class="sidebar-brand-logo"><img src="images/NovaWatch_Favicon_192.png" alt=""></span>
         <span>NovaWatch</span>
     </div>
     <div class="sidebar-label">menu</div>
@@ -877,6 +877,11 @@
                     <span class="sv-row-text"><span class="sv-row-title">Check for updates</span><span class="sv-row-sub" id="settingsUpdateLine">NovaWatch updates itself automatically.</span></span>
                     <svg class="icon sv-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
                 </button>
+                <button class="sv-row " onclick="openFaq()">
+                    <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span>
+                    <span class="sv-row-text"><span class="sv-row-title">Questions &amp; answers</span><span class="sv-row-sub">How tracking, alerts, privacy and your account work.</span></span>
+                    <svg class="icon sv-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+                </button>
                 <button class="sv-row " onclick="openPageOverlay('privacy-terms/')">
                     <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6l8-4z"/><path d="M9 12l2 2 4-4"/></svg></span>
                     <span class="sv-row-text"><span class="sv-row-title">Privacy &amp; Terms</span></span>
@@ -925,6 +930,69 @@
                 </button>
             </div>
             <div id="regionOptionsList" class="region-options-list"></div>
+        </div>
+    </div>
+</div>
+
+<!-- =====================================================
+     FAQ (v1.12.11) - questions and answers, opened from Settings.
+     Flat rows with thin lines, the same as Privacy & Terms.
+================================================     -->
+<div id="faqModal" class="modal legal-modal" role="dialog" aria-modal="true" aria-labelledby="faqTitle">
+    <div class="modal-sheet legal-sheet">
+        <div class="modal-header-nav">
+            <button class="close-button" onclick="closeFaq()" aria-label="Close">
+                <svg class="icon" viewBox="0 0 24 24">
+                    <path d="M6 6l12 12"/>
+                    <path d="M18 6L6 18"/>
+                </svg>
+            </button>
+        </div>
+        <div class="legal-body" id="faqBody">
+            <div class="legal-hero">
+                <h2 class="legal-title" id="faqTitle">Questions &amp; answers</h2>
+                <div class="legal-updated">How NovaWatch works</div>
+            </div>
+            <h3 class="legal-label">Tracking</h3>
+            <div class="faq-list">
+                <details class="faq-item"><summary>How do I add a show or film?</summary><p>Search for it on Explore and open it, then add it to your library. It then shows up on Home and in Library.</p></details>
+                <details class="faq-item"><summary>How do I mark what I&#x27;ve watched?</summary><p>On a show, tick episodes off one at a time, or mark earlier episodes in one go when NovaWatch asks. On Home, Mark watched ticks off the next episode. Films are marked as a whole.</p></details>
+                <details class="faq-item"><summary>What does Stop watching do?</summary><p>It moves a show out of Continue watching without deleting it or your progress. NovaWatch also asks about shows you haven&#x27;t touched in a while. To pick it up again, open the show and choose Resume Show.</p></details>
+                <details class="faq-item"><summary>Can I log a rewatch?</summary><p>Yes. NovaWatch counts rewatches of episodes and films, and adds that time to your total watch time.</p></details>
+            </div>
+            <h3 class="legal-label">Release dates and alerts</h3>
+            <div class="faq-list">
+                <details class="faq-item"><summary>Where do I see what&#x27;s coming?</summary><p>Upcoming lists new episodes and films from your library by day, with the date and how soon it is, for example Saturday 19 December | Tomorrow. Films coming to cinemas are listed there too.</p></details>
+                <details class="faq-item"><summary>How do release alerts work?</summary><p>Turn on Release alerts in Settings and allow notifications. You then get an alert on the day a new episode or film from your library comes out, worked out for your own time zone.</p></details>
+                <details class="faq-item"><summary>Why don&#x27;t I get alerts on my iPhone?</summary><p>On iPhone and iPad, Apple only allows alerts from a web app once it&#x27;s on your Home Screen. Add NovaWatch to your Home Screen, open it from there and turn on Release alerts.</p></details>
+                <details class="faq-item"><summary>How do I keep show info up to date?</summary><p>NovaWatch checks TMDB for new episodes, dates and posters on its own while you use it. To check everything straight away, use Refresh show info in Settings. Your watched episodes are always kept.</p></details>
+            </div>
+            <h3 class="legal-label">Where to watch</h3>
+            <div class="faq-list">
+                <details class="faq-item"><summary>How does NovaWatch know where I can watch something?</summary><p>Streaming information comes from JustWatch through TMDB, for the streaming region set in Settings. If nothing is listed, there&#x27;s no information for your country.</p></details>
+                <details class="faq-item"><summary>How do I change my streaming region?</summary><p>Open Settings and choose Streaming region, then pick your country.</p></details>
+            </div>
+            <h3 class="legal-label">Your profile and other people</h3>
+            <div class="faq-list">
+                <details class="faq-item"><summary>Can I change my username?</summary><p>Your username is set when you join and can't be changed in the app for now. Names that read as NovaWatch itself are reserved.</p></details>
+                <details class="faq-item"><summary>How do I change my profile picture?</summary><p>Tap your picture in Settings and pick any of the 8 NovaWatch avatars. Every account always has one of them.</p></details>
+                <details class="faq-item"><summary>Can other people see my library?</summary><p>Only if you allow it. Everything starts private. In Settings, under Privacy, you choose whether people can find your username, see your profile picture and see your library.</p></details>
+                <details class="faq-item"><summary>What can others see if I share my library?</summary><p>The titles, posters, whether you&#x27;re watching, finished or stopped, and how far you are. Never dates, your email, your region or any other account details.</p></details>
+                <details class="faq-item"><summary>How do I find someone?</summary><p>Search on Explore with their username. Type @ first to search only for people. You&#x27;ll only find people who have turned on Findable by username.</p></details>
+            </div>
+            <h3 class="legal-label">Account and data</h3>
+            <div class="faq-list">
+                <details class="faq-item"><summary>Can I get a copy of my data?</summary><p>Yes. Export my data in Settings downloads your library and history as a file.</p></details>
+                <details class="faq-item"><summary>I forgot my password. What now?</summary><p>Use Forgot password? on the sign-in screen, or Change password in Settings when you&#x27;re signed in. NovaWatch emails you a reset link.</p></details>
+                <details class="faq-item"><summary>How do I delete my account?</summary><p>Open Settings and choose Delete account. It permanently removes your account, your library and your public profile. You can also email <a href="mailto:delete@novawatch.site">delete@novawatch.site</a>.</p></details>
+                <details class="faq-item"><summary>Where does the show and film information come from?</summary><p>Titles, posters, episodes and dates come from TMDB. Streaming information comes from JustWatch. Some TV air times come from TVmaze. NovaWatch uses the TMDB API but is not endorsed or certified by TMDB.</p></details>
+            </div>
+            <h3 class="legal-label">The app</h3>
+            <div class="faq-list">
+                <details class="faq-item"><summary>Can I install NovaWatch as an app?</summary><p>Yes. Use Install app in Settings for the steps on your device. Once it&#x27;s on your Home Screen or dock, it opens like any other app.</p></details>
+                <details class="faq-item"><summary>How do updates work?</summary><p>NovaWatch updates itself. When a new version is out, it reloads once and you stay signed in. Check for updates in Settings shows which version you&#x27;re on.</p></details>
+                <details class="faq-item"><summary>I have a question that isn&#x27;t here.</summary><p>Email <a href="mailto:info@novawatch.site">info@novawatch.site</a>.</p></details>
+            </div>
         </div>
     </div>
 </div>
