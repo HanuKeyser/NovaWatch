@@ -1,3 +1,7 @@
+# NovaWatch — v1.0.15
+
+- **No season progress row** – The progress line and "watched" count under the season tabs are gone. A finished season still shows its Rewatch season button there.
+
 # NovaWatch — v1.0.14
 
 - **Only new things on Explore** – Shows and films already in your library no longer show up on Explore.

@@ -58,7 +58,7 @@ const TMDB_API_KEY = "c8dc4239290060d91afd45c40d8182b7";
 // release is cut. Displayed with a "v" prefix in Settings (see below) -
 // full semver-style "1.0.0" rather than a bare major version, since that
 // reads as the more polished, deliberate release number it's meant to be.
-const APP_VERSION = "1.0.14";
+const APP_VERSION = "1.0.15";
 // Derived from the page's actual current origin rather than hardcoded, so
 // this can never silently mismatch whatever domain/subdomain variant the
 // site is really being served from (e.g. bare novawatch.site vs
@@ -8828,16 +8828,12 @@ function renderEpisodesList(container) {
                 `).join("")}
             </div>
         </div>
+        ${showSeasonRewatchButton && seasonFullyWatched ? `
         <div class="season-bar">
-            <span class="season-bar-info">
-                <span class="season-bar-line"><i style="width:${seasonReleasedEpisodes.length ? Math.round(seasonReleasedEpisodes.filter(ep => ep.watched).length / seasonReleasedEpisodes.length * 100) : 0}%"></i></span>
-                <span class="season-bar-text">${!seasonReleasedEpisodes.length ? 'Not out yet' : seasonFullyWatched ? `All ${seasonReleasedEpisodes.length} watched` : `${seasonReleasedEpisodes.filter(ep => ep.watched).length} of ${seasonReleasedEpisodes.length} watched`}</span>
-            </span>
-            ${showSeasonRewatchButton && seasonFullyWatched ? `
-                <button class="season-rewatch-pill" type="button" onclick="openSeasonRewatchPopup(${selectedSeason})">
-                    ${rewatchIconSVG()}<span>Rewatch season</span>
-                </button>` : ''}
-        </div>
+            <button class="season-rewatch-pill" type="button" onclick="openSeasonRewatchPopup(${selectedSeason})">
+                ${rewatchIconSVG()}<span>Rewatch season</span>
+            </button>
+        </div>` : ''}
         <div class="episodes-list">
             ${seasonEpisodes.map(ep => {
                 const hasStill = ep.still && ep.still.trim() !== "";
@@ -10969,7 +10965,7 @@ window.addEventListener("load", () => {
    update never throws away half-written input - it applies as soon as
    they leave it.
 ========================================================= */
-const APP_BUILD = "2026-12-20.14";
+const APP_BUILD = "2026-12-20.15";
 let updatePending = false;
 let reloadingForUpdate = false;
 

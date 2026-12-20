@@ -4297,3 +4297,7 @@ html:not(#nv-b) :is(#libraryPage, #discoverPage, #peoplePage, #discoverPeople, #
 /* v1.0.14 (Hanu): no round add button on Explore's posters - adding is on
    the show or film page. */
 html:not(#nv-b) .ex-tile .search-add-btn { display: none !important; }
+
+/* v1.0.14 (Hanu): no progress row under the season tabs. Only a finished
+   season keeps its Rewatch season button there, with no line under it. */
+html:not(#nv-b) .season-bar { border-bottom: 0 !important; justify-content: flex-start !important; padding: 10px 0 4px !important; }
