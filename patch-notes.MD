@@ -1,3 +1,15 @@
+# NovaWatch — v1.0.6
+
+- **Tops that line up** – Library, Explore, Profile and People now have exactly the same top as Home and Upcoming: the small label, title, second line, numbers and buttons all sit in the same place.
+- **One Library list** – TV shows and films are together again, always in the order you last watched them. The sort option is gone. The top shows how many shows and films you have, with Find something new and Last watched buttons.
+- **Better details** – On show and film pages the numbers are pills (seasons, episodes, episode length, time to watch it all, runtime, age rating), the creators or director and writers show with their photos, and the network and studios are logo buttons you can tap to browse.
+- **Neater cast rows** – Even gaps between Cast, Guest stars and Directed and written by, one line per name, circles no longer cut off at the top, and on phones the row runs to the screen edge so it's clear there's more to swipe.
+- **People in Explore** – On phones People is now a tab inside Explore, with the request count on it. On computers it stays in the menu.
+- **Full-width grids** – Poster grids on phones fill the whole width in two even columns, and titles can take two lines. The collection window's picture starts at the very top.
+- **No band at the bottom** – Full-screen windows like the trailer now cover the very bottom of the screen on iPhone.
+
+---
+
 # NovaWatch — v1.0.5
 
 - **Matching tops** – Library, Explore and Profile now open with the same top as Home and Upcoming: a picture glowing behind, a two-line title and the same height on every screen.

@@ -58,7 +58,7 @@ const TMDB_API_KEY = "c8dc4239290060d91afd45c40d8182b7";
 // release is cut. Displayed with a "v" prefix in Settings (see below) -
 // full semver-style "1.0.0" rather than a bare major version, since that
 // reads as the more polished, deliberate release number it's meant to be.
-const APP_VERSION = "1.0.5";
+const APP_VERSION = "1.0.6";
 // Derived from the page's actual current origin rather than hardcoded, so
 // this can never silently mismatch whatever domain/subdomain variant the
 // site is really being served from (e.g. bare novawatch.site vs
@@ -4688,6 +4688,7 @@ async function proceedToApp(user, authScreen, mainApp) {
 const DISCOVER_CATEGORIES = [
     { id: 'foryou',   label: 'For you' },
     { id: 'browse',   label: 'Browse' },
+    { id: 'people',   label: 'People', phoneOnly: true },
     { id: 'trending', label: 'Trending',      path: 'trending/all/week',       mixed: true },
     { id: 'tv',       label: 'Popular TV',    path: 'tv/popular',              type: 'tv' },
     { id: 'movies',   label: 'Popular films', path: 'movie/popular',           type: 'movie' },
@@ -4701,17 +4702,59 @@ function renderDiscoverCategories() {
     const row = document.getElementById("discoverCategories");
     if (!row) return;
     row.innerHTML = DISCOVER_CATEGORIES.map(c => `
-        <button class="category-chip${c.id === currentDiscoverCategory ? ' active' : ''}"
+        <button class="category-chip${c.id === currentDiscoverCategory ? ' active' : ''}${c.phoneOnly ? ' disc-phone-only' : ''}"
                 data-category="${c.id}"
-                onclick="selectDiscoverCategory('${c.id}')">${c.label}</button>
+                onclick="selectDiscoverCategory('${c.id}')">${c.label}${c.id === 'people' ? '<span class="nav-count ppl-badge" hidden></span>' : ''}</button>
     `).join('');
+    try { onFollowBadges(); } catch (e) {}
+}
+
+/* v1.0.6 (Hanu): on phones Explore and People are one place - People is
+   a tab of Explore. The search box and list of People move between the
+   People page (computers) and this tab (phones), so there's one copy. */
+function isPhoneLayout() { return window.innerWidth < 1024; }
+function placePeopleUI(where) {
+    const toolbar = document.querySelector("#peopleSearchInput") ? document.querySelector("#peopleSearchInput").closest(".library-toolbar") : null;
+    const body = document.getElementById("peopleBody");
+    if (!body) return;
+    if (where === "explore") {
+        const target = document.getElementById("discoverPeople");
+        if (!target) return;
+        if (body.parentElement !== target) target.appendChild(body);
+        if (toolbar && toolbar.nextElementSibling !== body) target.insertBefore(toolbar, body);
+    } else {
+        // Computers: the search sits in the People top, the list below it.
+        const top = document.getElementById("peopleTopBox");
+        const pageBody = document.querySelector("#peoplePage .ppl-body");
+        if (toolbar && top && toolbar.parentElement !== top) top.appendChild(toolbar);
+        if (pageBody && body.parentElement !== pageBody) pageBody.appendChild(body);
+    }
+}
+function setDiscoverPeopleShown(on) {
+    const box = document.getElementById("discoverPeople");
+    const list = document.getElementById("searchResultsList");
+    if (box) box.hidden = !on;
+    if (list) list.hidden = !!on;
+}
+function showDiscoverPeople() {
+    currentDiscoverCategory = 'people';
+    renderDiscoverCategories();
+    const heading = document.getElementById("searchResultsHeading");
+    if (heading) heading.textContent = "";
+    placePeopleUI("explore");
+    setDiscoverPeopleShown(true);
+    peopleWatching = null;
+    markAcceptsSeen();
+    renderPeople();
 }
 
 async function selectDiscoverCategory(id) {
     const cat = DISCOVER_CATEGORIES.find(c => c.id === id);
     if (!cat) return;
+    if (id === 'people') { showDiscoverPeople(); return; }
     currentDiscoverCategory = id;
     renderDiscoverCategories();
+    setDiscoverPeopleShown(false);
 
     // Picking a category is a browse action, so it clears any active
     // query - otherwise the heading would say "Popular TV" while the list
@@ -4817,6 +4860,7 @@ async function renderBrowseHome() {
     const heading = document.getElementById("searchResultsHeading");
     if (!listContainer) return;
     const token = ++browseToken;
+    setDiscoverPeopleShown(false);
     // The Browse tab is already underlined, so no second "Browse" label.
     if (heading) heading.textContent = "";
     if (!browseData) listContainer.innerHTML = `<div class="br-wrap">${["Genres", "Networks", "Studios"].map(l => `<section class="br-sec"><div class="up-label br-label">${l}</div><div class="br-chips">${Array.from({ length: 8 }, () => `<span class="skeleton br-skel"></span>`).join("")}</div></section>`).join("")}</div>`;
@@ -4845,6 +4889,7 @@ async function openBrowse(kind, id, name) {
     const heading = document.getElementById("searchResultsHeading");
     if (!listContainer) return;
     const token = ++browseToken;
+    setDiscoverPeopleShown(false);
     const fromSearch = !!document.getElementById("onlineSearchInput").value.trim();
     currentDiscoverCategory = 'browse';
     renderDiscoverCategories();
@@ -5145,6 +5190,7 @@ async function performTMDBSearch(query) {
 
     const token = ++peopleSearchToken;
     if (heading) heading.textContent = `Results for "${query}"`;
+    setDiscoverPeopleShown(false);
     listContainer.innerHTML = skeletonRows();
     discoverShown = null; // the list now holds search results, not a category
 
@@ -5873,6 +5919,13 @@ function showPage(page, subType = null, focusSearch = false) {
     // (v1.12.1: every modal, not only Settings and its own pages).
     closeAllOverlays();
 
+    // v1.0.6: on phones People is a tab inside Explore.
+    if (page === "people" && isPhoneLayout()) {
+        showPage("discover");
+        showDiscoverPeople();
+        return;
+    }
+
     // v1.0.5 smooth switching: tapping the tab you're already on glides
     // back to the top instead of jumping, and the page isn't faded in again.
     const targetId = page === "settings" ? "settingsModal" : `${page}Page`;
@@ -5933,7 +5986,10 @@ function showPage(page, subType = null, focusSearch = false) {
         // harmlessly ignored rather than needing every call site changed.
         renderDiscoverCategories();
         const query = document.getElementById("onlineSearchInput").value.trim();
-        if (!query) {
+        if (currentDiscoverCategory === 'people' && !isPhoneLayout()) { currentDiscoverCategory = 'foryou'; renderDiscoverCategories(); setDiscoverPeopleShown(false); }
+        if (!query && currentDiscoverCategory === 'people') {
+            showDiscoverPeople();
+        } else if (!query) {
             // v1.0.5: coming back to Explore keeps what's already on screen
             // for 10 minutes instead of flashing loading placeholders and
             // fetching the same list again.
@@ -5965,6 +6021,14 @@ function showPage(page, subType = null, focusSearch = false) {
     if (page === "upcoming") renderUpcomingSection();
     if (page === "settings") prepareSettingsPage();
     if (page === "people") {
+        placePeopleUI("page");
+        // The picture behind the top: whatever you watched last.
+        try {
+            const lead = [...(state.library || [])].sort((a, b) => libItemLastWatched(b) - libItemLastWatched(a))[0];
+            const glow = document.getElementById("peopleBackdrop");
+            const pic = lead && (lead.backdrop || lead.poster);
+            if (glow) glow.style.backgroundImage = pic ? `url("${String(tmdbThumb(pic, 'w780')).replace(/"/g, "")}")` : "none";
+        } catch (e) {}
         peopleWatching = null;
         markAcceptsSeen();
         renderPeople();
@@ -6186,10 +6250,8 @@ document.addEventListener("DOMContentLoaded", initNavBarDragToSwitch);
 // subType ('tv'/'movie') when navigating here. There is no view to switch
 // any more, so the argument is ignored and the one combined list renders.
 function setLibraryView(type) {
-    if (type === 'tv' || type === 'movie') {
-        currentLibraryFilter = type;
-        try { localStorage.setItem(LIBRARY_FILTER_KEY, type); } catch (e) {}
-    }
+    // v1.0.6 (Hanu): TV shows and films together in one Library again.
+    currentLibraryFilter = 'all';
     renderLibraryControls();
     renderLibrarySection();
     markLibraryNav();
@@ -6395,12 +6457,12 @@ const LIBRARY_FILTERS = [
     { id: 'movie', label: 'Movies' }
 ];
 
-let currentLibraryFilter = 'tv';
+let currentLibraryFilter = 'all';
 
 function loadLibraryPrefs() {
     try {
         const f = localStorage.getItem(LIBRARY_FILTER_KEY);
-        if (f && LIBRARY_FILTERS.some(x => x.id === f)) currentLibraryFilter = f;
+        currentLibraryFilter = 'all'; // v1.0.6: one list for shows and films
     } catch (e) {
         // Private mode / storage disabled - the default is fine.
     }
@@ -6417,7 +6479,7 @@ function renderLibraryControls() {
 }
 
 function setLibraryFilter(id) {
-    currentLibraryFilter = id === 'movie' ? 'movie' : 'tv';
+    currentLibraryFilter = 'all';
     try { localStorage.setItem(LIBRARY_FILTER_KEY, currentLibraryFilter); } catch (e) {}
     renderLibraryControls();
     renderLibrarySection();
@@ -6439,7 +6501,9 @@ const LIBRARY_SORTS = [
     { id: 'added',    label: 'Recently added' },
     { id: 'progress', label: 'Most watched' }
 ];
-let currentLibrarySort = 'az';
+// v1.0.6 (Hanu): no sort choice any more - the Library is always in the
+// order you last watched things, most recent first.
+let currentLibrarySort = 'recent';
 function librarySortKey() {
     const uid = (typeof auth !== "undefined" && auth.currentUser) ? auth.currentUser.uid : "";
     return uid ? `${LIBRARY_SORT_KEY}:${uid}` : LIBRARY_SORT_KEY;
@@ -6447,12 +6511,12 @@ function librarySortKey() {
 function loadLibrarySortPref() {
     try {
         const v = localStorage.getItem(librarySortKey()) || localStorage.getItem(LIBRARY_SORT_KEY);
-        currentLibrarySort = LIBRARY_SORTS.some(x => x.id === v) ? v : 'az';
-    } catch (e) { currentLibrarySort = 'az'; }
+        currentLibrarySort = 'recent';
+    } catch (e) { currentLibrarySort = 'recent'; }
 }
 function setLibrarySort(id) {
     if (!LIBRARY_SORTS.some(x => x.id === id)) return;
-    currentLibrarySort = id;
+    currentLibrarySort = 'recent';
     librarySortLoadedFor = librarySortKey();
     try { localStorage.setItem(librarySortKey(), id); localStorage.setItem(LIBRARY_SORT_KEY, id); } catch (e) {}
     renderLibrarySortControl();
@@ -6530,25 +6594,21 @@ function renderLibraryHero() {
     const movies = lib.filter(i => i.type === 'movie');
     const inProg = shows.filter(i => { if (i.isStopped) return false; const p = getTVProgress(i); return p.watched > 0 && p.watched < p.total; }).length;
     const done = shows.filter(i => !i.isStopped && isTVFinished(i)).length + movies.filter(i => i.watched).length;
-    const isMovies = currentLibraryFilter === 'movie';
     const upToDate = shows.filter(i => !i.isStopped && !isTVFinished(i) && (() => { const p = getTVProgress(i); return p.total > 0 && p.watched === p.total; })()).length;
-    const finished = shows.filter(i => !i.isStopped && isTVFinished(i)).length;
     const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+    // v1.0.6: built like Home and Upcoming - a small label, the title,
+    // a light-blue second line, one line of numbers, then two buttons.
     const title = document.getElementById("libTitle");
-    if (title) setInnerHTMLIfChanged(title, isMovies
-        ? `Movies<span class="nv-accent">${plural(movies.length, 'film', 'films')}, all in one place.</span>`
-        : `TV shows<span class="nv-accent">${plural(shows.length, 'show', 'shows')}, all tracked.</span>`);
-    setInnerHTMLIfChanged(document.getElementById("libStats"), isMovies
-        ? `${movies.filter(i => i.watched).length} watched · ${movies.filter(i => !i.watched).length} to watch`
-        : `${inProg} in progress · ${upToDate} up to date · ${finished} finished`);
-    const tvBtn = document.getElementById("libSwitchTv"), mvBtn = document.getElementById("libSwitchMovie");
-    if (tvBtn) { tvBtn.classList.toggle("primary", !isMovies); tvBtn.setAttribute("aria-selected", String(!isMovies)); }
-    if (mvBtn) { mvBtn.classList.toggle("primary", isMovies); mvBtn.setAttribute("aria-selected", String(isMovies)); }
-    // The picture behind the top: a show you're part-way through (or a
-    // film still to watch), else anything in this half of the library.
-    const pool = isMovies ? movies : shows;
-    const lead = pool.find(i => !isMovies && !i.isStopped && (() => { const p = getTVProgress(i); return p.watched > 0 && p.watched < p.total; })())
-        || pool.find(i => isMovies && !i.watched) || pool[0];
+    if (title) setInnerHTMLIfChanged(title, `${plural(shows.length, 'show', 'shows')}<span class="nv-accent">and ${plural(movies.length, 'film', 'films')}.</span>`);
+    const bits = [`${inProg} in progress`, `${upToDate} up to date`, `${done} finished`];
+    setInnerHTMLIfChanged(document.getElementById("libStats"), bits.join(" · "));
+    // The picture behind the top, and the second button: whatever you
+    // watched last.
+    const lead = [...lib].sort((a, b) => libItemLastWatched(b) - libItemLastWatched(a))[0];
+    const actions = document.getElementById("libActions");
+    if (actions) setInnerHTMLIfChanged(actions, `
+        <button class="home-un-btn primary" type="button" onclick="showPage('discover', null, true)">Find something new</button>
+        ${lead && libItemLastWatched(lead) ? `<button class="home-un-btn" type="button" onclick="openDetails('${escapeHTML(lead.id)}')">Last watched</button>` : ""}`);
     const glow = document.getElementById("libBackdrop");
     if (glow) {
         const pic = lead && (lead.backdrop || lead.poster);
@@ -6581,7 +6641,7 @@ function renderLibrarySection(containerId = "libraryCategories", inputId = "libr
         // ARE titles and the search just didn't match any of them.
         if (query) {
             setInnerHTMLIfChanged(container, emptyState("No matches", "Nothing in your library matches that search."));
-        } else if (currentLibraryFilter !== 'all') {
+        } else if (currentLibraryFilter === 'tv' || currentLibraryFilter === 'movie') {
             // Distinguishes "you have no movies" from "your library is
             // empty" - claiming the whole library is empty while a filter
             // is hiding 119 shows would be plainly wrong.
@@ -8322,8 +8382,6 @@ function updateModalContent() {
             <span>•</span>
             <span style="text-transform:uppercase;">Movie</span>
             <span>•</span>
-            <span>${currentItem.runtime || '120 min'}</span>
-            <span>•</span>
             <span>${releaseDateStr}</span>
             ${ratingHTML}
         `;
@@ -9051,7 +9109,7 @@ function fetchCast(kind, tmdbId, season, number) {
                 });
                 const crew = [...crewMap.values()]
                     .sort((a, b) => (b.jobs.includes("Director") ? 1 : 0) - (a.jobs.includes("Director") ? 1 : 0))
-                    .map(c => ({ id: c.id, name: c.name, photo: c.photo, role: c.jobs.join(" and ") }))
+                    .map(c => ({ id: c.id, name: c.name, photo: c.photo, role: c.jobs.join(", ") }))
                     .slice(0, 10);
                 const crewRow = crew.length ? { label: "directed and written by", people: crew, extra: null } : null;
                 extra = { label: "guest stars", people: guests.filter(g => g.name && !regulars.some(r => r.id === g.id)).slice(0, 15), extra: crewRow };
@@ -9133,40 +9191,60 @@ function filmAgeRating(d) {
 
 function factsHTML(kind, d) {
     if (!d) return "";
-    const rows = [];
-    const names = list => list.map(p => escapeHTML(p.name)).join(", ");
-    const links = (list, k) => list.map(x => `<button class="nv-fact-link" type="button" data-name="${escapeHTML(x.name)}" onclick="browseFromDetails('${k}', '${x.id}', this.dataset.name)">${escapeHTML(x.name)}</button>`).join("");
+    // v1.0.6 (Hanu: "should be better designed"): the numbers as pills,
+    // the people who made it as a small row with their photos, and the
+    // network and studios as logo chips you can tap to browse. Flat on
+    // the page, like the rest of NovaWatch.
+    const pills = [];
+    const pill = (v, k) => pills.push(`<span class="nv-dt-pill"><b>${escapeHTML(String(v))}</b> ${escapeHTML(k)}</span>`);
+    const groups = [];
+    const people = (label, list) => {
+        if (!list.length) return;
+        groups.push(`<div class="nv-dt-group"><div class="nv-dt-k">${label}</div><div class="nv-dt-people">${list.map(p => `
+            <span class="nv-dt-person">
+                <span class="nv-dt-face">${p.profile_path ? `<img src="https://image.tmdb.org/t/p/w185${p.profile_path}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}<span aria-hidden="true">${escapeHTML(castInitials(p.name))}</span></span>
+                <span class="nv-dt-pname">${escapeHTML(p.name)}${p.role ? `<small>${escapeHTML(p.role)}</small>` : ""}</span>
+            </span>`).join("")}</div></div>`);
+    };
+    const chips = (label, list, k) => {
+        if (!list.length) return;
+        groups.push(`<div class="nv-dt-group"><div class="nv-dt-k">${label}</div><div class="nv-dt-chips">${list.map(x => `
+            <button class="nv-dt-chip${x.logo_path ? " has-logo" : ""}" type="button" data-name="${escapeHTML(x.name)}" onclick="browseFromDetails('${k}', '${x.id}', this.dataset.name)" aria-label="Browse ${escapeHTML(x.name)}">${x.logo_path
+                ? `<img src="https://image.tmdb.org/t/p/w154${x.logo_path}" alt="${escapeHTML(x.name)}" loading="lazy" decoding="async" onerror="this.parentElement.classList.remove('has-logo'); this.replaceWith(document.createTextNode(this.alt))">`
+                : escapeHTML(x.name)}</button>`).join("")}</div></div>`);
+    };
     if (kind === "movie") {
-        const crew = (d.credits && d.credits.crew) || [];
-        const directors = crew.filter(c => c.job === "Director");
-        const writers = crew.filter(c => c.job === "Screenplay" || c.job === "Writer").filter((c, i, a) => a.findIndex(x => x.id === c.id) === i).slice(0, 3);
-        if (directors.length) rows.push([directors.length > 1 ? "Directed by" : "Directed by", names(directors)]);
-        if (writers.length) rows.push(["Written by", names(writers)]);
-        if (d.runtime) rows.push(["Runtime", formatLength(d.runtime)]);
-        // v1.0.5 (Hanu): the film's age rating for your streaming region,
-        // or the US one with its country named when TMDB has none for you.
+        if (d.runtime) pill(formatLength(d.runtime), "long");
         const age = filmAgeRating(d);
-        if (age) rows.push(["Age rating", `${escapeHTML(age.cert)}${age.region !== getUserRegion() ? ` <span class="nv-fact-note">in ${escapeHTML(REGION_NAMES[age.region] || age.region)}</span>` : ""}`]);
-        const studios = (d.production_companies || []).slice(0, 3);
-        if (studios.length) rows.push([studios.length > 1 ? "Studios" : "Studio", links(studios, "studio")]);
+        if (age) pill(age.cert, age.region !== getUserRegion() ? `age rating in ${REGION_NAMES[age.region] || age.region}` : "age rating");
+        const crew = (d.credits && d.credits.crew) || [];
+        const map = new Map();
+        crew.forEach(c => {
+            const job = c.job === "Director" ? "Director" : (c.job === "Screenplay" || c.job === "Writer") ? "Writer" : "";
+            if (!job) return;
+            const hit = map.get(c.id) || { id: c.id, name: c.name, profile_path: c.profile_path, jobs: [] };
+            if (!hit.jobs.includes(job)) hit.jobs.push(job);
+            map.set(c.id, hit);
+        });
+        const makers = [...map.values()].sort((a, b) => (b.jobs.includes("Director") ? 1 : 0) - (a.jobs.includes("Director") ? 1 : 0))
+            .slice(0, 4).map(m => ({ ...m, role: m.jobs.join(", ") }));
+        people("Made by", makers);
+        chips((d.production_companies || []).length > 1 ? "Studios" : "Studio", (d.production_companies || []).slice(0, 3), "studio");
     } else {
-        if ((d.created_by || []).length) rows.push(["Created by", names(d.created_by)]);
-        const nets = (d.networks || []).slice(0, 3);
-        if (nets.length) rows.push([nets.length > 1 ? "Networks" : "Network", links(nets, "network")]);
         const runs = (d.episode_run_time || []).filter(Boolean);
         const epLen = runs.length ? Math.round(runs.reduce((a, b) => a + b, 0) / runs.length)
             : (d.last_episode_to_air && d.last_episode_to_air.runtime) || 0;
-        if (epLen) rows.push(["Episode length", `About ${formatLength(epLen)}`]);
-        if (d.number_of_seasons) {
-            const eps = d.number_of_episodes || 0;
-            rows.push(["Seasons", `${d.number_of_seasons} season${d.number_of_seasons === 1 ? "" : "s"}${eps ? `, ${eps} episode${eps === 1 ? "" : "s"}` : ""}`]);
-            if (epLen && eps) rows.push(["To watch it all", `About ${formatLength(epLen * eps)}`]);
-        }
-        const studios = (d.production_companies || []).slice(0, 2);
-        if (studios.length) rows.push([studios.length > 1 ? "Studios" : "Studio", links(studios, "studio")]);
+        const eps = d.number_of_episodes || 0;
+        if (d.number_of_seasons) pill(d.number_of_seasons, d.number_of_seasons === 1 ? "season" : "seasons");
+        if (eps) pill(eps, eps === 1 ? "episode" : "episodes");
+        if (epLen) pill(formatLength(epLen), "per episode");
+        if (epLen && eps) pill(`${formatLength(epLen * eps).replace(/ \d+ min$/, "")}`, "to watch it all");
+        people("Created by", (d.created_by || []).slice(0, 4));
+        chips((d.networks || []).length > 1 ? "Networks" : "Network", (d.networks || []).slice(0, 3), "network");
+        chips((d.production_companies || []).length > 1 ? "Studios" : "Studio", (d.production_companies || []).slice(0, 3), "studio");
     }
-    if (!rows.length) return "";
-    return `<div class="nv-cast-label">details</div><dl class="nv-facts-list">${rows.map(([k, v]) => `<div class="nv-fact"><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>`;
+    if (!pills.length && !groups.length) return "";
+    return `<div class="nv-cast-label">details</div>${pills.length ? `<div class="nv-dt-pills">${pills.join("")}</div>` : ""}${groups.join("")}`;
 }
 
 function renderTitleFacts(item) {
@@ -10610,7 +10688,7 @@ window.addEventListener("load", () => {
    update never throws away half-written input - it applies as soon as
    they leave it.
 ========================================================= */
-const APP_BUILD = "2026-12-20.4";
+const APP_BUILD = "2026-12-20.5";
 let updatePending = false;
 let reloadingForUpdate = false;
 
@@ -11114,7 +11192,9 @@ function onFollowBadges() {
 
 function onFollowChange() {
     const page = document.getElementById("peoplePage");
-    const onPage = page && page.classList.contains("active");
+    const exp = document.getElementById("discoverPeople");
+    const onPage = (page && page.classList.contains("active"))
+        || (exp && !exp.hidden && document.getElementById("discoverPage").classList.contains("active"));
     if (onPage) markAcceptsSeen();
     onFollowBadges();
     if (onPage) renderPeople();
@@ -11309,10 +11389,9 @@ async function renderPeople() {
         .map(p => personRowHTML(p, "Accepted your follow request", "")).join("");
 
     const statsEl = document.getElementById("pplStats");
-    if (statsEl) setInnerHTMLIfChanged(statsEl, `
-        <div class="sv-stat"><span class="sv-stat-v">${following.filter(u => followOut[u].status === "accepted").length}</span><span class="sv-stat-k">following</span></div>
-        <div class="sv-stat"><span class="sv-stat-v">${followers.length}</span><span class="sv-stat-k">followers</span></div>
-        <div class="sv-stat"><span class="sv-stat-v">${pendingIn.length}</span><span class="sv-stat-k">requests</span></div>`);
+    // v1.0.6: one line of numbers under the title, like Home's top.
+    const nFollowing = following.filter(u => followOut[u].status === "accepted").length;
+    if (statsEl) setInnerHTMLIfChanged(statsEl, `${nFollowing} following · ${followers.length} ${followers.length === 1 ? "follower" : "followers"} · ${pendingIn.length} ${pendingIn.length === 1 ? "request" : "requests"}`);
 
     const note = (t) => `<p class="ppl-none">${t}</p>`;
     setInnerHTMLIfChanged(body, `

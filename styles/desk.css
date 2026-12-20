@@ -3927,3 +3927,154 @@ html:not(#nv-b) .nv-win-sub {
 }
 html:not(#nv-b) #faqModal .legal-hero { padding-bottom: 14px; }
 html:not(#nv-b) .legal-updated.nv-win-sub::before { content: none !important; }
+
+/* =====================================================================
+   v1.0.6: Library, Explore and Profile tops line up exactly with Home
+   and Upcoming - label, title, second line, numbers and buttons all at
+   the same place on every screen.
+   ===================================================================== */
+/* Explore: the search in the top is the height of Home's buttons. */
+html:not(#nv-b) #discoverPage .home-hero .search-box { height: 44px !important; min-height: 44px !important; }
+html:not(#nv-b) #discoverPage .home-hero .search-box input { height: 44px !important; min-height: 44px !important; padding-top: 0 !important; padding-bottom: 0 !important; }
+html:not(#nv-b) #discoverPage .home-upnext .search-box { margin-top: 16px !important; }
+/* Profile: the picture sits at the right, so the words start where Home's do. */
+html:not(#nv-b) #settingsModal .home-upnext { position: relative; }
+html:not(#nv-b) #settingsModal .sv-top-avatar { position: absolute !important; right: 0; top: 0; margin: 0 !important; }
+html:not(#nv-b) #settingsModal .sv-top-avatar .large-avatar { width: 64px !important; height: 64px !important; border-radius: 18px !important; font-size: 26px !important; }
+@media (min-width: 1024px) { html:not(#nv-b) #settingsModal .sv-top-avatar .large-avatar { width: 96px !important; height: 96px !important; border-radius: 24px !important; } }
+html:not(#nv-b) #settingsModal .home-upnext > .up-kicker,
+html:not(#nv-b) #settingsModal .home-upnext > .sv-top-name { padding-right: 84px; }
+@media (min-width: 1024px) {
+    html:not(#nv-b) #settingsModal .home-upnext > .up-kicker,
+    html:not(#nv-b) #settingsModal .home-upnext > .sv-top-name { padding-right: 116px; }
+}
+html:not(#nv-b) #settingsModal .sv-top-name { margin-top: 6px !important; }
+html:not(#nv-b) #settingsModal .sv-top-sub { margin-top: 6px !important; }
+/* Library: just the search under the top, as close as Home's first row. */
+html:not(#nv-b) #libraryPage .library-toolbar { margin-top: 0 !important; }
+html:not(#nv-b) #libraryPage .lib-body { padding-top: 16px !important; }
+html:not(#nv-b) #libraryPage .library-toolbar .search-box { max-width: 640px; }
+
+/* v1.0.6 people rows (cast, guest stars, crew): even gaps between the
+   rows, one line for each name and role so every tile is the same
+   height, and on phones the row runs to the screen edge so the last
+   face is clearly cut by the edge, showing there's more to swipe. */
+html:not(#nv-b) .nv-cast-list + .nv-cast-label { margin-top: 26px !important; }
+html:not(#nv-b) .nv-cast-label { margin-bottom: 14px !important; }
+html:not(#nv-b) .nv-cast-person { flex: 0 0 88px !important; width: 88px !important; }
+html:not(#nv-b) .nv-cast-name, html:not(#nv-b) .nv-cast-role { display: block !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; -webkit-line-clamp: unset !important; }
+html:not(#nv-b) .nv-cast-name { margin-top: 10px !important; font-size: 13px !important; }
+html:not(#nv-b) .nv-cast-role { margin-top: 3px !important; font-size: 12px !important; }
+html:not(#nv-b) .nv-cast-photo { width: 72px !important; height: 72px !important; }
+@media (max-width: 767px) {
+    html:not(#nv-b) .nv-cast-list {
+        margin-right: calc(-1 * var(--nv-cast-bleed, 20px)) !important; padding-right: var(--nv-cast-bleed, 20px) !important;
+        gap: 10px !important; -webkit-mask-image: none !important; mask-image: none !important;
+    }
+}
+@media (min-width: 768px) {
+    html:not(#nv-b) .nv-cast-person { width: auto !important; }
+    html:not(#nv-b) .nv-cast-list { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)) !important; gap: 22px 12px !important; }
+}
+
+/* v1.0.6 details on show and film pages. */
+.nv-dt-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.nv-dt-pill {
+    display: inline-flex; align-items: baseline; gap: 6px; padding: 7px 13px; border-radius: 999px; white-space: nowrap;
+    border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.05); font: 500 13px var(--nv-body); color: rgba(255,255,255,.72);
+}
+.nv-dt-pill b { font: 700 14.5px var(--nv-body); color: #fff; }
+.nv-dt-group { margin-top: 20px; }
+.nv-dt-k { font: 600 13px var(--nv-body); color: var(--gf-sub); margin-bottom: 10px; }
+.nv-dt-people { display: flex; flex-wrap: wrap; gap: 12px 22px; }
+.nv-dt-person { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
+.nv-dt-face {
+    position: relative; width: 40px; height: 40px; border-radius: 50%; overflow: hidden; flex: none; display: grid; place-items: center;
+    background: linear-gradient(145deg, #26304A, #1A2034); box-shadow: 0 0 0 1px var(--gf-line-strong);
+    font: 700 13px var(--nv-head); color: var(--gf-sub);
+}
+.nv-dt-face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; }
+.nv-dt-pname { font: 700 14px/1.25 var(--nv-body); color: #fff; display: flex; flex-direction: column; }
+.nv-dt-pname small { font: 500 12px var(--nv-body); color: var(--gf-mute); margin-top: 2px; }
+.nv-dt-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.nv-dt-chip {
+    appearance: none; cursor: pointer; height: 40px; padding: 0 14px; border-radius: 12px; display: inline-flex; align-items: center;
+    border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.05); color: #fff; font: 600 14px var(--nv-body);
+    transition: border-color .15s ease;
+}
+.nv-dt-chip.has-logo { background: #EEF2F8; border-color: #EEF2F8; padding: 0 14px; }
+.nv-dt-chip img { max-height: 22px; max-width: 110px; width: auto; height: auto; display: block; object-fit: contain; }
+@media (hover: hover) { .nv-dt-chip:hover { border-color: #9FD8FF; } }
+.nv-dt-chip:focus-visible { outline: 2px solid #9FD8FF; outline-offset: 2px; }
+html:not(#nv-b) #modalFacts .nv-facts-list { display: none; }
+
+/* v1.0.6: People is a tab of Explore on phones (no separate entry row). */
+html:not(#nv-b) .ppl-entry { display: none !important; }
+@media (min-width: 1024px) { html:not(#nv-b) .disc-phone-only { display: none !important; } }
+html:not(#nv-b) #discoverCategories .category-chip .ppl-badge { position: static !important; display: inline-grid; margin-left: 6px; vertical-align: 1px; transform: none !important; }
+html:not(#nv-b) #discoverCategories .category-chip .ppl-badge[hidden] { display: none !important; }
+html:not(#nv-b) .disc-people[hidden] { display: none !important; }
+html:not(#nv-b) .disc-people { margin-top: 18px; }
+html:not(#nv-b) .disc-people .library-toolbar { margin: 0 0 6px !important; }
+
+/* v1.0.6: on some iPhones a full-screen window stops a little above the
+   bottom edge in the Home Screen app, leaving a lighter band. Each one
+   now carries its own colour on past the bottom, so the band can't show. */
+.nv-trailer::after, .confirm-overlay::after, .modal::after, .page-overlay::after {
+    content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 200px; pointer-events: none;
+}
+.nv-trailer::after { background: rgb(6,8,14); }
+.confirm-overlay::after { background: inherit; }
+.modal::after { background: var(--gf-panel); }
+.page-overlay::after { background: inherit; }
+html { background: #0B0F1C; }
+
+/* v1.0.6 People (computers): same top as the other pages. */
+html:not(#nv-b) #peoplePage .home-hero {
+    position: relative; isolation: isolate; overflow: hidden; background: #0B0F1C !important;
+    padding-top: calc(26px + env(safe-area-inset-top, 0px)) !important; padding-bottom: 24px !important;
+    padding-left: var(--mq-pad, 20px) !important; padding-right: var(--mq-pad, 20px) !important;
+    height: calc(var(--nv-hu-h) + env(safe-area-inset-top, 0px)) !important; min-height: 0 !important;
+    display: flex !important; flex-direction: column !important; justify-content: flex-end !important;
+}
+@media (min-width: 1024px) { html:not(#nv-b) #peoplePage .home-hero { padding-top: 56px !important; padding-bottom: 28px !important; } }
+html:not(#nv-b) #peoplePage .home-hero .lib-hero-shade { background: linear-gradient(180deg, rgba(8,10,20,.15) 0%, rgba(8,10,20,.35) 55%, var(--gf-panel) 100%) !important; }
+html:not(#nv-b) #peoplePage .home-hero-inner { justify-content: flex-end !important; max-width: none !important; display: flex; flex-direction: column; flex: 1 1 auto; }
+html:not(#nv-b) #peoplePage .home-upnext { margin: 0 !important; }
+html:not(#nv-b) #peoplePage .home-un-title { cursor: default; }
+html:not(#nv-b) #peoplePage .home-upnext .library-toolbar { margin: 16px 0 0 !important; max-width: 640px; width: 100%; }
+html:not(#nv-b) #peoplePage .home-upnext .search-box { height: 44px !important; min-height: 44px !important; }
+html:not(#nv-b) #peoplePage .home-upnext .search-box input { height: 44px !important; min-height: 44px !important; padding-top: 0 !important; padding-bottom: 0 !important; }
+html:not(#nv-b) #peoplePage .home-upnext .search-box:focus-within { box-shadow: none !important; }
+html:not(#nv-b) #peoplePage .ppl-body { padding-top: 16px !important; }
+html:not(#nv-b) #searchResultsList[hidden] { display: none !important; }
+html:not(#nv-b) #peopleBody > :first-child, html:not(#nv-b) #peopleBody > #peopleSearchResults:empty + * { margin-top: 0 !important; }
+/* The search at the top of Explore already finds @people, so the People tab has no second search box. */
+html:not(#nv-b) .disc-people .library-toolbar { display: none !important; }
+html:not(#nv-b) .disc-people { margin-top: 20px !important; }
+
+/* v1.0.6 poster grids on phones (Hanu: use all the space): two columns
+   that fill the width evenly, on Explore, Upcoming, Library, People and
+   collections alike. Titles can take two lines instead of being cut. */
+@media (max-width: 599px) {
+    html:not(#nv-b) .nv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 22px 12px !important; justify-content: stretch !important; }
+}
+@media (min-width: 600px) and (max-width: 1023px) {
+    html:not(#nv-b) .nv-grid { grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)) !important; justify-content: stretch !important; }
+}
+html:not(#nv-b) .nv-grid .mq-title { white-space: normal !important; display: -webkit-box !important; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* v1.0.6 collection window on phones: the picture runs edge to edge from
+   the very top, with the close button over it, so there's no empty band. */
+@media (max-width: 1023px) {
+    html:not(#nv-b) #collectionModal .modal-content { padding-top: 0 !important; }
+    html:not(#nv-b) #collectionModal .nv-coll-hero {
+        margin: 0 -20px 20px !important; border-radius: 0 !important; aspect-ratio: auto !important;
+        height: calc(56vw + env(safe-area-inset-top, 0px)); background-color: #0B0F1C;
+        position: relative;
+    }
+    html:not(#nv-b) #collectionModal .nv-coll-hero::after { content: ""; position: absolute; inset: auto 0 0 0; height: 40%; background: linear-gradient(180deg, transparent, var(--gf-panel)); }
+}
+/* v1.0.6: room above the people circles so their thin outline isn't cut
+   off by the sideways-scrolling row. */
+html:not(#nv-b) .nv-cast-list { padding-top: 4px !important; margin-top: -4px !important; padding-bottom: 8px !important; }
