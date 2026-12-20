@@ -1,3 +1,16 @@
+# NovaWatch — v1.0.4
+
+- **One Library again** – TV shows and Movies are back in one Library, on computers too. The top matches Home and Upcoming, and its two buttons switch between TV shows and Movies (there's no "All").
+- **A new show at the top of Home** – Each time you open NovaWatch, the top of Home picks a show from your Continue watching, and that show is in the Continue watching row too.
+- **Profile tab on phones** – A fifth button at the bottom for your profile and settings. The tabs are Home, Upcoming, Library, Explore and Profile, and the loose Settings button on Home is gone.
+- **Season row stays still** – Opening a show no longer makes the season tabs slide around. Under them, a short progress line says how many episodes of that season you've watched.
+- **Episode cast** – An episode's window shows its cast and its guest stars as two rows, and the show's cast when TMDB lists nobody for that episode.
+- **Upcoming on phones** – Two episode cards side by side.
+- **Collections** – A film in a collection (like the Avengers films) shows the collection with its picture and how many films it has. Tap it to see every film in it, in release order, with the ones in your library marked.
+- **Add a rewatch** – The window now shows the episode's picture, what it's from, how many rewatches so far and what adding one does, with the buttons at the bottom on phones.
+
+---
+
 # NovaWatch — v1.0.3
 
 - **Your profile picture stays put** – Once you pick one of the 8 pictures, it stays until you choose another. Before, a save made while NovaWatch was still loading could wipe it, and a new random one was picked.

@@ -318,13 +318,22 @@
 <main id="libraryPage" class="page">
     <div class="lib-v2">
         <!-- Header: your library numbers on a soft glow. -->
-        <header class="lib-hero">
-            <div class="nv-glow nv-glow-library" aria-hidden="true"></div>
+        <!-- v1.0.4: the same top as Home and Upcoming - a show or film from
+             your library glowing behind, a two-line title, the numbers in one
+             line, and the TV shows / Movies switch as the two buttons. -->
+        <header class="home-hero lib-top has-art">
+            <div class="home-backdrop" id="libBackdrop" aria-hidden="true"></div>
             <div class="lib-hero-shade"></div>
-            <div class="lib-hero-inner">
-                <div class="up-kicker">your library</div>
-                <div class="lib-title" id="libTitle">TV shows</div>
-                <div class="up-stats lib-stats" id="libStats"></div>
+            <div class="home-hero-inner">
+                <div class="home-upnext">
+                    <div class="up-kicker">your library</div>
+                    <h2 class="home-un-title" id="libTitle">TV shows</h2>
+                    <div class="home-un-sub" id="libStats"></div>
+                    <div class="home-un-actions lib-switch" role="tablist" aria-label="TV shows or movies">
+                        <button class="home-un-btn" id="libSwitchTv" type="button" role="tab" onclick="setLibraryFilter('tv')">TV shows</button>
+                        <button class="home-un-btn" id="libSwitchMovie" type="button" role="tab" onclick="setLibraryFilter('movie')">Movies</button>
+                    </div>
+                </div>
             </div>
         </header>
         <div class="lib-body">
@@ -658,6 +667,11 @@
         <span class="nav-label">People</span>
         <span class="nav-count ppl-badge" hidden></span>
     </button>
+    <!-- v1.0.4: phones only - your profile and settings as the fifth tab. -->
+    <button id="navProfile" class="nav-button nav-profile" onclick="openSettingsSheet()">
+        <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3.2"/><path d="M6.2 18.2c1.3-2.3 3.4-3.5 5.8-3.5s4.5 1.2 5.8 3.5"/></svg>
+        <span class="nav-label">Profile</span>
+    </button>
     <!-- Computers only: what to watch next, filled by updateSidebarExtras(). -->
     <div class="sidebar-upnext" id="sidebarUpNext"></div>
     <!-- Computers only: profile + Settings at the foot of the sidebar. -->
@@ -736,6 +750,18 @@
 <!-- =====================================================
      EPISODE DETAILS MODAL
 ================================================     -->
+<!-- v1.0.4: every film in a collection (e.g. The Avengers Collection). -->
+<div id="collectionModal" class="modal" onclick="if (event.target.id === 'collectionModal') closeCollection()">
+    <div class="modal-sheet">
+        <div class="modal-header-nav">
+            <button class="close-button" onclick="closeCollection()" aria-label="Close">
+                <svg class="icon" viewBox="0 0 24 24"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg>
+            </button>
+        </div>
+        <div class="modal-content modal-content-top-clear" id="collectionBody"></div>
+    </div>
+</div>
+
 <div id="episodeDetailsModal" class="modal modal-compact" onclick="closeEpisodeModalOutside(event)">
     <div class="modal-sheet modal-sheet-compact">
         <div class="modal-header-nav">
@@ -821,12 +847,13 @@
                 <path d="M18 6L6 18"/>
             </svg>
         </button>
-        <div class="confirm-icon-badge rewatch-icon-badge">
-            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10"/><path d="M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
-        </div>
+        <!-- v1.0.4: the episode's (or show's) picture on top, then what
+             you're rewatching, the count and what a rewatch does. -->
+        <div class="rw-art" id="rewatchPopupArt" aria-hidden="true"></div>
+        <div class="up-kicker rw-kicker" id="rewatchPopupKicker">rewatch</div>
         <div id="rewatchPopupTitle" class="confirm-title"></div>
-        <div id="rewatchPopupCount" style="font-size: 40px; font-weight: 800; color: var(--blue); line-height: 1.1;"></div>
-        <p class="confirm-message" style="margin-top: 2px;">Rewatches</p>
+        <div class="rw-count"><span id="rewatchPopupCount"></span><span class="rw-count-k" id="rewatchPopupCountLabel">rewatches</span></div>
+        <p class="confirm-message rw-help" id="rewatchPopupHelp"></p>
         <div class="confirm-actions">
             <button id="rewatchPopupRemoveBtn" class="confirm-btn cancel" onclick="removeRewatchFromPopup()">Remove a rewatch</button>
             <button class="confirm-btn primary" onclick="addRewatchFromPopup()">Add a rewatch</button>

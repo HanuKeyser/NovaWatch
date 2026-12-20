@@ -58,7 +58,7 @@ const TMDB_API_KEY = "c8dc4239290060d91afd45c40d8182b7";
 // release is cut. Displayed with a "v" prefix in Settings (see below) -
 // full semver-style "1.0.0" rather than a bare major version, since that
 // reads as the more polished, deliberate release number it's meant to be.
-const APP_VERSION = "1.0.3";
+const APP_VERSION = "1.0.4";
 // Derived from the page's actual current origin rather than hardcoded, so
 // this can never silently mismatch whatever domain/subdomain variant the
 // site is really being served from (e.g. bare novawatch.site vs
@@ -3417,6 +3417,7 @@ async function refreshItemFromTMDBInternal(item, fresh = false) {
                         ? movieData.vote_average.toFixed(1)
                         : (item.rating || '');
                     const newCollectionName = movieData.belongs_to_collection ? movieData.belongs_to_collection.name : (item.collectionName || null);
+                    if (movieData.belongs_to_collection && !item.collectionId) item.collectionId = movieData.belongs_to_collection.id;
 
                     if (
                         item.title !== newTitle ||
@@ -3440,6 +3441,7 @@ async function refreshItemFromTMDBInternal(item, fresh = false) {
                         item.status = newStatus;
                         item.rating = newRating;
                         item.collectionName = newCollectionName;
+                        item.collectionId = movieData.belongs_to_collection ? movieData.belongs_to_collection.id : null;
 
                         await saveItem(item);
                         changed = true;
@@ -5138,6 +5140,7 @@ async function openSearchResultDetails(tmdbId, type) {
                 status: movieData.status || '',
                 rating: (typeof movieData.vote_average === 'number' && movieData.vote_average > 0) ? movieData.vote_average.toFixed(1) : '',
                 collectionName: movieData.belongs_to_collection ? movieData.belongs_to_collection.name : null,
+                collectionId: movieData.belongs_to_collection ? movieData.belongs_to_collection.id : null,
                 isPreview: true,
                 watched: false,
                 lastWatchedAt: null
@@ -5277,7 +5280,8 @@ async function importMediaData(id, type, buttonElement) {
                 inCinemas: availability.inCinemas,
                 watchLink: availability.link,
                 contentRating: availability.contentRating,
-                collectionName: movieData.belongs_to_collection ? movieData.belongs_to_collection.name : null
+                collectionName: movieData.belongs_to_collection ? movieData.belongs_to_collection.name : null,
+                collectionId: movieData.belongs_to_collection ? movieData.belongs_to_collection.id : null
             };
 
             state.library.push(newMovie);
@@ -5632,6 +5636,7 @@ const OVERLAY_CLOSERS = [
     ["addToHomeScreenModal", () => closeAddToHomeScreenModal()],
     ["pageOverlayModal", () => closePageOverlay()],
     ["detailsModal", () => closeModal()],
+    ["collectionModal", () => closeCollection()],
     ["userProfileModal", () => closeUserProfile()],
 ];
 function closeAllOverlays() {
@@ -5694,7 +5699,7 @@ window.addEventListener("scroll", () => {
 
     // People has no tab of its own on phones; it lives under Explore there.
     const navPage = page === "people" && window.innerWidth < 1024 ? "discover"
-        : page === "settings" ? (window.innerWidth < 1024 ? "home" : "") : page;
+        : page === "settings" ? (window.innerWidth < 1024 ? "profile" : "") : page;
     const navId = `nav${navPage.charAt(0).toUpperCase()}${navPage.slice(1)}`;
     const nav = document.getElementById(navId);
     if (nav) {
@@ -6078,6 +6083,7 @@ function computeHomeNow() {
 // v1.0.0: the top of Home is about what to watch next: the newest
 // episode waiting for you, with Mark watched one tap away, its poster on
 // the right on computers and its picture glowing softly behind the top.
+let homeLeadId = null;
 function renderHomeHeroArt() {
     const hero = document.querySelector("#homePage .home-hero");
     const box = document.getElementById("homeUpNext");
@@ -6102,11 +6108,19 @@ function renderHomeHeroArt() {
             <div class="home-un-actions"><button class="home-un-btn primary" type="button" onclick="showPage('discover', null, true)">Find something new</button></div>`);
         return;
     }
-    const lead = list[0];
+    // v1.0.4: a different show from Continue watching each time NovaWatch
+    // opens, kept the same while it stays open (and while it's still in
+    // Continue watching).
+    let lead = list.find(x => x.item.id === homeLeadId);
+    if (!lead) {
+        lead = list[Math.floor(Math.random() * list.length)];
+        homeLeadId = lead.item.id;
+    }
     const epId = lead.ep ? lead.ep.id : '';
     const out = lead.type === 'tv' && lead.ep && lead.ep.releaseDate ? (() => {
         const n = daysUntil(lead.ep.releaseDate);
-        return n === 0 ? "out today" : n === -1 ? "out yesterday" : `out ${formatReleaseDayLine(lead.ep.releaseDate, { weekday: false, shortMonth: true }).split(" | ")[0]}`;
+        // v1.0.4: plain words for how long it has been waiting.
+        return n === 0 ? "out today" : n === -1 ? "out yesterday" : n >= -6 ? `out ${-n} days ago` : "ready when you are";
     })() : "";
     const sub = lead.type === 'tv' && lead.ep
         ? `S${lead.ep.season} · E${lead.ep.number}${lead.ep.title ? ` · ${escapeHTML(lead.ep.title)}` : ""}`
@@ -6289,14 +6303,31 @@ function renderLibraryHero() {
     const movies = lib.filter(i => i.type === 'movie');
     const inProg = shows.filter(i => { if (i.isStopped) return false; const p = getTVProgress(i); return p.watched > 0 && p.watched < p.total; }).length;
     const done = shows.filter(i => !i.isStopped && isTVFinished(i)).length + movies.filter(i => i.watched).length;
-    const cell = (v, k) => `<div class="sv-stat"><span class="sv-stat-v">${v}</span><span class="sv-stat-k">${k}</span></div>`;
     const isMovies = currentLibraryFilter === 'movie';
-    const title = document.getElementById("libTitle");
-    if (title) setInnerHTMLIfChanged(title, isMovies ? `Movies<span class="nv-accent">In one place.</span>` : `TV shows<span class="nv-accent">All tracked.</span>`);
     const upToDate = shows.filter(i => !i.isStopped && !isTVFinished(i) && (() => { const p = getTVProgress(i); return p.total > 0 && p.watched === p.total; })()).length;
+    const finished = shows.filter(i => !i.isStopped && isTVFinished(i)).length;
+    const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+    const title = document.getElementById("libTitle");
+    if (title) setInnerHTMLIfChanged(title, isMovies
+        ? `Movies<span class="nv-accent">${plural(movies.length, 'film', 'films')}, all in one place.</span>`
+        : `TV shows<span class="nv-accent">${plural(shows.length, 'show', 'shows')}, all tracked.</span>`);
     setInnerHTMLIfChanged(document.getElementById("libStats"), isMovies
-        ? cell(movies.length, "movies") + cell(movies.filter(i => i.watched).length, "watched") + cell(movies.filter(i => !i.watched).length, "to watch")
-        : cell(shows.length, "shows") + cell(inProg, "in progress") + cell(upToDate, "up to date") + cell(shows.filter(i => !i.isStopped && isTVFinished(i)).length, "finished"));
+        ? `${movies.filter(i => i.watched).length} watched · ${movies.filter(i => !i.watched).length} to watch`
+        : `${inProg} in progress · ${upToDate} up to date · ${finished} finished`);
+    const tvBtn = document.getElementById("libSwitchTv"), mvBtn = document.getElementById("libSwitchMovie");
+    if (tvBtn) { tvBtn.classList.toggle("primary", !isMovies); tvBtn.setAttribute("aria-selected", String(!isMovies)); }
+    if (mvBtn) { mvBtn.classList.toggle("primary", isMovies); mvBtn.setAttribute("aria-selected", String(isMovies)); }
+    // The picture behind the top: a show you're part-way through (or a
+    // film still to watch), else anything in this half of the library.
+    const pool = isMovies ? movies : shows;
+    const lead = pool.find(i => !isMovies && !i.isStopped && (() => { const p = getTVProgress(i); return p.watched > 0 && p.watched < p.total; })())
+        || pool.find(i => isMovies && !i.watched) || pool[0];
+    const glow = document.getElementById("libBackdrop");
+    if (glow) {
+        const pic = lead && (lead.backdrop || lead.poster);
+        const url = pic ? `url("${String(tmdbThumb(pic, 'w780')).replace(/"/g, "")}")` : "none";
+        if (glow.style.backgroundImage !== url) glow.style.backgroundImage = url;
+    }
 }
 
 function renderLibrarySection(containerId = "libraryCategories", inputId = "librarySearchInput") {
@@ -6753,9 +6784,8 @@ function renderContinueWatching(containerId = "continueWatchingList") {
         ...tvItems.map(e => createMarqueeTile('tv', e.show, e.episode)),
         ...movieItems.map(m => createMarqueeTile('movie', m, null))
     ];
-    // v1.0.1: on Home the first one is already the Up next at the top of
-    // the page, so the row starts with the one after it.
-    const rest = containerId === "continueWatchingList" ? tiles.slice(1) : tiles;
+    // v1.0.4 (Hanu): the show at the top of Home is in this row too.
+    const rest = tiles;
     let html = rest.length
         ? `<div class="mq-rail mq-rail-big" role="list">${rest.join("")}</div>`
         : `<p class="home-cw-none">Nothing else is waiting right now.</p>`;
@@ -8104,8 +8134,11 @@ function updateModalContent() {
     // show, rather than an empty line taking up space.
     const extraInfoEl = document.getElementById("modalExtraInfo");
     let extraInfoHTML = '';
-    if (currentItem.type === 'movie' && currentItem.collectionName) {
-        extraInfoHTML = `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z"/><path d="M4 9h16"/><path d="M9 4v16"/></svg><span>Part of ${escapeHTML(currentItem.collectionName)}</span>`;
+    // v1.0.4: a film in a collection gets a row that opens the collection.
+    if (currentItem.type === 'movie' && (currentItem.collectionName || currentItem.collectionId)) {
+        extraInfoHTML = collectionRowHTML(currentItem);
+        if (!currentItem.collectionId) loadCollectionIdFor(currentItem);
+        else if (!collectionInfoCache.has(currentItem.collectionId)) { const it = currentItem; fetchCollectionInfo(it.collectionId).then(() => refreshCollectionRow(it)).catch(() => {}); }
     }
     extraInfoEl.innerHTML = extraInfoHTML;
     extraInfoEl.style.display = extraInfoHTML ? 'flex' : 'none';
@@ -8229,7 +8262,10 @@ function renderEpisodesList(container) {
             </div>
         </div>
         <div class="season-bar">
-            <span class="season-bar-info">Season ${selectedSeason} · ${seasonEpisodes.length} episode${seasonEpisodes.length === 1 ? '' : 's'}${seasonReleasedEpisodes.length ? ` · ${seasonFullyWatched ? 'all watched' : `${seasonReleasedEpisodes.filter(ep => ep.watched).length} of ${seasonReleasedEpisodes.length} watched`}` : ''}</span>
+            <span class="season-bar-info">
+                <span class="season-bar-line"><i style="width:${seasonReleasedEpisodes.length ? Math.round(seasonReleasedEpisodes.filter(ep => ep.watched).length / seasonReleasedEpisodes.length * 100) : 0}%"></i></span>
+                <span class="season-bar-text">${!seasonReleasedEpisodes.length ? 'Not out yet' : seasonFullyWatched ? `All ${seasonReleasedEpisodes.length} watched` : `${seasonReleasedEpisodes.filter(ep => ep.watched).length} of ${seasonReleasedEpisodes.length} watched`}</span>
+            </span>
             ${showSeasonRewatchButton && seasonFullyWatched ? `
                 <button class="season-rewatch-pill" type="button" onclick="openSeasonRewatchPopup(${selectedSeason})">
                     ${rewatchIconSVG()}<span>Rewatch season</span>
@@ -8277,12 +8313,19 @@ function renderEpisodesList(container) {
         const seasonSelector = container.querySelector('.season-selector');
         const activeSeasonButton = container.querySelector('.season-button.active');
 
-        if (seasonSelector && activeSeasonButton) {
-            activeSeasonButton.scrollIntoView({
-                behavior: 'smooth',
-                block: 'nearest',
-                inline: 'center'
-            });
+        // v1.0.4: only when the season (or show) changes, and only the row
+        // itself, sideways - scrollIntoView also nudged the whole window
+        // and re-ran on every refresh, which made the season row move.
+        const seasonKey = `${currentItem && currentItem.id}:${selectedSeason}`;
+        if (seasonSelector && activeSeasonButton && seasonKey !== lastSeasonScrollKey) {
+            const firstForShow = !lastSeasonScrollKey || lastSeasonScrollKey.split(':')[0] !== String(currentItem && currentItem.id);
+            lastSeasonScrollKey = seasonKey;
+            const sr = seasonSelector.getBoundingClientRect(), br = activeSeasonButton.getBoundingClientRect();
+            const target = seasonSelector.scrollLeft + (br.left - sr.left) - (sr.width - br.width) / 2;
+            const left = Math.max(0, Math.min(target, seasonSelector.scrollWidth - seasonSelector.clientWidth));
+            if (Math.abs(seasonSelector.scrollLeft - left) > 2) {
+                seasonSelector.scrollTo({ left, behavior: firstForShow ? 'auto' : 'smooth' });
+            }
         }
 
         // On a fresh modal open, also jump straight to the up-next episode
@@ -8300,6 +8343,7 @@ function renderEpisodesList(container) {
    SEASON PRESS-AND-HOLD FUNCTIONALITY
 ========================================================= */
 let seasonPressTimer = null;
+let lastSeasonScrollKey = null;
 let isLongPress = false;
 let seasonPressStartX = 0;
 let seasonPressStartY = 0;
@@ -8756,12 +8800,15 @@ function fetchCast(kind, tmdbId, season, number) {
     const job = fetch(url).then(r => r.ok ? r.json() : null).then(data => {
         let people = [];
         let label = "cast";
+        let extra = null;
         if (data) {
             if (kind === "episode") {
                 const guests = (data.guest_stars || []).map(p => ({ id: p.id, name: p.name, role: p.character, photo: p.profile_path, order: p.order }));
                 const regulars = (data.cast || []).map(p => ({ id: p.id, name: p.name, role: p.character, photo: p.profile_path, order: p.order }));
-                people = regulars.concat(guests.filter(g => !regulars.some(r => r.id === g.id)));
-                label = guests.length && !regulars.length ? "guest stars" : "cast";
+                // v1.0.4: the episode's cast and its guest stars as two
+                // rows, so guests aren't lost at the end of a long list.
+                people = regulars;
+                extra = { label: "guest stars", people: guests.filter(g => g.name && !regulars.some(r => r.id === g.id)).slice(0, 15) };
             } else if (kind === "tv") {
                 people = (data.cast || []).map(p => ({
                     id: p.id, name: p.name, photo: p.profile_path, order: p.order,
@@ -8773,7 +8820,7 @@ function fetchCast(kind, tmdbId, season, number) {
             }
         }
         people = people.filter(p => p && p.name).slice(0, 15);
-        const result = { label, people };
+        const result = { label, people, extra };
         castCache.set(key, result);
         castPending.delete(key);
         return result;
@@ -8787,7 +8834,9 @@ function castInitials(name) {
 }
 
 function castHTML(result) {
-    if (!result || !result.people.length) return "";
+    if (!result) return "";
+    const more = result.extra && result.extra.people && result.extra.people.length ? castHTML(result.extra) : "";
+    if (!result.people.length) return more;
     const items = result.people.map(p => `
         <li class="nv-cast-person">
             <span class="nv-cast-photo">${p.photo
@@ -8796,7 +8845,7 @@ function castHTML(result) {
             <span class="nv-cast-name">${escapeHTML(p.name)}</span>
             ${p.role ? `<span class="nv-cast-role">${escapeHTML(p.role)}</span>` : ""}
         </li>`).join("");
-    return `<div class="nv-cast-label">${escapeHTML(result.label)}</div><ul class="nv-cast-list" aria-label="${escapeHTML(result.label)}">${items}</ul>`;
+    return `<div class="nv-cast-label">${escapeHTML(result.label)}</div><ul class="nv-cast-list" aria-label="${escapeHTML(result.label)}">${items}</ul>${more}`;
 }
 
 function paintCast(el, key, result) {
@@ -8825,9 +8874,15 @@ function renderEpisodeCast(item, ep) {
     if (!item || !item.tmdbId || !ep) { el.innerHTML = ""; el.hidden = true; return; }
     const key = castKey("episode", item.tmdbId, ep.season, ep.number);
     el.dataset.castKey = key;
-    if (castCache.has(key)) { paintCast(el, key, castCache.get(key)); return; }
     el.innerHTML = ""; el.hidden = true;
-    fetchCast("episode", item.tmdbId, ep.season, ep.number).then(r => paintCast(el, key, r));
+    fetchCast("episode", item.tmdbId, ep.season, ep.number).then(r => {
+        // When TMDB lists nobody for the episode itself, show the show's
+        // main cast instead of leaving the section out.
+        if (r && !r.people.length && !(r.extra && r.extra.people.length)) {
+            return fetchCast("tv", item.tmdbId).then(t => paintCast(el, key, t && t.people.length ? { label: "show cast", people: t.people, extra: null } : r));
+        }
+        paintCast(el, key, r);
+    });
 }
 
 function openEpisodeDetails(epId) {
@@ -9208,7 +9263,28 @@ function renderRewatchPopup() {
     } else {
         return;
     }
-    document.getElementById("rewatchPopupCount").textContent = `\u00d7${count}`;
+    document.getElementById("rewatchPopupCount").textContent = String(count);
+    const label = document.getElementById("rewatchPopupCountLabel");
+    if (label) label.textContent = count === 1 ? "rewatch so far" : "rewatches so far";
+    // v1.0.4: picture, what it's from, and what a rewatch adds.
+    try {
+        const ep = rewatchPopupMode === 'episode' ? findEpisodeById(rewatchPopupEpId) : null;
+        const pic = (ep && ep.still) || (currentItem && (currentItem.backdrop || currentItem.poster)) || "";
+        const art = document.getElementById("rewatchPopupArt");
+        if (art) {
+            const url = pic ? `url("${String(tmdbThumb(pic, 'w780')).replace(/"/g, "")}")` : "none";
+            if (art.style.backgroundImage !== url) art.style.backgroundImage = url;
+            art.classList.toggle("empty", !pic);
+        }
+        const kicker = document.getElementById("rewatchPopupKicker");
+        if (kicker && currentItem) kicker.textContent = rewatchPopupMode === 'episode' && ep
+            ? `${currentItem.title} · S${ep.season} E${ep.number}` : rewatchPopupMode === 'season' ? currentItem.title : "rewatch";
+        const help = document.getElementById("rewatchPopupHelp");
+        if (help) help.textContent = rewatchPopupMode === 'season'
+            ? `Adding a rewatch counts every episode of Season ${rewatchPopupSeasonNumber} as watched once more.`
+            : rewatchPopupMode === 'movie' ? "Adding a rewatch counts this film as watched once more."
+            : "Adding a rewatch counts this episode as watched once more.";
+    } catch (e) {}
     const removeBtn = document.getElementById("rewatchPopupRemoveBtn");
     removeBtn.disabled = !canRemove;
     removeBtn.style.opacity = canRemove ? "1" : "0.5";
@@ -10205,7 +10281,7 @@ window.addEventListener("load", () => {
    update never throws away half-written input - it applies as soon as
    they leave it.
 ========================================================= */
-const APP_BUILD = "2026-12-20.1";
+const APP_BUILD = "2026-12-20.2";
 let updatePending = false;
 let reloadingForUpdate = false;
 
@@ -11034,3 +11110,97 @@ async function deleteMyFollowDocs(uid) {
     };
     if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
 })();
+
+
+/* =====================================================
+   COLLECTIONS (v1.0.4)
+   A film that belongs to a TMDB collection (The Avengers Collection,
+   Harry Potter and so on) shows a row with the collection's picture;
+   tapping it lists every film in it, in release order.
+===================================================== */
+const collectionInfoCache = new Map();
+
+function collectionRowHTML(item) {
+    const info = item.collectionId ? collectionInfoCache.get(item.collectionId) : null;
+    const pic = info && (info.backdrop_path || info.poster_path);
+    const name = (info && info.name) || item.collectionName || "Collection";
+    const count = info && info.parts ? `${info.parts.length} films` : "See every film";
+    return `<button class="nv-collection" type="button" onclick="openCollection()" ${item.collectionId ? "" : "disabled"}>
+        <span class="nv-collection-pic">${pic ? `<img src="https://image.tmdb.org/t/p/w300${pic}" alt="" loading="lazy" decoding="async">` : ""}</span>
+        <span class="nv-collection-text"><span class="nv-collection-k">Part of</span><b>${escapeHTML(name)}</b><span class="nv-collection-sub">${escapeHTML(count)}</span></span>
+        <svg class="icon nv-collection-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+    </button>`;
+}
+
+function refreshCollectionRow(item) {
+    if (!currentItem || currentItem.id !== item.id) return;
+    if (item !== currentItem) { currentItem.collectionId = item.collectionId; currentItem.collectionName = item.collectionName; }
+    const el = document.getElementById("modalExtraInfo");
+    if (!el) return;
+    el.innerHTML = collectionRowHTML(item);
+    el.style.display = "flex";
+}
+
+async function fetchCollectionInfo(id) {
+    if (collectionInfoCache.has(id)) return collectionInfoCache.get(id);
+    const r = await fetch(`https://api.themoviedb.org/3/collection/${id}?api_key=${TMDB_API_KEY}`);
+    if (!r.ok) throw new Error("collection " + r.status);
+    const data = await r.json();
+    collectionInfoCache.set(id, data);
+    return data;
+}
+
+async function loadCollectionIdFor(item) {
+    try {
+        if (!item.tmdbId) return;
+        const r = await fetch(`https://api.themoviedb.org/3/movie/${item.tmdbId}?api_key=${TMDB_API_KEY}`);
+        if (!r.ok) return;
+        const data = await r.json();
+        if (!data.belongs_to_collection) return;
+        item.collectionId = data.belongs_to_collection.id;
+        item.collectionName = data.belongs_to_collection.name;
+        await fetchCollectionInfo(item.collectionId).catch(() => {});
+        refreshCollectionRow(item);
+    } catch (e) {}
+}
+
+async function openCollection() {
+    if (!currentItem || !currentItem.collectionId) return;
+    const modal = document.getElementById("collectionModal");
+    const body = document.getElementById("collectionBody");
+    if (!modal || !body) return;
+    body.innerHTML = `<div class="skeleton" style="height:220px;border-radius:16px"></div>`;
+    modal.classList.add("open");
+    lockBodyScroll("collectionModal");
+    let info;
+    try { info = await fetchCollectionInfo(currentItem.collectionId); }
+    catch (e) { body.innerHTML = emptyState("Couldn't load this collection", "TMDB didn't answer. Check your connection and try again."); return; }
+    const parts = (info.parts || []).slice().sort((a, b) => String(a.release_date || "9999").localeCompare(String(b.release_date || "9999")));
+    const inLib = (id) => (state.library || []).find(i => i.type === 'movie' && i.tmdbId === id);
+    const tiles = parts.map(m => {
+        const own = inLib(m.id);
+        const tag = own ? (own.watched ? "Watched" : "In library") : "";
+        const year = m.release_date ? m.release_date.slice(0, 4) : "Date to come";
+        return `<div class="mq-tile" role="listitem" tabindex="0" onclick="closeCollection(); openSearchResultDetails(${m.id}, 'movie')" aria-label="${escapeHTML(m.title || '')}">
+            <div class="mq-pw">${m.poster_path ? `<img class="mq-poster" src="https://image.tmdb.org/t/p/w342${m.poster_path}" alt="" loading="lazy" decoding="async">` : `<div class="mq-poster mq-noposter">${escapeHTML(m.title || '')}</div>`}
+            ${tag ? `<span class="up-tile-tag">${tag}</span>` : ""}</div>
+            <b class="mq-title">${escapeHTML(m.title || '')}</b>
+            <span class="mq-meta">${escapeHTML(year)}</span>
+        </div>`;
+    }).join("");
+    const owned = parts.filter(m => inLib(m.id)).length;
+    const pic = info.backdrop_path || info.poster_path;
+    body.innerHTML = `
+        <div class="nv-coll-hero">${pic ? `<img src="https://image.tmdb.org/t/p/w1280${pic}" alt="" decoding="async">` : ""}</div>
+        <div class="up-kicker">collection</div>
+        <h2 class="nv-coll-title">${escapeHTML(info.name || "")}<span class="nv-accent">${parts.length} film${parts.length === 1 ? "" : "s"}${owned ? `, ${owned} in your library` : ""}.</span></h2>
+        ${info.overview ? `<p class="nv-coll-about">${escapeHTML(info.overview)}</p>` : ""}
+        <div class="nv-grid nv-coll-grid" role="list">${tiles}</div>`;
+}
+
+function closeCollection() {
+    const modal = document.getElementById("collectionModal");
+    if (!modal || !modal.classList.contains("open")) return;
+    modal.classList.remove("open");
+    unlockBodyScroll("collectionModal");
+}
