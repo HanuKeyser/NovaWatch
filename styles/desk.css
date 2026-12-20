@@ -4131,3 +4131,7 @@ html:not(#nv-b) #libraryCategories .category-title { margin-bottom: 14px !import
         height: 340px !important; min-height: 340px !important; max-height: 340px !important;
     }
 }
+/* v1.0.7 fix: Explore's posters fill the whole width on computers (the
+   list box was itself a two-column grid, so the posters only used half). */
+html:not(#nv-b) #searchResultsList:not([hidden]) { display: block !important; }
+html:not(#nv-b) #searchResultsList > .ex-grid, html:not(#nv-b) #searchResultsList > .br-wrap { width: 100% !important; grid-column: 1 / -1; }

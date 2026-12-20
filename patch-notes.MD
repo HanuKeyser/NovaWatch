@@ -6,7 +6,7 @@
 - **Explore's picture** – A random popular show you don't have yet, picked each time the app opens.
 - **Even spacing** – Content starts the same distance under every top, and every section label sits the same distance above what it names.
 - **Bottom of the screen** – While the trailer or another dark window is open on an iPhone Home Screen app, the strip by the home bar takes the same dark colour.
-- **Fixes** – Clearing Explore's search now goes back to the tab you were on; a film that isn't out yet is no longer picked as Up next on Home; Home's top always has its light-blue second line; Upcoming with nothing coming now has the same top as the other pages.
+- **Fixes** – Clearing Explore's search now goes back to the tab you were on; a film that isn't out yet is no longer picked as Up next on Home; Home's top always has its light-blue second line; Upcoming with nothing coming now has the same top as the other pages; Explore's posters fill the whole width on computers.
 
 ---
 
