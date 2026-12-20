@@ -1,3 +1,10 @@
+# NovaWatch — v1.0.16
+
+- **No borders or frames** – Search bars, buttons, posters, pictures, windows, rows and the tab bar have no outlines, and rows and sections have no divider lines.
+- **Cleaner search** – No "Results for" label and no Topics row. Clearing the search brings Explore straight back.
+- **Collections** – A collection's posters use the same grid as Library and Explore.
+- **Playable trailers only** – The Trailer button only shows for a trailer that can be played here.
+
 # NovaWatch — v1.0.15
 
 - **No season progress row** – The progress line and "watched" count under the season tabs are gone. A finished season still shows its Rewatch season button there.

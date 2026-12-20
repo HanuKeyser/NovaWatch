@@ -4301,3 +4301,23 @@ html:not(#nv-b) .ex-tile .search-add-btn { display: none !important; }
 /* v1.0.14 (Hanu): no progress row under the season tabs. Only a finished
    season keeps its Rewatch season button there, with no line under it. */
 html:not(#nv-b) .season-bar { border-bottom: 0 !important; justify-content: flex-start !important; padding: 10px 0 4px !important; }
+
+/* v1.0.16 (Hanu): nothing has a border or a frame - no outlines on search
+   bars, buttons, posters, pictures, windows, rows or the tab bar, and no
+   divider lines between rows or sections. Fills and spacing do that work.
+   The sign-in screen stays exactly as it is, and loading spinners keep
+   their ring. Active tabs keep their coloured underline (a fill, not a
+   border). */
+html:not(#nv-b) body { --gf-line: transparent; --gf-line-strong: transparent; }
+html:not(#nv-b) body #authScreen { --gf-line: #262D3F; --gf-line-strong: #323A50; }
+html:not(#nv-b) body *:not(.spinner):not(#authScreen):not(#authScreen *),
+html:not(#nv-b) body *:not(#authScreen):not(#authScreen *)::before,
+html:not(#nv-b) body *:not(#authScreen):not(#authScreen *)::after {
+    border-color: transparent !important;
+    outline-color: transparent !important;
+}
+html:not(#nv-b) body hr:not(#authScreen hr) { display: none !important; }
+/* v1.0.16 (Hanu): a collection's posters use the same grid as Library and
+   Explore - three to a row on phones, five on bigger screens. */
+@media (min-width: 600px) { html:not(#nv-b) #collectionModal .nv-coll-grid { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; } }
+html:not(#nv-b) #collectionModal > .modal-sheet, html:not(#nv-b) .modal > .modal-sheet, html:not(#nv-b) .confirm-card { box-shadow: none !important; }

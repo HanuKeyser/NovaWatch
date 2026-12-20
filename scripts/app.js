@@ -58,7 +58,7 @@ const TMDB_API_KEY = "c8dc4239290060d91afd45c40d8182b7";
 // release is cut. Displayed with a "v" prefix in Settings (see below) -
 // full semver-style "1.0.0" rather than a bare major version, since that
 // reads as the more polished, deliberate release number it's meant to be.
-const APP_VERSION = "1.0.15";
+const APP_VERSION = "1.0.16";
 // Derived from the page's actual current origin rather than hardcoded, so
 // this can never silently mismatch whatever domain/subdomain variant the
 // site is really being served from (e.g. bare novawatch.site vs
@@ -5052,6 +5052,11 @@ async function renderExploreHome(scrollTop) {
     if (!list) return;
     const token = ++exploreHomeToken;
     browseToken++;
+    // v1.0.16 fix (Hanu): clearing the search always brings Explore back.
+    // A search writes the list directly, so forget what was written last,
+    // and drop any search still on its way.
+    peopleSearchToken++;
+    lastWrittenHTML.delete(list);
     currentDiscoverCategory = 'home';
     exploreSubview = false;
     if (heading) heading.textContent = "";
@@ -5401,14 +5406,15 @@ async function performTMDBSearch(query) {
     const heading = document.getElementById("searchResultsHeading");
 
     const token = ++peopleSearchToken;
-    if (heading) heading.textContent = `Results for "${query}"`;
+    // v1.0.16 (Hanu): no "Results for" label.
+    if (heading) heading.textContent = "";
     setDiscoverPeopleShown(false);
     listContainer.innerHTML = skeletonRows();
     discoverShown = null; // the list now holds search results, not a category
 
     // People who've chosen to be findable, searched alongside TMDB. A
     // query starting with "@" searches people only.
-    const topicsPromise = searchTopics(query);
+    const topicsPromise = Promise.resolve([]);
     const peoplePromise = searchPeople(query).catch(err => {
         console.warn("People search failed:", err);
         return [];
@@ -5432,6 +5438,7 @@ async function performTMDBSearch(query) {
 
         if (!response.ok) {
             console.warn(`TMDB search request failed (${response.status}):`, data?.status_message || data);
+            if (token !== peopleSearchToken) return;
             listContainer.innerHTML = emptyState("Couldn't search right now", "TMDB didn't answer. Check your connection and try again.", null, 'search');
             return;
         }
@@ -5457,13 +5464,14 @@ async function performTMDBSearch(query) {
         if (people.length) listContainer.insertAdjacentHTML("afterbegin", peopleResultsHTML(people));
         const topics = await topicsPromise;
         if (token !== peopleSearchToken) return;
-        if (topics.length) {
+        if (false && topics.length) { // v1.0.16 (Hanu): no Topics row in search
             const grid = listContainer.querySelector(".ex-grid");
             const html = `<section class="br-sec br-sec-search"><div class="up-label br-label">Topics</div><div class="br-chips">${topics.map(k => browseChip("keyword", k.id, cap(k.name))).join("")}</div></section>`;
             if (grid) grid.insertAdjacentHTML("beforebegin", html);
         }
     } catch (error) {
         console.error("Error searching TMDB:", error);
+        if (token !== peopleSearchToken) return;
         listContainer.innerHTML = emptyState("Couldn't search right now", "TMDB didn't answer. Check your connection and try again.", null, 'search');
     }
 }
@@ -8257,11 +8265,32 @@ async function saveDisplayName() {
    shown once a trailer is known to exist, so nobody taps into a "no
    trailer" dead end. */
 const trailerCache = new Map();
-function pickTrailer(results) {
+function trailerCandidates(results) {
     const score = v => (v.type === "Trailer" ? 40 : 20) + (v.official ? 10 : 0) + (v.iso_639_1 === "en" ? 5 : 0);
     return (results || [])
         .filter(v => v.site === "YouTube" && v.key && /^[\w-]{6,20}$/.test(v.key) && (v.type === "Trailer" || v.type === "Teaser"))
-        .sort((a, b) => score(b) - score(a) || String(b.published_at || "").localeCompare(String(a.published_at || "")))[0] || null;
+        .sort((a, b) => score(b) - score(a) || String(b.published_at || "").localeCompare(String(a.published_at || "")));
+}
+function pickTrailer(results) { return trailerCandidates(results)[0] || null; }
+// v1.0.16 (Hanu): the Trailer button shows only for a video anyone can play
+// here. YouTube's oEmbed answers with an error for private, removed and
+// "can't be played on other sites" videos, so those are skipped. If the
+// check itself can't run (offline, blocked), the video is given the
+// benefit of the doubt.
+const trailerPlayableCache = new Map();
+function trailerPlayable(key) {
+    if (trailerPlayableCache.has(key)) return trailerPlayableCache.get(key);
+    const p = fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent("https://www.youtube.com/watch?v=" + key)}`)
+        .then(r => r.ok)
+        .catch(() => true);
+    trailerPlayableCache.set(key, p);
+    return p;
+}
+async function firstPlayableTrailer(results) {
+    for (const v of trailerCandidates(results).slice(0, 5)) {
+        if (await trailerPlayable(v.key)) return v;
+    }
+    return null;
 }
 function fetchTrailer(kind, tmdbId, season, number) {
     if (!tmdbId) return Promise.resolve(null);
@@ -8277,7 +8306,7 @@ function fetchTrailer(kind, tmdbId, season, number) {
             try {
                 const res = await fetch(url);
                 if (!res.ok) continue;
-                const v = pickTrailer((await res.json()).results);
+                const v = await firstPlayableTrailer((await res.json()).results);
                 if (v) return v;
             } catch (e) {}
         }
@@ -10965,7 +10994,7 @@ window.addEventListener("load", () => {
    update never throws away half-written input - it applies as soon as
    they leave it.
 ========================================================= */
-const APP_BUILD = "2026-12-20.15";
+const APP_BUILD = "2026-12-20.16";
 let updatePending = false;
 let reloadingForUpdate = false;
 
