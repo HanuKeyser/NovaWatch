@@ -4078,3 +4078,56 @@ html:not(#nv-b) .nv-grid .mq-title { white-space: normal !important; display: -w
 /* v1.0.6: room above the people circles so their thin outline isn't cut
    off by the sideways-scrolling row. */
 html:not(#nv-b) .nv-cast-list { padding-top: 4px !important; margin-top: -4px !important; padding-bottom: 8px !important; }
+/* v1.0.7: while a dark window is open, the page behind it (and the strip
+   by the iPhone home bar) takes the window's colour. */
+html.nv-under-dark, html.nv-under-dark body { background-color: var(--nv-under, #07090F) !important; background-image: none !important; }
+
+/* =====================================================================
+   v1.0.7 (Hanu): the small label ("Your library", "Next release"...)
+   starts at the same place on every page, and every top is the same
+   size. The tops are laid out from the top down at one fixed height,
+   and each title is one line of name (cut with "..." when long) plus
+   its light-blue line, so nothing below can push the top taller.
+   ===================================================================== */
+html:not(#nv-b) :is(#homePage, #upcomingPage, #libraryPage, #discoverPage, #peoplePage, #settingsModal) .home-hero {
+    justify-content: flex-start !important;
+    padding-top: calc(68px + env(safe-area-inset-top, 0px)) !important;
+    height: calc(var(--nv-hu-h) + env(safe-area-inset-top, 0px)) !important;
+    min-height: calc(var(--nv-hu-h) + env(safe-area-inset-top, 0px)) !important;
+    max-height: calc(var(--nv-hu-h) + env(safe-area-inset-top, 0px)) !important;
+}
+html:not(#nv-b) :is(#homePage, #upcomingPage, #libraryPage, #discoverPage, #peoplePage, #settingsModal) .home-hero-inner { justify-content: flex-start !important; }
+@media (min-width: 1024px) {
+    html:not(#nv-b) :is(#homePage, #upcomingPage, #libraryPage, #discoverPage, #peoplePage, #settingsModal) .home-hero { padding-top: 118px !important; }
+}
+html:not(#nv-b) .home-hero .home-un-title { display: block !important; -webkit-line-clamp: unset !important; overflow: visible !important; min-height: calc(2em * 1.04); }
+html:not(#nv-b) .home-hero .home-un-title > .nv-t1,
+html:not(#nv-b) .home-hero .home-un-title > .nv-accent { display: block !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; max-width: 100%; }
+html:not(#nv-b) #settingsModal .home-hero .home-un-title > :is(#settingsName) { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* v1.0.7 (Hanu: consistency is key): the first thing under every page's
+   top starts the same 16px below it, on phones and computers. */
+html:not(#nv-b) :is(#homePage .home-body, #upcomingPage .up-body, #libraryPage .lib-body, #discoverPage .disc-body, #peoplePage .ppl-body, #settingsModal .sv-body) {
+    padding-top: 16px !important; margin-top: 0 !important;
+}
+/* Library's one list wraps into a grid like Explore's, instead of a row. */
+html:not(#nv-b) #libraryCategories .lib-all-grid {
+    display: grid !important; overflow: visible !important; flex-wrap: wrap !important;
+    grid-template-columns: repeat(auto-fill, 158px) !important; gap: 22px 14px !important; justify-content: start !important;
+    -webkit-mask-image: none !important; mask-image: none !important;
+}
+html:not(#nv-b) #libraryCategories .lib-all-grid > * { width: auto !important; min-width: 0; }
+@media (min-width: 1024px) { html:not(#nv-b) #libraryCategories .lib-all-grid { grid-template-columns: repeat(auto-fill, 180px) !important; } }
+@media (max-width: 599px) { html:not(#nv-b) #libraryCategories .lib-all-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 22px 12px !important; } }
+@media (min-width: 600px) and (max-width: 1023px) { html:not(#nv-b) #libraryCategories .lib-all-grid { grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)) !important; } }
+/* v1.0.7: every section label sits 14px above what it names. */
+html:not(#nv-b) #discoverPage .disc-label { margin-bottom: 14px !important; }
+html:not(#nv-b) #searchResultsList > .ex-grid:first-child, html:not(#nv-b) .disc-label + #searchResultsList > .ex-grid { margin-top: 0 !important; }
+html:not(#nv-b) #searchResultsList > .br-back { margin-bottom: 14px !important; }
+html:not(#nv-b) #libraryCategories .category-title { margin-bottom: 14px !important; line-height: 14px !important; }
+@media (min-width: 1024px) {
+    /* v1.0.7: computers - label 118px down, tops 340px tall on every page. */
+    html:not(#nv-b) :is(#homePage, #upcomingPage, #libraryPage, #discoverPage, #peoplePage, #settingsModal) .home-hero {
+        height: 340px !important; min-height: 340px !important; max-height: 340px !important;
+    }
+}

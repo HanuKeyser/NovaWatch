@@ -1,3 +1,15 @@
+# NovaWatch — v1.0.7
+
+- **Every top the same** – The small label ("Up next", "Your library", "Explore"...) starts at the same place on every page, and every top is the same size on phones and computers. Long titles stay on one line and end in "…" instead of making the top taller.
+- **No Details section** – Show and film pages no longer have the Details section. A film's runtime is back in the line under its title.
+- **One Library list** – Shows and films together in one list, last watched first, with no groups. Anything hidden under Library display stays hidden.
+- **Explore's picture** – A random popular show you don't have yet, picked each time the app opens.
+- **Even spacing** – Content starts the same distance under every top, and every section label sits the same distance above what it names.
+- **Bottom of the screen** – While the trailer or another dark window is open on an iPhone Home Screen app, the strip by the home bar takes the same dark colour.
+- **Fixes** – Clearing Explore's search now goes back to the tab you were on; a film that isn't out yet is no longer picked as Up next on Home; Home's top always has its light-blue second line; Upcoming with nothing coming now has the same top as the other pages.
+
+---
+
 # NovaWatch — v1.0.6
 
 - **Tops that line up** – Library, Explore, Profile and People now have exactly the same top as Home and Upcoming: the small label, title, second line, numbers and buttons all sit in the same place.

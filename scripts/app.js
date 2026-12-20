@@ -58,7 +58,7 @@ const TMDB_API_KEY = "c8dc4239290060d91afd45c40d8182b7";
 // release is cut. Displayed with a "v" prefix in Settings (see below) -
 // full semver-style "1.0.0" rather than a bare major version, since that
 // reads as the more polished, deliberate release number it's meant to be.
-const APP_VERSION = "1.0.6";
+const APP_VERSION = "1.0.7";
 // Derived from the page's actual current origin rather than hardcoded, so
 // this can never silently mismatch whatever domain/subdomain variant the
 // site is really being served from (e.g. bare novawatch.site vs
@@ -1217,7 +1217,7 @@ function clearSearch(inputId) {
     if (!input) return;
     input.value = "";
     input.parentElement.classList.remove("has-text");
-    if (inputId === "onlineSearchInput") fetchForYou();
+    if (inputId === "onlineSearchInput") reloadDiscoverCategory();
     if (inputId === "librarySearchInput") renderLibrarySection();
     if (inputId === "regionSearchInput") filterRegionOptions("");
 }
@@ -4709,10 +4709,70 @@ function renderDiscoverCategories() {
     try { onFollowBadges(); } catch (e) {}
 }
 
+/* v1.0.7: a page-top title is one line of name (cut with "..." when
+   it's long) and its light-blue line, so every top keeps one size. */
+function splitTopTitles() {
+    document.querySelectorAll(".home-hero .home-un-title").forEach(t => {
+        [...t.childNodes].forEach(n => {
+            if (n.nodeType === 3 && n.textContent.trim()) {
+                const span = document.createElement("span");
+                span.className = "nv-t1";
+                span.textContent = n.textContent;
+                t.replaceChild(span, n);
+            }
+        });
+    });
+}
+(function watchTopTitles() {
+    let queued = false;
+    const run = () => { if (queued) return; queued = true; Promise.resolve().then(() => { queued = false; try { splitTopTitles(); } catch (e) {} }); };
+    const start = () => { run(); new MutationObserver(run).observe(document.body, { childList: true, subtree: true, characterData: true }); };
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
+})();
+
+/* v1.0.7: the strip under the page on an iPhone Home Screen app (by the
+   home bar) takes the page's theme colour, not the window's. So while a
+   darker window is open (the trailer, a yes/no question) the theme colour
+   follows it, and goes back to the page colour when it closes. */
+const NV_THEME_PAGE = "#151A29";
+function syncThemeColor() {
+    const meta = document.getElementById("metaThemeColor") || document.querySelector('meta[name="theme-color"]');
+    if (!meta) return;
+    let c = NV_THEME_PAGE;
+    if (document.querySelector(".nv-trailer.open")) c = "#07090F";
+    else if (document.querySelector(".confirm-overlay.open")) c = "#0E121C";
+    else if (document.getElementById("nvBootFail") && getComputedStyle(document.getElementById("nvBootFail")).display !== "none") c = "#0B0F1C";
+    if (meta.getAttribute("content") !== c) meta.setAttribute("content", c);
+    // The page's own background shows there too on some iPhones, so it
+    // follows the same colour while the window is open.
+    const root = document.documentElement;
+    if (c === NV_THEME_PAGE) { root.classList.remove("nv-under-dark"); root.style.removeProperty("--nv-under"); }
+    else { root.classList.add("nv-under-dark"); root.style.setProperty("--nv-under", c); }
+}
+(function watchThemeColor() {
+    let queued = false;
+    const run = () => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; try { syncThemeColor(); } catch (e) {} }); };
+    const start = () => { run(); new MutationObserver(run).observe(document.body, { attributes: true, attributeFilter: ["class"], subtree: true }); };
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
+})();
+
 /* v1.0.6 (Hanu): on phones Explore and People are one place - People is
    a tab of Explore. The search box and list of People move between the
    People page (computers) and this tab (phones), so there's one copy. */
 function isPhoneLayout() { return window.innerWidth < 1024; }
+// v1.0.7 fix: clearing Explore's search went back to "For you" even when
+// another tab (Browse, Trending, People...) was underlined. It now shows
+// the tab that's selected.
+function reloadDiscoverCategory() {
+    const heading = document.getElementById("searchResultsHeading");
+    const id = currentDiscoverCategory;
+    if (id === 'people') { if (isPhoneLayout()) { showDiscoverPeople(); return; } currentDiscoverCategory = 'foryou'; renderDiscoverCategories(); }
+    setDiscoverPeopleShown(false);
+    if (currentDiscoverCategory === 'browse') { renderBrowseHome(); return; }
+    const cat = DISCOVER_CATEGORIES.find(c => c.id === currentDiscoverCategory);
+    if (!cat || cat.id === 'foryou') { if (heading) heading.textContent = "For you"; fetchForYou(); return; }
+    fetchDiscoverCategory(cat);
+}
 function placePeopleUI(where) {
     const toolbar = document.querySelector("#peopleSearchInput") ? document.querySelector("#peopleSearchInput").closest(".library-toolbar") : null;
     const body = document.getElementById("peopleBody");
@@ -5013,7 +5073,7 @@ function initSearchPage() {
         const query = e.target.value.trim();
 
         if (!query) {
-            fetchForYou();
+            reloadDiscoverCategory();
             return;
         }
 
@@ -5100,7 +5160,7 @@ async function fetchForYou() {
         return fetchTrending();
     }
 
-    if (heading) heading.textContent = `For You`;
+    if (heading) heading.textContent = `For you`;
     listContainer.innerHTML = skeletonRows();
 
     const endpointFor = (tmdbId) => currentSearchType === 'movie'
@@ -5270,12 +5330,9 @@ function renderSearchResults(results, opts = {}) {
     if (opts.featuredLabel) {
         // v1.0.5: the top title's picture glows behind Explore's top, the
         // same way Home and Upcoming do, instead of a big banner here.
-        const idx = results.findIndex(r => r.backdrop_path);
-        const glow = document.getElementById("exploreBackdrop");
-        if (glow && idx >= 0) {
-            const url = `url("https://image.tmdb.org/t/p/w780${results[idx].backdrop_path}")`;
-            if (glow.style.backgroundImage !== url) glow.style.backgroundImage = url;
-        }
+        // v1.0.7: Explore's top picture is now a random show you don't
+        // have yet, picked once each time the app opens (see pickExploreLead).
+        pickExploreLead();
     }
 
     // v1.0.2: posters in a grid, the same size as Library and Home, with
@@ -5914,6 +5971,24 @@ window.addEventListener("scroll", () => {
 // added one more copy of it. It now runs once.
 
 var discoverShown = null;
+// v1.0.7 (Hanu): the picture behind Explore's top is a random popular
+// show that isn't in your library, picked once per app open like Home's.
+var exploreLead = null, exploreLeadLoading = false;
+async function pickExploreLead() {
+    const glow = document.getElementById("exploreBackdrop");
+    const paint = () => { if (glow && exploreLead) { const url = `url("https://image.tmdb.org/t/p/w780${exploreLead.backdrop_path}")`; if (glow.style.backgroundImage !== url) glow.style.backgroundImage = url; } };
+    if (exploreLead) { paint(); return; }
+    if (exploreLeadLoading) return;
+    exploreLeadLoading = true;
+    try {
+        const pages = await Promise.all([1, 2].map(n => tmdbJSON(`tv/popular?page=${n}`).catch(() => ({ results: [] }))));
+        const owned = new Set((state.library || []).map(i => i.tmdbId));
+        const pool = pages.flatMap(p => p.results || []).filter(r => r.backdrop_path && !owned.has(r.id));
+        if (pool.length) exploreLead = pool[Math.floor(Math.random() * pool.length)];
+    } catch (e) {}
+    exploreLeadLoading = false;
+    paint();
+}
 function showPage(page, subType = null, focusSearch = false) {
     // Picking a tab while any modal is open closes it and goes there
     // (v1.12.1: every modal, not only Settings and its own pages).
@@ -5979,6 +6054,7 @@ function showPage(page, subType = null, focusSearch = false) {
 
     if (page === "library") setLibraryView(subType === 'tv' || subType === 'movie' ? subType : null);
     if (page === "discover") {
+        pickExploreLead();
         // subType used to pick TV vs Movies here; the combined tab has no
         // type to pick, so every entry point behaves the same - keep any
         // active query, otherwise show the current category. Callers still
@@ -6384,7 +6460,10 @@ function renderHomeHeroArt() {
     const list = [
         ...data.tvItems.map(e => ({ item: e.show, ep: e.episode, type: 'tv' })),
         ...data.movieItems.map(m => ({ item: m, ep: null, type: 'movie' }))
-    ].filter(x => x.item);
+    ].filter(x => x.item)
+        // v1.0.7 fix: a film that isn't out yet can't be the one to watch
+        // next (its Mark watched button only said it wasn't released).
+        .filter(x => x.type !== 'movie' || isReleased(x.item.releaseDate));
     if (!libraryLoaded) { setInnerHTMLIfChanged(box, `<div class="skeleton home-upnext-skel"></div>`); return; }
     if (!list.length) {
         if (art) art.remove();
@@ -6392,8 +6471,8 @@ function renderHomeHeroArt() {
         hero.classList.remove("has-art");
         setInnerHTMLIfChanged(box, `
             <div class="up-kicker">up next</div>
-            <h2 class="home-un-title">You're all caught up</h2>
-            <div class="home-un-sub">Nothing new is waiting in your library.</div>
+            <h2 class="home-un-title">All caught up<span class="nv-accent">Nothing is waiting.</span></h2>
+            <div class="home-un-sub">New episodes from your library will show up here.</div>
             <div class="home-un-actions"><button class="home-un-btn primary" type="button" onclick="showPage('discover', null, true)">Find something new</button></div>`);
         return;
     }
@@ -6410,7 +6489,7 @@ function renderHomeHeroArt() {
         const n = daysUntil(lead.ep.releaseDate);
         // v1.0.4: plain words for how long it has been waiting.
         return n === 0 ? "out today" : n === -1 ? "out yesterday" : n >= -6 ? `out ${-n} days ago` : "ready when you are";
-    })() : "";
+    })() : "ready when you are";
     const sub = lead.type === 'tv' && lead.ep
         ? `S${lead.ep.season} · E${lead.ep.number}${lead.ep.title ? ` · ${escapeHTML(lead.ep.title)}` : ""}`
         : `${escapeHTML(lead.item.year || "")} · Film`;
@@ -6692,6 +6771,23 @@ function renderLibrarySection(containerId = "libraryCategories", inputId = "libr
     const stopped = sortTVShowsByLatestAired(shows.filter(item => item.isStopped));
 
     const visPrefs = getLibraryVisibilityPrefs();
+
+    // v1.0.7 (Hanu): one list of everything, the last thing you watched
+    // first - no groups. Groups hidden under Settings > Library display
+    // stay out of it.
+    if (containerId === "libraryCategories") {
+        const hidden = new Set([
+            ...(visPrefs.showUnwatched ? [] : unwatched),
+            ...(visPrefs.showFinished ? [] : finished),
+            ...(visPrefs.showStopped ? [] : stopped)
+        ]);
+        const all = [...items].filter(i => !hidden.has(i))
+            .sort((a, b) => (libItemLastWatched(b) - libItemLastWatched(a)) || (libTimeOf(b.addedAt) - libTimeOf(a.addedAt)) || (a.title || '').localeCompare(b.title || ''));
+        setInnerHTMLIfChanged(container, all.length
+            ? `<div class="category-block lib-all"><div class="category-title"><span>Last watched first</span><span class="category-count">${all.length}</span></div><div class="library-grid lib-all-grid">${all.map(item => createCard(item)).join("")}</div></div>`
+            : emptyState("Nothing to show", "Everything here is in a group you've hidden. You can turn it back on in Settings under Library display."));
+        return;
+    }
 
     let html = "";
     const S = applyLibrarySort;
@@ -7287,14 +7383,14 @@ function renderUpcomingBuckets(container, entries) {
     if (entries.length === 0) {
         setInnerHTMLIfChanged(container, `
             <div class="up-v2${cinemaHTML ? ' has-cinema' : ''}">
-                <header class="up-hero up-hero-empty">
-                    <div class="up-hero-shade"></div>
-                    <div class="up-hero-inner">
-                        <div class="up-kicker">upcoming</div>
-                        <div class="up-hero-title">Nothing on the way yet</div>
-                        <div class="up-hero-meta">New episodes and film releases from your library will line up here, day by day.</div>
-                        <div class="up-hero-actions">
-                            <button class="up-btn primary" onclick="showPage('discover', null, true)">Browse Explore</button>
+                <header class="home-hero up-top">
+                    <div class="lib-hero-shade"></div>
+                    <div class="home-hero-inner">
+                        <div class="home-upnext">
+                            <div class="up-kicker">next release</div>
+                            <h2 class="home-un-title">Nothing yet<span class="nv-accent">More is on the way.</span></h2>
+                            <div class="home-un-sub">New episodes and films from your library will line up here.</div>
+                            <div class="home-un-actions"><button class="home-un-btn primary" type="button" onclick="showPage('discover', null, true)">Find something new</button></div>
                         </div>
                     </div>
                 </header>
@@ -8382,6 +8478,8 @@ function updateModalContent() {
             <span>•</span>
             <span style="text-transform:uppercase;">Movie</span>
             <span>•</span>
+            <span>${currentItem.runtime || '120 min'}</span>
+            <span>•</span>
             <span>${releaseDateStr}</span>
             ${ratingHTML}
         `;
@@ -8494,7 +8592,8 @@ function updateModalContent() {
     document.getElementById("modalActions").innerHTML = actionsHTML;
 
     try { renderTitleCast(currentItem); } catch (e) { console.warn("Cast:", e); }
-    try { renderTitleFacts(currentItem); } catch (e) { console.warn("Details:", e); }
+    // v1.0.7 (Hanu): no Details section on show and film pages.
+    try { const f = document.getElementById("modalFacts"); if (f) { f.innerHTML = ""; f.hidden = true; } } catch (e) {}
     try { prepTitleTrailer(currentItem); } catch (e) {}
 
     const episodesContainer = document.getElementById("modalEpisodes");
@@ -10688,7 +10787,7 @@ window.addEventListener("load", () => {
    update never throws away half-written input - it applies as soon as
    they leave it.
 ========================================================= */
-const APP_BUILD = "2026-12-20.5";
+const APP_BUILD = "2026-12-20.6";
 let updatePending = false;
 let reloadingForUpdate = false;
 
