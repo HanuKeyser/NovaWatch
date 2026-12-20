@@ -1,3 +1,8 @@
+# NovaWatch — v1.0.11
+
+- **Full Library rows** – Each Library group shows 9 on phones (three rows of three) and 10 on bigger screens (two rows of five), so no row is left half empty.
+- **No Browse on Explore** – The Browse section is gone from the Explore page.
+
 # NovaWatch — v1.0.10
 
 - **Tighter Explore** – The sections on the Explore page sit as close together as the groups in Library.

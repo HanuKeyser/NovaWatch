@@ -58,7 +58,7 @@ const TMDB_API_KEY = "c8dc4239290060d91afd45c40d8182b7";
 // release is cut. Displayed with a "v" prefix in Settings (see below) -
 // full semver-style "1.0.0" rather than a bare major version, since that
 // reads as the more polished, deliberate release number it's meant to be.
-const APP_VERSION = "1.0.10";
+const APP_VERSION = "1.0.11";
 // Derived from the page's actual current origin rather than hardcoded, so
 // this can never silently mismatch whatever domain/subdomain variant the
 // site is really being served from (e.g. bare novawatch.site vs
@@ -5006,9 +5006,7 @@ async function loadExploreHome() {
             lists[row.id] = r;
         } catch (e) { lists[row.id] = []; }
     }));
-    let browse = null;
-    try { browse = await loadBrowseData(); } catch (e) {}
-    exploreHomeData = { at: Date.now(), lists, browse };
+    exploreHomeData = { at: Date.now(), lists };
     return exploreHomeData;
 }
 function exploreHomeHTML(data) {
@@ -5020,16 +5018,8 @@ function exploreHomeHTML(data) {
             <div class="mq-rail ex-rail" role="list">${list.map(exploreTileHTML).join("")}</div>
         </section>`;
     }).join("");
-    const b = data.browse;
-    const chipsRow = (label, chips) => chips ? `<div class="br-sub"><div class="br-sub-k">${label}</div><div class="br-chips">${chips}</div></div>` : "";
-    const browse = b && b.genres && b.genres.length ? `<section class="ex-sec ex-browse">
-            <div class="up-label home-label">Browse</div>
-            ${chipsRow("Genres", b.genres.map(g => browseChip("genre", `${g.tv || ""}:${g.movie || ""}`, g.name)).join(""))}
-            ${chipsRow("Networks", b.networks.map(n => browseChip("network", n.id, n.name)).join(""))}
-            ${chipsRow("Studios", b.studios.map(c => browseChip("studio", c.id, c.name)).join(""))}
-            ${chipsRow("Topics", b.topics.map(k => browseChip("keyword", k.id, cap(k.name))).join(""))}
-        </section>` : "";
-    return `<div class="ex-home">${rows}${browse}</div>`;
+    // v1.0.11 (Hanu): no Browse section on Explore.
+    return `<div class="ex-home">${rows}</div>`;
 }
 async function renderExploreHome(scrollTop) {
     const list = document.getElementById("searchResultsList");
@@ -6949,10 +6939,19 @@ function renderLibrarySection(containerId = "libraryCategories", inputId = "libr
 // v1.0.9 (Hanu): each Library group shows its latest 9, with View all
 // beside the heading to see the whole group.
 var libraryGroupView = null;
+// v1.0.11 (Hanu): a Library group shows whole rows only - 9 on phones
+// (3 rows of 3) and 10 on bigger screens (2 rows of 5).
+const LIB_WIDE_MQ = window.matchMedia ? window.matchMedia("(min-width: 600px)") : null;
+function libraryGroupLimit() { return LIB_WIDE_MQ && LIB_WIDE_MQ.matches ? 10 : 9; }
+if (LIB_WIDE_MQ) {
+    const onLibWidth = () => { try { if (document.getElementById("libraryPage") && document.getElementById("libraryPage").classList.contains("active")) renderLibrarySection(); } catch (e) {} };
+    if (LIB_WIDE_MQ.addEventListener) LIB_WIDE_MQ.addEventListener("change", onLibWidth); else if (LIB_WIDE_MQ.addListener) LIB_WIDE_MQ.addListener(onLibWidth);
+}
 function renderCategoryBlock(title, items) {
     const open = libraryGroupView === title;
-    const shown = open ? items : items.slice(0, 9);
-    const more = !open && items.length > 9;
+    const limit = libraryGroupLimit();
+    const shown = open ? items : items.slice(0, limit);
+    const more = !open && items.length > limit;
     return `
         <div class="category-block">
             <div class="category-title">
@@ -10944,7 +10943,7 @@ window.addEventListener("load", () => {
    update never throws away half-written input - it applies as soon as
    they leave it.
 ========================================================= */
-const APP_BUILD = "2026-12-20.10";
+const APP_BUILD = "2026-12-20.11";
 let updatePending = false;
 let reloadingForUpdate = false;
 

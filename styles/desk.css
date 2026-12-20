@@ -4261,3 +4261,9 @@ html:not(#nv-b) .legal-hero .nv-win-title + .nv-win-sub { margin-top: 0 !importa
    groups - 28px from the last poster's text to the next heading. */
 html:not(#nv-b) .ex-sec .mq-head, html:not(#nv-b) .ex-sec > .home-label { margin-top: 0 !important; }
 html:not(#nv-b) .ex-home { gap: 22px !important; }
+
+/* v1.0.11 (Hanu): Library rows are always full - three to a row on phones
+   (9 shown) and five to a row on bigger screens (10 shown). */
+@media (min-width: 600px) {
+    html:not(#nv-b) #libraryCategories .library-grid { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
+}
