@@ -1,3 +1,7 @@
+# NovaWatch — v1.0.10
+
+- **Tighter Explore** – The sections on the Explore page sit as close together as the groups in Library.
+
 # NovaWatch — v1.0.9
 
 - **One Explore page** – No more tabs. For you, Trending, Popular and Top rated are rows with View all, Browse sits on the same page, and on phones People comes at the end.

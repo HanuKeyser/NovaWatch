@@ -4256,3 +4256,8 @@ html:not(#nv-b) .confirm-card .confirm-icon-badge { display: none !important; }
     html:not(#nv-b) #pageOverlayModal { left: var(--nv-side) !important; width: auto !important; }
 }
 html:not(#nv-b) .legal-hero .nv-win-title + .nv-win-sub { margin-top: 0 !important; }
+
+/* v1.0.10 (Hanu): Explore's sections sit as close together as Library's
+   groups - 28px from the last poster's text to the next heading. */
+html:not(#nv-b) .ex-sec .mq-head, html:not(#nv-b) .ex-sec > .home-label { margin-top: 0 !important; }
+html:not(#nv-b) .ex-home { gap: 22px !important; }
