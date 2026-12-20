@@ -395,23 +395,22 @@ html { background: #0B0F1C; }
                     <div class="up-kicker">your library</div>
                     <h2 class="home-un-title" id="libTitle">Your library</h2>
                     <div class="home-un-sub" id="libStats"></div>
-                    <div class="home-un-actions" id="libActions"></div>
+                    <div class="library-toolbar lib-top-search">
+                        <div class="search-box">
+                            <svg class="icon search-icon" viewBox="0 0 24 24">
+                                <circle cx="11" cy="11" r="7"/>
+                                <path d="M20 20l-4-4"/>
+                            </svg>
+                            <input id="librarySearchInput" type="text" inputmode="search" placeholder="Search your library..." autocomplete="off" enterkeyhint="search" aria-label="Search your library">
+                            <button class="search-clear-btn" type="button" onclick="clearSearch('librarySearchInput')" aria-label="Clear search">
+                                <svg class="icon icon-small" viewBox="0 0 24 24"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>
+                            </button>
+                        </div>
+                    </div>
                 </div>
             </div>
         </header>
         <div class="lib-body">
-            <div class="library-toolbar">
-                <div class="search-box">
-                    <svg class="icon search-icon" viewBox="0 0 24 24">
-                        <circle cx="11" cy="11" r="7"/>
-                        <path d="M20 20l-4-4"/>
-                    </svg>
-                    <input id="librarySearchInput" type="text" inputmode="search" placeholder="Search your library..." autocomplete="off" enterkeyhint="search" aria-label="Search your library">
-                    <button class="search-clear-btn" type="button" onclick="clearSearch('librarySearchInput')" aria-label="Clear search">
-                        <svg class="icon icon-small" viewBox="0 0 24 24"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>
-                    </button>
-                </div>
-            </div>
             <div class="lib-tabs-row" hidden><div class="category-row" id="libraryFilterRow"></div></div>
             <div id="libraryCategories"></div>
         </div>
@@ -1019,7 +1018,8 @@ html { background: #0B0F1C; }
         </div>
 
         <div class="modal-content modal-content-top-clear">
-            <h2 class="poster-picker-title">Change poster</h2>
+            <div class="up-kicker nv-win-kicker" id="posterPickerKicker"></div>
+            <h2 class="poster-picker-title nv-win-title">Change poster</h2>
             <div class="segmented-toggle">
                 <button id="posterPickerTabPoster" class="segmented-btn active" onclick="setPosterPickerTab('poster')">Poster</button>
                 <button id="posterPickerTabBackdrop" class="segmented-btn" onclick="setPosterPickerTab('backdrop')">Backdrop</button>
@@ -1151,8 +1151,9 @@ html { background: #0B0F1C; }
         </div>
         <div class="legal-body" id="legalBody">
             <div class="legal-hero">
-                    <h2 class="legal-title" id="legalTitle">Privacy Notice</h2>
-                    <div class="legal-updated">Last updated: 19 December 2026</div>
+                    <div class="up-kicker nv-win-kicker">privacy &amp; terms</div>
+                    <h2 class="legal-title nv-win-title" id="legalTitle">Privacy Notice</h2>
+                    <div class="legal-updated nv-win-sub">Last updated: 19 December 2026</div>
                 </div>
 
                 <div class="legal-block">
@@ -1191,8 +1192,8 @@ html { background: #0B0F1C; }
                 </div>
 
                 <div class="legal-hero" style="margin-top: 36px;">
-                    <h2 class="legal-title">Terms of Service</h2>
-                    <div class="legal-updated">Last updated: 19 December 2026</div>
+                    <h2 class="legal-title nv-win-title">Terms of Service</h2>
+                    <div class="legal-updated nv-win-sub">Last updated: 19 December 2026</div>
                 </div>
 
                 <div class="legal-block">

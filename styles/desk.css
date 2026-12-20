@@ -4184,3 +4184,75 @@ html:not(#nv-b) #discoverPage .home-hero .search-box, html:not(#nv-b) #peoplePag
 html:not(#nv-b) #discoverPage .home-hero .search-box input, html:not(#nv-b) #peoplePage .home-upnext .search-box input { height: 46px !important; min-height: 46px !important; }
 #regionPickerModal .region-search { margin-bottom: 16px; }
 html:not(#nv-b) body :is(#peopleTopBox, #discoverPage, #libraryPage, #regionPickerModal, #discoverPeople) .search-box { background: rgba(255,255,255,.06) !important; border: 1px solid rgba(255,255,255,.14) !important; }
+
+/* =====================================================================
+   v1.0.9 (Hanu): Explore is one page - no tab strip; rows of posters
+   with See all, then Browse, then (phones) People. Library's top has the
+   library search in place of its two buttons.
+   ===================================================================== */
+html:not(#nv-b) #discoverCategories { display: none !important; }
+html:not(#nv-b) .ex-home { display: flex; flex-direction: column; gap: 28px; }
+html:not(#nv-b) .ex-sec .mq-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 14px; }
+html:not(#nv-b) .ex-sec .mq-head .home-label { margin: 0 !important; }
+html:not(#nv-b) .ex-sec > .home-label { margin-bottom: 14px !important; }
+html:not(#nv-b) .ex-rail .mq-title { white-space: nowrap !important; display: block !important; overflow: hidden; text-overflow: ellipsis; }
+html:not(#nv-b) .ex-browse .br-sub + .br-sub { margin-top: 16px; }
+html:not(#nv-b) .br-sub-k { font: 600 13px var(--nv-body); color: var(--gf-sub); margin-bottom: 10px; }
+html:not(#nv-b) .disc-people { margin-top: 28px !important; }
+html:not(#nv-b) .disc-people-head .home-label { margin-bottom: 14px !important; display: flex; align-items: center; gap: 8px; }
+html:not(#nv-b) .disc-people-head .ppl-badge { position: static !important; display: inline-grid; transform: none !important; }
+html:not(#nv-b) .disc-people-head .ppl-badge[hidden] { display: none !important; }
+html:not(#nv-b) #discoverPage .disc-body { padding-top: 16px !important; }
+html:not(#nv-b) #searchResultsList > .br-back:first-child { margin-top: 0 !important; }
+/* Library: the search sits in the top, where the buttons were. */
+html:not(#nv-b) #libraryPage .home-upnext .lib-top-search { margin: 16px 0 0 !important; max-width: 640px !important; width: 100%; display: block !important; }
+html:not(#nv-b) #libraryPage .home-upnext .lib-top-search .search-box { width: 100% !important; }
+html:not(#nv-b) #discoverPage .tab-content-below-chips { margin-top: 0 !important; padding-top: 0 !important; }
+html:not(#nv-b) #discoverPage #searchResultsList { margin-top: 0 !important; }
+html:not(#nv-b) #discoverPage #searchResultsHeading:not(:empty) + #searchResultsList { margin-top: 0 !important; }
+/* v1.0.9: Library group headings - name on the left, View all on the right. */
+html:not(#nv-b) #libraryCategories .category-title { display: flex !important; align-items: baseline !important; gap: 8px; }
+html:not(#nv-b) #libraryCategories .lib-view-all { margin-left: auto !important; }
+html:not(#nv-b) #libraryCategories > .br-back { margin: 0 0 16px !important; display: inline-flex !important; }
+
+/* v1.0.9 (Hanu): text under items in the Library is one line only - the
+   title and the line under it end in "..." when too long, so every tile in
+   a row is the same height. */
+html:not(#nv-b) #libraryCategories :is(.card-cap-title, .card-cap-sub, .mq-title, .mq-meta) {
+    display: block !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;
+    -webkit-line-clamp: unset !important;
+}
+
+/* v1.0.9 (Hanu): no big gaps at the bottom of any page. The last section
+   adds nothing of its own, and every page ends the same distance above the
+   phone tab bar, or the same short distance from the bottom on computers. */
+html:not(#nv-b) #libraryCategories > .category-block:last-child,
+html:not(#nv-b) :is(.lib-body, .up-body, .home-body, .disc-body) > :last-child,
+html:not(#nv-b) .ppl-sec:last-child { margin-bottom: 0 !important; }
+html:not(#nv-b) .ppl-sec:last-child > .ppl-row:last-child { padding-bottom: 0 !important; }
+@media (min-width: 1024px) {
+    html:not(#nv-b) :is(.lib-body, .up-body, .home-body, .disc-body) { padding-bottom: 40px !important; }
+}
+
+/* v1.0.9 (Hanu): on computers Explore's count sits in the same right-hand
+   column as Home, Upcoming, Library and People, centred on the row. */
+@media (min-width: 1024px) {
+    html:not(#nv-b) .sidebar .nav-button .ppl-badge-dot.has,
+    html:not(#nv-b) .nav-button .ppl-badge-dot.has {
+        position: static !important; top: auto !important; left: auto !important; width: auto !important; height: auto !important;
+        border-radius: 0 !important; background: none !important; display: inline-block !important; align-self: center !important;
+        padding: 0 !important; min-width: 0 !important; font: 600 13px var(--nv-mono) !important; line-height: 1 !important; color: rgba(255,255,255,.62) !important;
+    }
+    html:not(#nv-b) .nav-button.active .ppl-badge-dot.has { color: rgba(255,255,255,.9) !important; }
+}
+
+/* v1.0.9 (Hanu): every window starts the same way - a small label, the big
+   title and a line under it - and every yes/no window looks like the others:
+   no round icon above the title, just the title, the text and two buttons.
+   Privacy & Terms sits beside the menu on computers like Questions &
+   answers, Settings and the other full pages. */
+html:not(#nv-b) .confirm-card .confirm-icon-badge { display: none !important; }
+@media (min-width: 1024px) {
+    html:not(#nv-b) #pageOverlayModal { left: var(--nv-side) !important; width: auto !important; }
+}
+html:not(#nv-b) .legal-hero .nv-win-title + .nv-win-sub { margin-top: 0 !important; }

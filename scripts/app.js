@@ -58,7 +58,7 @@ const TMDB_API_KEY = "c8dc4239290060d91afd45c40d8182b7";
 // release is cut. Displayed with a "v" prefix in Settings (see below) -
 // full semver-style "1.0.0" rather than a bare major version, since that
 // reads as the more polished, deliberate release number it's meant to be.
-const APP_VERSION = "1.0.8";
+const APP_VERSION = "1.0.9";
 // Derived from the page's actual current origin rather than hardcoded, so
 // this can never silently mismatch whatever domain/subdomain variant the
 // site is really being served from (e.g. bare novawatch.site vs
@@ -4696,7 +4696,7 @@ const DISCOVER_CATEGORIES = [
     { id: 'topmovies',label: 'Top rated films', path: 'movie/top_rated',        type: 'movie' }
 ];
 
-let currentDiscoverCategory = 'foryou';
+let currentDiscoverCategory = 'home'; // v1.0.9: Explore is one page
 
 function renderDiscoverCategories() {
     const row = document.getElementById("discoverCategories");
@@ -4764,6 +4764,9 @@ function isPhoneLayout() { return window.innerWidth < 1024; }
 // another tab (Browse, Trending, People...) was underlined. It now shows
 // the tab that's selected.
 function reloadDiscoverCategory() {
+    // v1.0.9: Explore is one page, so clearing the search goes back to it.
+    renderExploreHome();
+    return;
     const heading = document.getElementById("searchResultsHeading");
     const id = currentDiscoverCategory;
     if (id === 'people') { if (isPhoneLayout()) { showDiscoverPeople(); return; } currentDiscoverCategory = 'foryou'; renderDiscoverCategories(); }
@@ -4782,6 +4785,7 @@ function placePeopleUI(where) {
         if (!target) return;
         if (body.parentElement !== target) target.appendChild(body);
         if (toolbar && toolbar.nextElementSibling !== body) target.insertBefore(toolbar, body);
+
     } else {
         // Computers: the search sits in the People top, the list below it.
         const top = document.getElementById("peopleTopBox");
@@ -4797,6 +4801,12 @@ function setDiscoverPeopleShown(on) {
     if (list) list.hidden = !!on;
 }
 function showDiscoverPeople() {
+    // v1.0.9: People is the last part of the one Explore page on phones.
+    renderExploreHome().then(() => {
+        const box = document.getElementById("discoverPeople");
+        if (box) window.scrollTo({ top: Math.max(0, box.getBoundingClientRect().top + window.scrollY - 20), behavior: "smooth" });
+    });
+    return;
     currentDiscoverCategory = 'people';
     renderDiscoverCategories();
     const heading = document.getElementById("searchResultsHeading");
@@ -4944,6 +4954,129 @@ async function renderBrowseHome() {
     </div>`;
 }
 
+/* =========================================================
+   v1.0.9 (Hanu): EXPLORE IS ONE PAGE
+   No tabs. Under the search: For you, Trending, Popular TV, Popular
+   films, Top rated TV and Top rated films as rows of posters (each with
+   See all), then Browse (genres, networks, studios, topics), and on
+   phones People at the end.
+========================================================= */
+var exploreSubview = false;
+var exploreHomeData = null;
+let exploreHomeToken = 0;
+const EXPLORE_ROWS = [
+    { id: 'foryou',    label: 'For you' },
+    { id: 'trending',  label: 'Trending' },
+    { id: 'tv',        label: 'Popular TV' },
+    { id: 'movies',    label: 'Popular films' },
+    { id: 'toptv',     label: 'Top rated TV' },
+    { id: 'topmovies', label: 'Top rated films' }
+];
+function exploreBackHTML() {
+    return `<button class="br-back" type="button" onclick="renderExploreHome(true)"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Explore</button>`;
+}
+async function getForYouList() {
+    const owned = new Set((state.library || []).map(i => i.tmdbId));
+    const seeds = getForYouSeeds('tv');
+    const scored = new Map();
+    const lists = await Promise.all(seeds.map(seed => tmdbJSON(`tv/${seed.tmdbId}/recommendations`).catch(() => ({ results: [] }))));
+    lists.forEach(d => (d.results || []).forEach(item => {
+        if (owned.has(item.id)) return;
+        const hit = scored.get(item.id);
+        if (hit) hit.hits += 1; else scored.set(item.id, { item, hits: 1 });
+    }));
+    let ranked = [...scored.values()].sort((a, b) => (b.hits - a.hits) || ((b.item.vote_average || 0) - (a.item.vote_average || 0))).map(e => ({ ...e.item, media_type: 'tv' })).slice(0, 20);
+    if (ranked.length < 12) {
+        const t = await tmdbJSON('trending/tv/week').catch(() => ({ results: [] }));
+        const have = new Set(ranked.map(r => r.id));
+        ranked = ranked.concat((t.results || []).filter(r => !owned.has(r.id) && !have.has(r.id)).map(r => ({ ...r, media_type: 'tv' })).slice(0, 12 - ranked.length));
+    }
+    return ranked;
+}
+async function loadExploreHome() {
+    if (exploreHomeData && Date.now() - exploreHomeData.at < 10 * 60 * 1000) return exploreHomeData;
+    const lists = {};
+    await Promise.all(EXPLORE_ROWS.map(async row => {
+        try {
+            if (row.id === 'foryou') { lists.foryou = await getForYouList(); return; }
+            const cat = DISCOVER_CATEGORIES.find(c => c.id === row.id);
+            const d = await tmdbJSON(cat.path);
+            let r = d.results || [];
+            r = cat.mixed ? r.filter(x => x.media_type === 'tv' || x.media_type === 'movie') : r.map(x => ({ ...x, media_type: cat.type }));
+            lists[row.id] = r;
+        } catch (e) { lists[row.id] = []; }
+    }));
+    let browse = null;
+    try { browse = await loadBrowseData(); } catch (e) {}
+    exploreHomeData = { at: Date.now(), lists, browse };
+    return exploreHomeData;
+}
+function exploreHomeHTML(data) {
+    const rows = EXPLORE_ROWS.map(row => {
+        const list = (data.lists[row.id] || []).filter(x => x.poster_path).slice(0, 12);
+        if (!list.length) return "";
+        return `<section class="ex-sec">
+            <div class="mq-head mq-sec"><div class="up-label home-label">${row.label}</div><button class="mq-all" type="button" onclick="openExploreSection('${row.id}')">View all</button></div>
+            <div class="mq-rail ex-rail" role="list">${list.map(exploreTileHTML).join("")}</div>
+        </section>`;
+    }).join("");
+    const b = data.browse;
+    const chipsRow = (label, chips) => chips ? `<div class="br-sub"><div class="br-sub-k">${label}</div><div class="br-chips">${chips}</div></div>` : "";
+    const browse = b && b.genres && b.genres.length ? `<section class="ex-sec ex-browse">
+            <div class="up-label home-label">Browse</div>
+            ${chipsRow("Genres", b.genres.map(g => browseChip("genre", `${g.tv || ""}:${g.movie || ""}`, g.name)).join(""))}
+            ${chipsRow("Networks", b.networks.map(n => browseChip("network", n.id, n.name)).join(""))}
+            ${chipsRow("Studios", b.studios.map(c => browseChip("studio", c.id, c.name)).join(""))}
+            ${chipsRow("Topics", b.topics.map(k => browseChip("keyword", k.id, cap(k.name))).join(""))}
+        </section>` : "";
+    return `<div class="ex-home">${rows}${browse}</div>`;
+}
+async function renderExploreHome(scrollTop) {
+    const list = document.getElementById("searchResultsList");
+    const heading = document.getElementById("searchResultsHeading");
+    if (!list) return;
+    const token = ++exploreHomeToken;
+    browseToken++;
+    currentDiscoverCategory = 'home';
+    exploreSubview = false;
+    if (heading) heading.textContent = "";
+    if (list.hidden) list.hidden = false;
+    // On phones, People sits at the end of Explore.
+    if (isPhoneLayout()) { placePeopleUI("explore"); const box = document.getElementById("discoverPeople"); if (box) box.hidden = false; }
+    else { const box = document.getElementById("discoverPeople"); if (box) box.hidden = true; }
+    if (exploreHomeData && Date.now() - exploreHomeData.at < 10 * 60 * 1000) {
+        setInnerHTMLIfChanged(list, exploreHomeHTML(exploreHomeData));
+    } else {
+        if (!list.querySelector(".ex-home")) list.innerHTML = `<div class="ex-home">${["For you", "Trending"].map(l => `<section class="ex-sec"><div class="up-label home-label">${l}</div><div class="mq-rail">${Array.from({ length: 4 }, () => `<div class="mq-tile"><div class="skeleton mq-skel"></div></div>`).join("")}</div></section>`).join("")}</div>`;
+        const data = await loadExploreHome();
+        if (token !== exploreHomeToken || currentDiscoverCategory !== 'home' || document.getElementById("onlineSearchInput").value.trim()) return;
+        setInnerHTMLIfChanged(list, exploreHomeHTML(data));
+    }
+    if (isPhoneLayout()) { peopleWatching = null; try { renderPeople(); } catch (e) {} }
+    if (scrollTop) {
+        const top = document.querySelector("#discoverPage .disc-body");
+        if (top && window.scrollY > top.offsetTop) window.scrollTo({ top: Math.max(0, top.offsetTop - 20), behavior: "auto" });
+    }
+}
+async function openExploreSection(id) {
+    const row = EXPLORE_ROWS.find(r => r.id === id);
+    if (!row) return;
+    exploreHomeToken++;
+    exploreSubview = true;
+    currentDiscoverCategory = id;
+    const box = document.getElementById("discoverPeople");
+    if (box) box.hidden = true;
+    const heading = document.getElementById("searchResultsHeading");
+    if (heading) heading.textContent = row.label;
+    const data = await loadExploreHome();
+    if (currentDiscoverCategory !== id) return;
+    const list = (data.lists[id] || []);
+    if (!list.length) { document.getElementById("searchResultsList").innerHTML = exploreBackHTML() + emptyState("Nothing here yet", "TMDB has no titles in this list right now.", null, 'search'); return; }
+    renderSearchResults(list, { featuredLabel: row.label });
+    const top = document.querySelector("#discoverPage .disc-body");
+    if (top) window.scrollTo({ top: Math.max(0, top.offsetTop - 20), behavior: "auto" });
+}
+
 async function openBrowse(kind, id, name) {
     const listContainer = document.getElementById("searchResultsList");
     const heading = document.getElementById("searchResultsHeading");
@@ -4957,7 +5090,11 @@ async function openBrowse(kind, id, name) {
     if (input && input.value) { input.value = ""; input.parentElement.classList.remove("has-text"); }
     discoverShown = { cat: 'browse', at: Date.now() };
     if (heading) heading.textContent = name;
-    const back = `<button class="br-back" type="button" onclick="renderBrowseHome()"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Browse</button>`;
+    exploreHomeToken++;
+    exploreSubview = false;
+    const pbox = document.getElementById("discoverPeople");
+    if (pbox) pbox.hidden = true;
+    const back = exploreBackHTML();
     listContainer.innerHTML = back + skeletonRows(6);
     const sort = "sort_by=popularity.desc&include_adult=false";
     const jobs = [];
@@ -5337,7 +5474,12 @@ function renderSearchResults(results, opts = {}) {
 
     // v1.0.2: posters in a grid, the same size as Library and Home, with
     // the add button on the poster's corner.
-    listContainer.innerHTML = featuredHTML + `<div class="nv-grid ex-grid" role="list">` + results.map(item => {
+    // v1.0.9: a "See all" list starts with a way back to Explore.
+    const backHTML = exploreSubview ? exploreBackHTML() : "";
+    listContainer.innerHTML = backHTML + featuredHTML + `<div class="nv-grid ex-grid" role="list">` + results.map(exploreTileHTML).join("") + `</div>`;
+}
+
+function exploreTileHTML(item) {
         // Type comes from the ITEM (combined search returns TV and movies
         // together), falling back to currentSearchType for single-type lists.
         const itemType = item.media_type === 'movie' || item.media_type === 'tv'
@@ -5365,8 +5507,8 @@ function renderSearchResults(results, opts = {}) {
                 <b class="mq-title">${escapeHTML(title)}</b>
                 <span class="mq-meta">${year ? `${year} · ` : ''}${isMovie ? 'Film' : 'TV show'}</span>
             </div>`;
-    }).join("") + `</div>`;
 }
+
 
 function createFeaturedBanner(item, label, kicker = null) {
     const itemType = item.media_type === 'movie' || item.media_type === 'tv' ? item.media_type : currentSearchType;
@@ -6052,6 +6194,7 @@ function showPage(page, subType = null, focusSearch = false) {
 
     updateNavIndicator();
 
+    if (page === "library" && !samePage) libraryGroupView = null;
     if (page === "library") setLibraryView(subType === 'tv' || subType === 'movie' ? subType : null);
     if (page === "discover") {
         pickExploreLead();
@@ -6062,10 +6205,11 @@ function showPage(page, subType = null, focusSearch = false) {
         // harmlessly ignored rather than needing every call site changed.
         renderDiscoverCategories();
         const query = document.getElementById("onlineSearchInput").value.trim();
-        if (currentDiscoverCategory === 'people' && !isPhoneLayout()) { currentDiscoverCategory = 'foryou'; renderDiscoverCategories(); setDiscoverPeopleShown(false); }
-        if (!query && currentDiscoverCategory === 'people') {
-            showDiscoverPeople();
-        } else if (!query) {
+        if (!query && (currentDiscoverCategory === 'home' || currentDiscoverCategory === 'people' || currentDiscoverCategory === 'foryou')) {
+            renderExploreHome();
+        } else if (!query && !exploreSubview && currentDiscoverCategory !== 'browse') {
+            renderExploreHome();
+        } else if (false) {
             // v1.0.5: coming back to Explore keeps what's already on screen
             // for 10 minutes instead of flashing loading placeholders and
             // fetching the same list again.
@@ -6776,6 +6920,15 @@ function renderLibrarySection(containerId = "libraryCategories", inputId = "libr
     // are with them again, each group a grid with the last watched first.
     let html = "";
     const S = applyLibrarySort;
+    if (containerId === "libraryCategories" && libraryGroupView) {
+        const groups = { "Continue watching": inProgress, "Up to date": upToDate, "Finished": finished, "Stopped watching": stopped, "Not started": unwatched, "Coming soon": comingSoon };
+        const list = groups[libraryGroupView];
+        if (list && list.length) {
+            setInnerHTMLIfChanged(container, `<button class="br-back" type="button" onclick="closeLibraryGroup()"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Library</button>` + renderCategoryBlock(libraryGroupView, S(list)));
+            return;
+        }
+        libraryGroupView = null;
+    }
     if (inProgress.length > 0) html += renderCategoryBlock("Continue watching", S(inProgress));
     if (upToDate.length > 0) html += renderCategoryBlock("Up to date", S(upToDate));
     if (finished.length > 0 && visPrefs.showFinished) html += renderCategoryBlock("Finished", S(finished));
@@ -6793,18 +6946,35 @@ function renderLibrarySection(containerId = "libraryCategories", inputId = "libr
     setInnerHTMLIfChanged(container, html);
 }
 
+// v1.0.9 (Hanu): each Library group shows its latest 9, with View all
+// beside the heading to see the whole group.
+var libraryGroupView = null;
 function renderCategoryBlock(title, items) {
+    const open = libraryGroupView === title;
+    const shown = open ? items : items.slice(0, 9);
+    const more = !open && items.length > 9;
     return `
         <div class="category-block">
             <div class="category-title">
                 <span>${escapeHTML(title)}</span>
                 <span class="category-count">${items.length}</span>
+                ${more ? `<button class="mq-all lib-view-all" type="button" data-group="${escapeHTML(title)}" onclick="openLibraryGroup(this.dataset.group)">View all</button>` : ""}
             </div>
             <div class="library-grid">
-                ${items.map(item => createCard(item)).join("")}
+                ${shown.map(item => createCard(item)).join("")}
             </div>
         </div>
     `;
+}
+function openLibraryGroup(title) {
+    libraryGroupView = title;
+    renderLibrarySection();
+    const top = document.querySelector("#libraryPage .lib-body");
+    if (top) window.scrollTo({ top: Math.max(0, top.getBoundingClientRect().top + window.scrollY - 20), behavior: "auto" });
+}
+function closeLibraryGroup() {
+    libraryGroupView = null;
+    renderLibrarySection();
 }
 
 // Only meaningful for a not-yet-released item - the earliest date
@@ -7107,7 +7277,7 @@ function renderAiringSoon() {
             <span class="mq-meta">${sub}</span>
         </button>`;
     }).join("");
-    return `<div class="mq-head mq-sec"><div class="up-label home-label">Airing soon</div><button class="mq-all" type="button" onclick="showPage('upcoming')">See all</button></div><div class="mq-rail mq-rail-air" role="list">${tiles}</div>`;
+    return `<div class="mq-head mq-sec"><div class="up-label home-label">Airing soon</div><button class="mq-all" type="button" onclick="showPage('upcoming')">View all</button></div><div class="mq-rail mq-rail-air" role="list">${tiles}</div>`;
 }
 
 function renderContinueWatching(containerId = "continueWatchingList") {
@@ -8897,6 +9067,8 @@ async function openChangePosterPicker(itemId, type) {
 
     posterPickerItemId = itemId;
     posterPickerType = type;
+    const ppKicker = document.getElementById('posterPickerKicker');
+    if (ppKicker) ppKicker.textContent = item.title || '';
     posterPickerTab = 'poster';
     pendingPosterUrl = item.poster || null;
     pendingBackdropUrl = item.backdrop || null;
@@ -10772,7 +10944,7 @@ window.addEventListener("load", () => {
    update never throws away half-written input - it applies as soon as
    they leave it.
 ========================================================= */
-const APP_BUILD = "2026-12-20.8";
+const APP_BUILD = "2026-12-20.9";
 let updatePending = false;
 let reloadingForUpdate = false;
 

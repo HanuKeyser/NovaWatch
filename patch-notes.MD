@@ -1,3 +1,13 @@
+# NovaWatch — v1.0.9
+
+- **One Explore page** – No more tabs. For you, Trending, Popular and Top rated are rows with View all, Browse sits on the same page, and on phones People comes at the end.
+- **Library search at the top** – The search replaces the two buttons in the Library top.
+- **Latest 9 per group** – Each Library group shows its latest 9, with View all beside the heading.
+- **One line under each poster** – Library titles and the line under them stay on one line.
+- **No big gaps at the bottom** – Every page ends the same short distance above the tab bar.
+- **Menu counts lined up** – On computers, Explore's number sits in line with the other menu numbers.
+- **Windows that match** – Yes/no windows look the same, and Privacy & Terms and Change poster start like every other window. On computers, Privacy & Terms sits beside the menu.
+
 # NovaWatch — v1.0.8
 
 - **Library groups are back** – Shows and films stay together, grouped into Continue watching, Up to date, Finished, Stopped watching, Not started and Coming soon, with the last watched first in each group.
