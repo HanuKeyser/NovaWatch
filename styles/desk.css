@@ -4293,3 +4293,7 @@ html:not(#nv-b) #discoverPage .home-upnext .search-box,
 html:not(#nv-b) #peoplePage .home-upnext .library-toolbar { max-width: none !important; width: 100% !important; align-self: stretch !important; }
 html:not(#nv-b) :is(#libraryPage, #discoverPage) .home-upnext { align-self: stretch !important; width: 100% !important; max-width: none !important; }
 html:not(#nv-b) :is(#libraryPage, #discoverPage, #peoplePage, #discoverPeople, #regionPickerModal) .search-box { max-width: none !important; width: 100% !important; }
+
+/* v1.0.14 (Hanu): no round add button on Explore's posters - adding is on
+   the show or film page. */
+html:not(#nv-b) .ex-tile .search-add-btn { display: none !important; }

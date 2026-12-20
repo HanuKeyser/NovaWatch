@@ -1,3 +1,9 @@
+# NovaWatch — v1.0.14
+
+- **Only new things on Explore** – Shows and films already in your library no longer show up on Explore.
+- **No add button on Explore posters** – The round plus is gone; add a title from its own page.
+- **Keyboard only when you tap** – Opening Explore or People no longer pops up the keyboard; it opens only when you tap the search bar.
+
 # NovaWatch — v1.0.13
 
 - **Full-width search** – Every search bar now spans the full width of the posters under it, from the first poster's edge to the last one's, on phones and computers.

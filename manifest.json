@@ -2,7 +2,7 @@
   "name": "NovaWatch",
   "short_name": "NovaWatch",
   "description": "Track what you watch and get release alerts for new episodes and movies.",
-  "version": "1.0.13",
+  "version": "1.0.14",
   "id": "/",
   "start_url": ".",
   "scope": ".",

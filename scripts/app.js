@@ -58,7 +58,7 @@ const TMDB_API_KEY = "c8dc4239290060d91afd45c40d8182b7";
 // release is cut. Displayed with a "v" prefix in Settings (see below) -
 // full semver-style "1.0.0" rather than a bare major version, since that
 // reads as the more polished, deliberate release number it's meant to be.
-const APP_VERSION = "1.0.13";
+const APP_VERSION = "1.0.14";
 // Derived from the page's actual current origin rather than hardcoded, so
 // this can never silently mismatch whatever domain/subdomain variant the
 // site is really being served from (e.g. bare novawatch.site vs
@@ -5000,8 +5000,10 @@ async function loadExploreHome() {
         try {
             if (row.id === 'foryou') { lists.foryou = await getForYouList(); return; }
             const cat = DISCOVER_CATEGORIES.find(c => c.id === row.id);
-            const d = await tmdbJSON(cat.path);
-            let r = d.results || [];
+            // v1.0.14: two pages per list, so the grid stays full once
+            // titles already in your library are left out.
+            const pages = await Promise.all([1, 2].map(n => tmdbJSON(`${cat.path}?page=${n}`).catch(() => ({ results: [] }))));
+            let r = pages.flatMap(d => d.results || []);
             r = cat.mixed ? r.filter(x => x.media_type === 'tv' || x.media_type === 'movie') : r.map(x => ({ ...x, media_type: cat.type }));
             lists[row.id] = r;
         } catch (e) { lists[row.id] = []; }
@@ -5014,6 +5016,11 @@ async function loadExploreHome() {
 // The lists are taken in turn (For you, Trending, Popular TV, Popular films,
 // Top rated TV, Top rated films) so films and shows stay mixed.
 const EXPLORE_GRID_MAX = 60;
+function exploreInLibrary(x) {
+    const isMovie = x.media_type === 'movie';
+    const slug = isMovie ? `movie-${x.id}` : "tv-" + (x.name || "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    return (state.library || []).some(s => s.id === slug || (s.tmdbId === x.id && (s.type === 'movie') === isMovie));
+}
 function exploreMixedList(data) {
     const lists = EXPLORE_ROWS.map(row => (data.lists[row.id] || []).filter(x => x.poster_path && (x.media_type === 'tv' || x.media_type === 'movie')));
     const seen = new Set();
@@ -5024,6 +5031,8 @@ function exploreMixedList(data) {
             if (!x) continue;
             const key = x.media_type + ':' + x.id;
             if (seen.has(key)) continue;
+            // v1.0.14 (Hanu): nothing that's already in your library.
+            if (exploreInLibrary(x)) { seen.add(key); continue; }
             seen.add(key);
             out.push(x);
             if (out.length >= EXPLORE_GRID_MAX) break;
@@ -6238,7 +6247,8 @@ function showPage(page, subType = null, focusSearch = false) {
         // keyboard unexpectedly the moment the app opens.
         if (focusSearch) {
             const input = document.getElementById("onlineSearchInput");
-            if (input) {
+            if (input && false) {
+                // v1.0.14 (Hanu): the keyboard opens only when the search bar itself is tapped.
                 setTimeout(() => input.focus(), 150);
             }
         }
@@ -6259,7 +6269,7 @@ function showPage(page, subType = null, focusSearch = false) {
         markAcceptsSeen();
         renderPeople();
         const input = document.getElementById("peopleSearchInput");
-        if (input && window.innerWidth >= 1024) setTimeout(() => input.focus(), 80);
+        // v1.0.14 (Hanu): no automatic focus on the search bar.
     }
 }
 
@@ -10959,7 +10969,7 @@ window.addEventListener("load", () => {
    update never throws away half-written input - it applies as soon as
    they leave it.
 ========================================================= */
-const APP_BUILD = "2026-12-20.13";
+const APP_BUILD = "2026-12-20.14";
 let updatePending = false;
 let reloadingForUpdate = false;
 
