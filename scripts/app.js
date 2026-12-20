@@ -10281,7 +10281,7 @@ window.addEventListener("load", () => {
    update never throws away half-written input - it applies as soon as
    they leave it.
 ========================================================= */
-const APP_BUILD = "2026-12-20.2";
+const APP_BUILD = "2026-12-20.3";
 let updatePending = false;
 let reloadingForUpdate = false;
 

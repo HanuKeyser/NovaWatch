@@ -86,9 +86,68 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&family=Syne:wght@600;700;800&display=swap">
 <link rel="stylesheet" href="styles/app.css">
 <link rel="stylesheet" href="styles/desk.css">
+<!-- v1.0.4 safety net: NovaWatch should never open on a blank screen.
+     If no screen has appeared after a few seconds, or the app script hits
+     an error while starting, this shows a short message with the error
+     and two buttons: try again, or reset the app's saved files (your
+     account and library are kept). -->
+<style>
+html { background: #0B0F1C; }
+#nvBootFail { position: fixed; inset: 0; z-index: 2147483000; display: none; flex-direction: column; justify-content: center; gap: 14px;
+  padding: calc(40px + env(safe-area-inset-top, 0px)) 28px calc(40px + env(safe-area-inset-bottom, 0px));
+  background: #0B0F1C; color: #fff; font: 500 15px/1.5 -apple-system, BlinkMacSystemFont, "Hanken Grotesk", sans-serif; }
+#nvBootFail.show { display: flex; }
+#nvBootFail h1 { margin: 0; font: 700 28px/1.1 "Syne", -apple-system, sans-serif; }
+#nvBootFail h1 span { display: block; color: #9FD8FF; }
+#nvBootFail p { margin: 0; color: rgba(255,255,255,.72); max-width: 520px; }
+#nvBootFail code { display: block; max-width: 520px; padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,.06); color: rgba(255,255,255,.8); font: 500 12px/1.45 ui-monospace, Menlo, monospace; white-space: pre-wrap; word-break: break-word; }
+#nvBootFail .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+#nvBootFail button { height: 46px; padding: 0 20px; border-radius: 12px; font: 700 15px -apple-system, sans-serif; cursor: pointer; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.06); color: #fff; }
+#nvBootFail button.primary { background: #3567E8; border-color: #3567E8; }
+</style>
+<script>
+(function () {
+  var errors = [];
+  function note(msg) { if (msg && errors.length < 3) errors.push(String(msg).slice(0, 300)); }
+  window.addEventListener("error", function (e) { note((e && e.message ? e.message : "Error") + (e && e.filename ? " (" + e.filename.split("/").pop() + ":" + e.lineno + ")" : "")); });
+  window.addEventListener("unhandledrejection", function (e) { var r = e && e.reason; note(r && r.message ? r.message : r); });
+  function visible(el) { return el && el.offsetParent !== null || (el && getComputedStyle(el).display !== "none" && el.getBoundingClientRect().height > 0); }
+  function anyScreen() {
+    var auth = document.getElementById("authScreen"), app = document.querySelector(".app");
+    var active = document.querySelector(".page.active");
+    return (auth && getComputedStyle(auth).display !== "none") || (app && getComputedStyle(app).display !== "none" && active);
+  }
+  window.nvResetApp = function () {
+    var jobs = [];
+    try { if (navigator.serviceWorker) jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); })); } catch (e) {}
+    try { if (window.caches) jobs.push(caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); })); } catch (e) {}
+    Promise.all(jobs).catch(function () {}).then(function () { location.replace(location.pathname + "?fresh=" + Date.now()); });
+  };
+  function check() {
+    if (anyScreen()) return;
+    var box = document.getElementById("nvBootFail");
+    if (!box) return;
+    var code = document.getElementById("nvBootFailErr");
+    if (code) { code.textContent = errors.length ? errors.join("\n") : "No screen appeared after starting."; }
+    box.classList.add("show");
+  }
+  window.addEventListener("load", function () { setTimeout(check, 7000); });
+  setTimeout(check, 12000);
+})();
+</script>
 </head>
 
 <body>
+<div id="nvBootFail" role="alert">
+  <h1>NovaWatch didn't start.<span>Let's get it going.</span></h1>
+  <p>Try again first. If it still doesn't open, Reset clears NovaWatch's saved files on this device and loads the newest version. Your account and library stay as they are.</p>
+  <code id="nvBootFailErr"></code>
+  <div class="row">
+    <button class="primary" type="button" onclick="location.reload()">Try again</button>
+    <button type="button" onclick="nvResetApp()">Reset app</button>
+  </div>
+</div>
+
 
 <!-- DEDICATED AUTH OVERLAY -->
 <div id="authScreen">

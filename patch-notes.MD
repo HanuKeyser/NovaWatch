@@ -7,6 +7,7 @@
 - **Episode cast** – An episode's window shows its cast and its guest stars as two rows, and the show's cast when TMDB lists nobody for that episode.
 - **Upcoming on phones** – Two episode cards side by side.
 - **Collections** – A film in a collection (like the Avengers films) shows the collection with its picture and how many films it has. Tap it to see every film in it, in release order, with the ones in your library marked.
+- **Never a blank screen** – If NovaWatch can't start, it now shows what went wrong with a Try again button and a Reset app button (Reset clears its saved files on this device; your account and library stay).
 - **Add a rewatch** – The window now shows the episode's picture, what it's from, how many rewatches so far and what adding one does, with the buttons at the bottom on phones.
 
 ---
