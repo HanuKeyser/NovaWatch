@@ -58,7 +58,7 @@ const TMDB_API_KEY = "c8dc4239290060d91afd45c40d8182b7";
 // release is cut. Displayed with a "v" prefix in Settings (see below) -
 // full semver-style "1.0.0" rather than a bare major version, since that
 // reads as the more polished, deliberate release number it's meant to be.
-const APP_VERSION = "1.0.7";
+const APP_VERSION = "1.0.8";
 // Derived from the page's actual current origin rather than hardcoded, so
 // this can never silently mismatch whatever domain/subdomain variant the
 // site is really being served from (e.g. bare novawatch.site vs
@@ -6772,31 +6772,16 @@ function renderLibrarySection(containerId = "libraryCategories", inputId = "libr
 
     const visPrefs = getLibraryVisibilityPrefs();
 
-    // v1.0.7 (Hanu): one list of everything, the last thing you watched
-    // first - no groups. Groups hidden under Settings > Library display
-    // stay out of it.
-    if (containerId === "libraryCategories") {
-        const hidden = new Set([
-            ...(visPrefs.showUnwatched ? [] : unwatched),
-            ...(visPrefs.showFinished ? [] : finished),
-            ...(visPrefs.showStopped ? [] : stopped)
-        ]);
-        const all = [...items].filter(i => !hidden.has(i))
-            .sort((a, b) => (libItemLastWatched(b) - libItemLastWatched(a)) || (libTimeOf(b.addedAt) - libTimeOf(a.addedAt)) || (a.title || '').localeCompare(b.title || ''));
-        setInnerHTMLIfChanged(container, all.length
-            ? `<div class="category-block lib-all"><div class="category-title"><span>Last watched first</span><span class="category-count">${all.length}</span></div><div class="library-grid lib-all-grid">${all.map(item => createCard(item)).join("")}</div></div>`
-            : emptyState("Nothing to show", "Everything here is in a group you've hidden. You can turn it back on in Settings under Library display."));
-        return;
-    }
-
+    // v1.0.8 (Hanu): shows and films stay together, grouped by where you
+    // are with them again, each group a grid with the last watched first.
     let html = "";
     const S = applyLibrarySort;
-    if (inProgress.length > 0) html += renderCategoryBlock("In Progress", S(inProgress));
-    if (upToDate.length > 0) html += renderCategoryBlock("Up to Date", S(upToDate));
-    if (unwatched.length > 0 && visPrefs.showUnwatched) html += renderCategoryBlock("Unwatched", S(unwatched));
-    if (comingSoon.length > 0) html += renderCategoryBlock("Coming Soon", S(comingSoon));
+    if (inProgress.length > 0) html += renderCategoryBlock("Continue watching", S(inProgress));
+    if (upToDate.length > 0) html += renderCategoryBlock("Up to date", S(upToDate));
     if (finished.length > 0 && visPrefs.showFinished) html += renderCategoryBlock("Finished", S(finished));
-    if (stopped.length > 0 && visPrefs.showStopped) html += renderCategoryBlock("Stopped Watching", S(stopped));
+    if (stopped.length > 0 && visPrefs.showStopped) html += renderCategoryBlock("Stopped watching", S(stopped));
+    if (unwatched.length > 0 && visPrefs.showUnwatched) html += renderCategoryBlock("Not started", S(unwatched));
+    if (comingSoon.length > 0) html += renderCategoryBlock("Coming soon", S(comingSoon));
 
     if (!html) {
         // Everything the query matched is inside a category the person has
@@ -10787,7 +10772,7 @@ window.addEventListener("load", () => {
    update never throws away half-written input - it applies as soon as
    they leave it.
 ========================================================= */
-const APP_BUILD = "2026-12-20.7";
+const APP_BUILD = "2026-12-20.8";
 let updatePending = false;
 let reloadingForUpdate = false;
 

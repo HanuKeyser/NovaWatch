@@ -1,3 +1,11 @@
+# NovaWatch — v1.0.8
+
+- **Library groups are back** – Shows and films stay together, grouped into Continue watching, Up to date, Finished, Stopped watching, Not started and Coming soon, with the last watched first in each group.
+- **Three to a row** – On phones, posters are three to a row and fill the whole width in Library, Explore, People and collections. On computers they fill the page.
+- **One search bar** – Explore, Library, People and the streaming region list all use the same search bar.
+
+---
+
 # NovaWatch — v1.0.7
 
 - **Every top the same** – The small label ("Up next", "Your library", "Explore"...) starts at the same place on every page, and every top is the same size on phones and computers. Long titles stay on one line and end in "…" instead of making the top taller.

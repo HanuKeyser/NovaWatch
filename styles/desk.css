@@ -4135,3 +4135,52 @@ html:not(#nv-b) #libraryCategories .category-title { margin-bottom: 14px !import
    list box was itself a two-column grid, so the posters only used half). */
 html:not(#nv-b) #searchResultsList:not([hidden]) { display: block !important; }
 html:not(#nv-b) #searchResultsList > .ex-grid, html:not(#nv-b) #searchResultsList > .br-wrap { width: 100% !important; grid-column: 1 / -1; }
+
+/* =====================================================================
+   v1.0.8 (Hanu): poster grids are three to a row on phones and fill the
+   width - Library's groups, Explore, People and collections alike. On
+   computers they fill the page with as many as fit.
+   ===================================================================== */
+html:not(#nv-b) #libraryCategories .library-grid {
+    display: grid !important; overflow: visible !important; flex-wrap: wrap !important;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) !important; gap: 22px 14px !important;
+    -webkit-mask-image: none !important; mask-image: none !important; margin: 0 !important; padding: 0 !important;
+}
+html:not(#nv-b) #libraryCategories .library-grid > * { width: auto !important; min-width: 0; }
+@media (min-width: 1024px) {
+    html:not(#nv-b) #libraryCategories .library-grid, html:not(#nv-b) .nv-grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)) !important; justify-content: stretch !important; }
+}
+@media (max-width: 599px) {
+    html:not(#nv-b) #libraryCategories .library-grid, html:not(#nv-b) .nv-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 18px 10px !important; }
+    html:not(#nv-b) :is(#libraryCategories .library-grid, .nv-grid) .mq-title,
+    html:not(#nv-b) #libraryCategories .card-cap-title { font-size: 13px !important; line-height: 1.25 !important; }
+    html:not(#nv-b) :is(#libraryCategories .library-grid, .nv-grid) .mq-meta,
+    html:not(#nv-b) #libraryCategories .card-cap-sub { font-size: 11.5px !important; }
+    html:not(#nv-b) .ex-tile .search-add-btn { width: 30px !important; height: 30px !important; right: 6px; bottom: 6px; }
+    html:not(#nv-b) .ex-tile .search-add-btn .icon { width: 15px; height: 15px; }
+}
+html:not(#nv-b) #libraryCategories .category-block + .category-block { margin-top: 28px !important; }
+
+/* v1.0.8 (Hanu): one search bar everywhere - Explore, Library, People and
+   the region list: 48px tall, the same rounded corners, fill, outline,
+   icon, text and placeholder. */
+html:not(#nv-b) body .search-box {
+    height: 48px !important; min-height: 48px !important; border-radius: 14px !important;
+    background: rgba(255,255,255,.06) !important; border: 1px solid rgba(255,255,255,.14) !important;
+    box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+    display: flex !important; align-items: center !important;
+}
+html:not(#nv-b) body .search-box:focus-within { border-color: rgba(159,216,255,.55) !important; box-shadow: none !important; outline: none !important; }
+html:not(#nv-b) body .search-box input {
+    height: 46px !important; min-height: 46px !important; line-height: 46px !important; padding: 0 44px 0 46px !important;
+    font: 500 15px var(--nv-body) !important; color: #fff !important; background: transparent !important; border: 0 !important; border-radius: 14px !important;
+}
+html:not(#nv-b) body .search-box input::placeholder { color: rgba(255,255,255,.5) !important; opacity: 1; }
+html:not(#nv-b) body .search-box .search-icon {
+    left: 15px !important; width: 20px !important; height: 20px !important; stroke: rgba(255,255,255,.6) !important; fill: none !important; stroke-width: 2 !important;
+}
+html:not(#nv-b) body .search-box .search-clear-btn { right: 10px !important; color: rgba(255,255,255,.7) !important; }
+html:not(#nv-b) #discoverPage .home-hero .search-box, html:not(#nv-b) #peoplePage .home-upnext .search-box { height: 48px !important; min-height: 48px !important; }
+html:not(#nv-b) #discoverPage .home-hero .search-box input, html:not(#nv-b) #peoplePage .home-upnext .search-box input { height: 46px !important; min-height: 46px !important; }
+#regionPickerModal .region-search { margin-bottom: 16px; }
+html:not(#nv-b) body :is(#peopleTopBox, #discoverPage, #libraryPage, #regionPickerModal, #discoverPeople) .search-box { background: rgba(255,255,255,.06) !important; border: 1px solid rgba(255,255,255,.14) !important; }
