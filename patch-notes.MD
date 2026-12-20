@@ -1,3 +1,7 @@
+# NovaWatch — v1.0.13
+
+- **Full-width search** – Every search bar now spans the full width of the posters under it, from the first poster's edge to the last one's, on phones and computers.
+
 # NovaWatch — v1.0.12
 
 - **One Explore grid** – Films and shows are mixed together in one grid listed underneath each other: three to a row on phones and five on bigger screens, always ending on a full row.

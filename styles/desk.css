@@ -4284,3 +4284,12 @@ html:not(#nv-b) .ex-grid .mq-skel { width: 100%; aspect-ratio: 2 / 3; height: au
 /* v1.0.12 (Hanu): Explore and People are one page everywhere, so computers
    have no separate People item in the menu - its count shows on Explore. */
 html:not(#nv-b) #navPeople { display: none !important; }
+
+/* v1.0.13 (Hanu): every search bar spans the full width of the posters
+   under it - from the first poster's edge to the last one's - on phones
+   and computers alike. */
+html:not(#nv-b) #libraryPage .home-upnext .lib-top-search,
+html:not(#nv-b) #discoverPage .home-upnext .search-box,
+html:not(#nv-b) #peoplePage .home-upnext .library-toolbar { max-width: none !important; width: 100% !important; align-self: stretch !important; }
+html:not(#nv-b) :is(#libraryPage, #discoverPage) .home-upnext { align-self: stretch !important; width: 100% !important; max-width: none !important; }
+html:not(#nv-b) :is(#libraryPage, #discoverPage, #peoplePage, #discoverPeople, #regionPickerModal) .search-box { max-width: none !important; width: 100% !important; }
