@@ -1,3 +1,16 @@
+# NovaWatch — v1.0.5
+
+- **Matching tops** – Library, Explore and Profile now open with the same top as Home and Upcoming: a picture glowing behind, a two-line title and the same height on every screen.
+- **Library** – Search and sort sit side by side on one row.
+- **Profile** – Your picture, name and @username at the top, with Change picture and Edit name buttons. Your numbers wrap onto two lines on phones so none are hidden.
+- **Browse in Explore** – A new Browse tab: browse by genre, network (like Netflix or HBO), studio (like Pixar or A24) and topic. Searching also shows matching topics.
+- **Show and film details** – Show pages list who created the show, its network, how long an episode is, its seasons, about how long it takes to watch it all and its studio. Film pages list the director, writers, runtime, age rating for your region and the studios. Tap a network or studio to browse everything from it.
+- **Episode crew** – An episode's window shows who directed and wrote it, under the cast and guest stars.
+- **Smoother switching** – Pages fade in smoothly on phones and computers, Explore keeps its list when you come back instead of loading it again, and tapping the tab you're already on glides back to the top.
+- **Windows** – The avatar, achievements, library display, streaming region and questions & answers windows now have the same header as the rest of the app.
+
+---
+
 # NovaWatch — v1.0.4
 
 - **One Library again** – TV shows and Movies are back in one Library, on computers too. The top matches Home and Upcoming, and its two buttons switch between TV shows and Movies (there's no "All").

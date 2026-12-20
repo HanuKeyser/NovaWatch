@@ -58,7 +58,7 @@ const TMDB_API_KEY = "c8dc4239290060d91afd45c40d8182b7";
 // release is cut. Displayed with a "v" prefix in Settings (see below) -
 // full semver-style "1.0.0" rather than a bare major version, since that
 // reads as the more polished, deliberate release number it's meant to be.
-const APP_VERSION = "1.0.4";
+const APP_VERSION = "1.0.5";
 // Derived from the page's actual current origin rather than hardcoded, so
 // this can never silently mismatch whatever domain/subdomain variant the
 // site is really being served from (e.g. bare novawatch.site vs
@@ -2907,11 +2907,17 @@ function prepareSettingsPage() {
     const page = document.getElementById("settingsModal");
     if (!page) return;
     try { renderSettingsExtras(); } catch (e) { console.warn("Settings extras:", e); }
-    // Your avatar, blown up and softened, glows behind the top.
+    // v1.0.5: like Home, the picture of a show you watched last glows
+    // behind the top.
     try {
-        const img = document.querySelector("#settingsAvatar img");
-        const hero = page.querySelector(".sv-hero");
-        if (hero) hero.style.setProperty("--sv-img", img && img.src ? `url("${img.src.replace(/"/g, "")}")` : "none");
+        const glow = document.getElementById("settingsBackdrop");
+        const lib = (state.library || []).filter(i => i.backdrop || i.poster);
+        const last = lib.slice().sort((a, b) => (libItemLastWatched(b) || 0) - (libItemLastWatched(a) || 0))[0];
+        const pic = last && (last.backdrop || last.poster);
+        const url = pic ? `url("${String(tmdbThumb(pic, 'w780')).replace(/"/g, "")}")` : "none";
+        if (glow && glow.style.backgroundImage !== url) glow.style.backgroundImage = url;
+        const handleAccent = document.getElementById("settingsHandleAccent");
+        if (handleAccent) handleAccent.textContent = (auth && auth.currentUser && state.username) ? `@${state.username}` : "";
     } catch (e) {}
     const acct = document.querySelector(".sidebar-account");
     if (acct) acct.classList.add("active");
@@ -4681,6 +4687,7 @@ async function proceedToApp(user, authScreen, mainApp) {
 ========================================================= */
 const DISCOVER_CATEGORIES = [
     { id: 'foryou',   label: 'For you' },
+    { id: 'browse',   label: 'Browse' },
     { id: 'trending', label: 'Trending',      path: 'trending/all/week',       mixed: true },
     { id: 'tv',       label: 'Popular TV',    path: 'tv/popular',              type: 'tv' },
     { id: 'movies',   label: 'Popular films', path: 'movie/popular',           type: 'movie' },
@@ -4719,7 +4726,189 @@ async function selectDiscoverCategory(id) {
         fetchForYou();
         return;
     }
+    if (id === 'browse') {
+        renderBrowseHome();
+        return;
+    }
     fetchDiscoverCategory(cat);
+}
+
+/* =========================================================
+   v1.0.5 BROWSE BY GENRE, NETWORK, STUDIO AND TOPIC
+   Hanu picked this from the TMDB extras list. Every name shown comes
+   from TMDB itself (genre lists, /network/{id}, /company/{id},
+   /search/keyword), so spelling is always TMDB's official one; the ids
+   below only pick which networks, studios and topics to offer.
+========================================================= */
+const BROWSE_NETWORK_IDS = [213, 49, 2552, 2739, 1024, 453, 3186, 4330, 3353, 174, 88, 67, 4, 6, 16, 19, 2];
+const BROWSE_STUDIO_IDS = [420, 3, 1, 2, 174, 33, 41077, 10342, 521, 3172, 923, 4, 5, 25];
+const BROWSE_TOPIC_NAMES = ["time travel", "superhero", "based on novel or book", "heist", "based on true story",
+    "dystopia", "zombie", "christmas", "anime", "serial killer", "space", "coming of age"];
+const BROWSE_CACHE_KEY = "nv-browse-v1";
+let browseData = null;      // { genres, networks, studios, topics, at }
+let browseToken = 0;
+let browseLoading = null;
+
+function browseChip(kind, id, name, extra = "") {
+    return `<button class="br-chip" type="button" onclick="openBrowse('${kind}', '${escapeHTML(String(id))}', this.dataset.name)" data-name="${escapeHTML(name)}"${extra}>${escapeHTML(name)}</button>`;
+}
+
+async function tmdbJSON(path) {
+    const sep = path.includes("?") ? "&" : "?";
+    const response = await fetch(`https://api.themoviedb.org/3/${path}${sep}api_key=${TMDB_API_KEY}`);
+    if (!response.ok) throw new Error(`TMDB ${response.status}`);
+    return response.json();
+}
+
+async function loadBrowseData() {
+    if (browseData) return browseData;
+    try {
+        const cached = JSON.parse(localStorage.getItem(BROWSE_CACHE_KEY) || "null");
+        if (cached && Date.now() - cached.at < 7 * 24 * 3600 * 1000 && cached.genres && cached.genres.length) {
+            browseData = cached;
+            return browseData;
+        }
+    } catch (e) {}
+    if (browseLoading) return browseLoading;
+    browseLoading = (async () => {
+        const settle = p => p.then(v => v, () => null);
+        const [tvG, movieG, networks, studios, topics] = await Promise.all([
+            settle(tmdbJSON("genre/tv/list")),
+            settle(tmdbJSON("genre/movie/list")),
+            Promise.all(BROWSE_NETWORK_IDS.map(id => settle(tmdbJSON(`network/${id}`)))),
+            Promise.all(BROWSE_STUDIO_IDS.map(id => settle(tmdbJSON(`company/${id}`)))),
+            Promise.all(BROWSE_TOPIC_NAMES.map(q => settle(tmdbJSON(`search/keyword?query=${encodeURIComponent(q)}`))))
+        ]);
+        // One genre list for both kinds: TV and film genres share most
+        // names but not ids, so each name keeps both ids.
+        const genres = new Map();
+        (movieG?.genres || []).forEach(g => genres.set(g.name, { name: g.name, movie: g.id }));
+        (tvG?.genres || []).forEach(g => {
+            const hit = genres.get(g.name) || { name: g.name };
+            hit.tv = g.id;
+            genres.set(g.name, hit);
+        });
+        const data = {
+            at: Date.now(),
+            genres: [...genres.values()].sort((a, b) => a.name.localeCompare(b.name)),
+            networks: networks.filter(n => n && n.id && n.name).map(n => ({ id: n.id, name: n.name })),
+            studios: studios.filter(c => c && c.id && c.name).map(c => ({ id: c.id, name: c.name })),
+            topics: topics.map((res, i) => {
+                const list = res?.results || [];
+                const want = BROWSE_TOPIC_NAMES[i];
+                const k = list.find(r => (r.name || "").toLowerCase() === want) || null;
+                return k ? { id: k.id, name: k.name } : null;
+            }).filter(Boolean)
+        };
+        if (data.genres.length) {
+            browseData = data;
+            try { localStorage.setItem(BROWSE_CACHE_KEY, JSON.stringify(data)); } catch (e) {}
+        }
+        browseLoading = null;
+        return data;
+    })();
+    return browseLoading;
+}
+
+const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+
+async function renderBrowseHome() {
+    const listContainer = document.getElementById("searchResultsList");
+    const heading = document.getElementById("searchResultsHeading");
+    if (!listContainer) return;
+    const token = ++browseToken;
+    // The Browse tab is already underlined, so no second "Browse" label.
+    if (heading) heading.textContent = "";
+    if (!browseData) listContainer.innerHTML = `<div class="br-wrap">${["Genres", "Networks", "Studios"].map(l => `<section class="br-sec"><div class="up-label br-label">${l}</div><div class="br-chips">${Array.from({ length: 8 }, () => `<span class="skeleton br-skel"></span>`).join("")}</div></section>`).join("")}</div>`;
+    const data = await loadBrowseData();
+    if (token !== browseToken || currentDiscoverCategory !== 'browse' || document.getElementById("onlineSearchInput").value.trim()) return;
+    if (!data.genres.length) {
+        listContainer.innerHTML = emptyState("Couldn't load Browse", "TMDB didn't answer. Check your connection and try again.", null, 'search');
+        return;
+    }
+    const sec = (label, help, chips) => chips ? `
+        <section class="br-sec">
+            <div class="up-label br-label">${label}</div>
+            <p class="br-help">${help}</p>
+            <div class="br-chips">${chips}</div>
+        </section>` : "";
+    listContainer.innerHTML = `<div class="br-wrap">
+        ${sec("Genres", "Shows and films of one kind.", data.genres.map(g => browseChip("genre", `${g.tv || ""}:${g.movie || ""}`, g.name)).join(""))}
+        ${sec("Networks", "TV shows from one channel or streaming service.", data.networks.map(n => browseChip("network", n.id, n.name)).join(""))}
+        ${sec("Studios", "Films and shows from one studio.", data.studios.map(c => browseChip("studio", c.id, c.name)).join(""))}
+        ${sec("Topics", "Search above to find more topics.", data.topics.map(k => browseChip("keyword", k.id, cap(k.name))).join(""))}
+    </div>`;
+}
+
+async function openBrowse(kind, id, name) {
+    const listContainer = document.getElementById("searchResultsList");
+    const heading = document.getElementById("searchResultsHeading");
+    if (!listContainer) return;
+    const token = ++browseToken;
+    const fromSearch = !!document.getElementById("onlineSearchInput").value.trim();
+    currentDiscoverCategory = 'browse';
+    renderDiscoverCategories();
+    const input = document.getElementById("onlineSearchInput");
+    if (input && input.value) { input.value = ""; input.parentElement.classList.remove("has-text"); }
+    discoverShown = { cat: 'browse', at: Date.now() };
+    if (heading) heading.textContent = name;
+    const back = `<button class="br-back" type="button" onclick="renderBrowseHome()"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Browse</button>`;
+    listContainer.innerHTML = back + skeletonRows(6);
+    const sort = "sort_by=popularity.desc&include_adult=false";
+    const jobs = [];
+    if (kind === "genre") {
+        const [tv, movie] = String(id).split(":");
+        if (tv) jobs.push(["tv", `discover/tv?with_genres=${tv}&${sort}`]);
+        if (movie) jobs.push(["movie", `discover/movie?with_genres=${movie}&${sort}`]);
+    } else if (kind === "network") {
+        jobs.push(["tv", `discover/tv?with_networks=${id}&${sort}`]);
+    } else if (kind === "studio") {
+        jobs.push(["movie", `discover/movie?with_companies=${id}&${sort}`]);
+        jobs.push(["tv", `discover/tv?with_companies=${id}&${sort}`]);
+    } else {
+        jobs.push(["movie", `discover/movie?with_keywords=${id}&${sort}`]);
+        jobs.push(["tv", `discover/tv?with_keywords=${id}&${sort}`]);
+    }
+    try {
+        const lists = await Promise.all(jobs.map(([type, path]) => tmdbJSON(path).then(d => (d.results || []).map(r => ({ ...r, media_type: type })), () => [])));
+        if (token !== browseToken) return;
+        // Take turns between TV and film so neither crowds the other out,
+        // most popular first within each.
+        const merged = [];
+        const longest = Math.max(0, ...lists.map(l => l.length));
+        for (let i = 0; i < longest; i++) lists.forEach(l => { if (l[i] && l[i].poster_path) merged.push(l[i]); });
+        if (!merged.length) {
+            listContainer.innerHTML = back + emptyState("Nothing here yet", `TMDB has no titles for ${escapeHTML(name)} right now.`, null, 'search');
+            return;
+        }
+        renderSearchResults(merged, { featuredLabel: name });
+        listContainer.insertAdjacentHTML("afterbegin", back);
+        window.scrollTo({ top: 0, behavior: fromSearch ? "auto" : "smooth" });
+    } catch (e) {
+        if (token !== browseToken) return;
+        listContainer.innerHTML = back + emptyState("Couldn't load " + escapeHTML(name), "You might be offline. Check your connection and try again.", null, 'search');
+    }
+}
+
+// A network or studio tapped on a show or film page opens its list in
+// Explore.
+function browseFromDetails(kind, id, name) {
+    closeAllOverlays();
+    currentDiscoverCategory = 'browse';
+    discoverShown = { cat: 'browse', at: Date.now() };
+    const input = document.getElementById("onlineSearchInput");
+    if (input && input.value) { input.value = ""; input.parentElement.classList.remove("has-text"); }
+    showPage('discover');
+    openBrowse(kind, id, name);
+}
+
+// Topics that match what someone typed, shown above search results.
+async function searchTopics(query) {
+    if (!query || query.startsWith("@") || query.length < 3) return [];
+    try {
+        const d = await tmdbJSON(`search/keyword?query=${encodeURIComponent(query)}`);
+        return (d.results || []).slice(0, 6);
+    } catch (e) { return []; }
 }
 
 async function fetchDiscoverCategory(cat) {
@@ -4733,6 +4922,7 @@ async function fetchDiscoverCategory(cat) {
     try {
         const response = await fetch(`https://api.themoviedb.org/3/${cat.path}?api_key=${TMDB_API_KEY}`);
         const data = await response.json();
+        if (currentDiscoverCategory !== cat.id || document.getElementById("onlineSearchInput").value.trim()) return;
         if (!response.ok) {
             listContainer.innerHTML = emptyState("Couldn't load " + cat.label, "TMDB didn't answer. Check your connection and try again.", null, 'search');
             return;
@@ -4880,6 +5070,7 @@ async function fetchForYou() {
                     .catch(() => ({ results: [] }))
             )
         );
+        if (currentDiscoverCategory !== 'foryou' || document.getElementById("onlineSearchInput").value.trim()) return;
 
         const libraryTmdbIds = new Set(state.library.map(item => item.tmdbId));
         const scored = new Map();
@@ -4955,9 +5146,11 @@ async function performTMDBSearch(query) {
     const token = ++peopleSearchToken;
     if (heading) heading.textContent = `Results for "${query}"`;
     listContainer.innerHTML = skeletonRows();
+    discoverShown = null; // the list now holds search results, not a category
 
     // People who've chosen to be findable, searched alongside TMDB. A
     // query starting with "@" searches people only.
+    const topicsPromise = searchTopics(query);
     const peoplePromise = searchPeople(query).catch(err => {
         console.warn("People search failed:", err);
         return [];
@@ -5004,6 +5197,13 @@ async function performTMDBSearch(query) {
 
         renderSearchResults(usable);
         if (people.length) listContainer.insertAdjacentHTML("afterbegin", peopleResultsHTML(people));
+        const topics = await topicsPromise;
+        if (token !== peopleSearchToken) return;
+        if (topics.length) {
+            const grid = listContainer.querySelector(".ex-grid");
+            const html = `<section class="br-sec br-sec-search"><div class="up-label br-label">Topics</div><div class="br-chips">${topics.map(k => browseChip("keyword", k.id, cap(k.name))).join("")}</div></section>`;
+            if (grid) grid.insertAdjacentHTML("beforebegin", html);
+        }
     } catch (error) {
         console.error("Error searching TMDB:", error);
         listContainer.innerHTML = emptyState("Couldn't search right now", "TMDB didn't answer. Check your connection and try again.", null, 'search');
@@ -5022,10 +5222,13 @@ function renderSearchResults(results, opts = {}) {
     // same spotlight look Home uses), then the rest as cards.
     let featuredHTML = "";
     if (opts.featuredLabel) {
+        // v1.0.5: the top title's picture glows behind Explore's top, the
+        // same way Home and Upcoming do, instead of a big banner here.
         const idx = results.findIndex(r => r.backdrop_path);
-        if (idx >= 0) {
-            featuredHTML = createFeaturedBanner(results[idx], opts.featuredLabel);
-            results = results.filter((_, i) => i !== idx);
+        const glow = document.getElementById("exploreBackdrop");
+        if (glow && idx >= 0) {
+            const url = `url("https://image.tmdb.org/t/p/w780${results[idx].backdrop_path}")`;
+            if (glow.style.backgroundImage !== url) glow.style.backgroundImage = url;
         }
     }
 
@@ -5650,11 +5853,31 @@ function closeAllOverlays() {
     });
 }
 
+// If the page is actually scrolling, the scroll-safety padding has already
+// done its job and is now just empty space at the bottom of the list - the
+// whole reason it exists is to give a SHORT page something to scroll. Drop
+// it as soon as there's real scrolling, which is exactly when the leftover
+// gap would otherwise become visible.
+window.addEventListener("scroll", () => {
+    if (window.scrollY > 40 && document.body.classList.contains("keyboard-scroll-safety")) {
+        document.body.classList.remove("keyboard-scroll-safety");
+    }
+}, { passive: true });
+
+// v1.0.5: this listener used to sit inside showPage, so every tab switch
+// added one more copy of it. It now runs once.
+
+var discoverShown = null;
 function showPage(page, subType = null, focusSearch = false) {
     // Picking a tab while any modal is open closes it and goes there
     // (v1.12.1: every modal, not only Settings and its own pages).
     closeAllOverlays();
-    window.scrollTo(0, 0);
+
+    // v1.0.5 smooth switching: tapping the tab you're already on glides
+    // back to the top instead of jumping, and the page isn't faded in again.
+    const targetId = page === "settings" ? "settingsModal" : `${page}Page`;
+    const current = document.querySelector(".page.active");
+    const samePage = !!(current && current.id === targetId);
 
     // Defensive fix for a real bug: switching tabs while a search input is
     // still focused could leave body.keyboard-scroll-safety's 60vh bottom
@@ -5675,25 +5898,18 @@ function showPage(page, subType = null, focusSearch = false) {
     }
     document.body.classList.remove("keyboard-scroll-safety");
 
-// If the page is actually scrolling, the scroll-safety padding has already
-// done its job and is now just empty space at the bottom of the list - the
-// whole reason it exists is to give a SHORT page something to scroll. Drop
-// it as soon as there's real scrolling, which is exactly when the leftover
-// gap would otherwise become visible.
-window.addEventListener("scroll", () => {
-    if (window.scrollY > 40 && document.body.classList.contains("keyboard-scroll-safety")) {
-        document.body.classList.remove("keyboard-scroll-safety");
-    }
-}, { passive: true });
+    if (!samePage) document.querySelectorAll(".page").forEach(element => element.classList.remove("active"));
 
-    document.querySelectorAll(".page").forEach(element => element.classList.remove("active"));
-
-    const target = document.getElementById(page === "settings" ? "settingsModal" : `${page}Page`);
+    const target = document.getElementById(targetId);
     const acct = document.querySelector(".sidebar-account");
     if (acct) acct.classList.remove("active");
     if (target) {
         target.classList.add("active");
     }
+    // Scroll after the swap, in the same frame, so the old page never
+    // visibly jumps to the top before it disappears.
+    if (samePage) window.scrollTo({ top: 0, behavior: "smooth" });
+    else window.scrollTo(0, 0);
 
     document.querySelectorAll(".nav-button").forEach(button => button.classList.remove("active"));
 
@@ -5718,9 +5934,20 @@ window.addEventListener("scroll", () => {
         renderDiscoverCategories();
         const query = document.getElementById("onlineSearchInput").value.trim();
         if (!query) {
-            const cat = DISCOVER_CATEGORIES.find(c => c.id === currentDiscoverCategory);
-            if (!cat || cat.id === 'foryou') fetchForYou();
-            else fetchDiscoverCategory(cat);
+            // v1.0.5: coming back to Explore keeps what's already on screen
+            // for 10 minutes instead of flashing loading placeholders and
+            // fetching the same list again.
+            const list = document.getElementById("searchResultsList");
+            const fresh = discoverShown && discoverShown.cat === currentDiscoverCategory
+                && Date.now() - discoverShown.at < 10 * 60 * 1000
+                && list && list.children.length && !list.querySelector(".skeleton, .empty-state");
+            if (!fresh) {
+                const cat = DISCOVER_CATEGORIES.find(c => c.id === currentDiscoverCategory);
+                if (!cat || cat.id === 'foryou') fetchForYou();
+                else if (cat.id === 'browse') renderBrowseHome();
+                else fetchDiscoverCategory(cat);
+                discoverShown = { cat: currentDiscoverCategory, at: Date.now() };
+            }
         }
 
         // Only auto-focus when the person actually tapped their way to
@@ -7537,6 +7764,9 @@ function updateHomeUI() {
             settingsUsernameSub.style.display = "none";
         }
     }
+    // v1.0.5: the @username is the light-blue second line of the title.
+    const handleAccent = document.getElementById("settingsHandleAccent");
+    if (handleAccent) handleAccent.textContent = (auth && auth.currentUser && state.username) ? `@${state.username}` : "";
 
     const settingsEmailSub = document.getElementById("settingsEmailSubtitle");
     if (settingsEmailSub) {
@@ -8095,7 +8325,6 @@ function updateModalContent() {
             <span>${currentItem.runtime || '120 min'}</span>
             <span>•</span>
             <span>${releaseDateStr}</span>
-            ${contentRatingHTML}
             ${ratingHTML}
         `;
         if (currentItem.watched) {
@@ -8207,6 +8436,7 @@ function updateModalContent() {
     document.getElementById("modalActions").innerHTML = actionsHTML;
 
     try { renderTitleCast(currentItem); } catch (e) { console.warn("Cast:", e); }
+    try { renderTitleFacts(currentItem); } catch (e) { console.warn("Details:", e); }
     try { prepTitleTrailer(currentItem); } catch (e) {}
 
     const episodesContainer = document.getElementById("modalEpisodes");
@@ -8808,7 +9038,23 @@ function fetchCast(kind, tmdbId, season, number) {
                 // v1.0.4: the episode's cast and its guest stars as two
                 // rows, so guests aren't lost at the end of a long list.
                 people = regulars;
-                extra = { label: "guest stars", people: guests.filter(g => g.name && !regulars.some(r => r.id === g.id)).slice(0, 15) };
+                // v1.0.5 (Hanu): the episode's directors and writers, shown
+                // with the actors. One entry per person, jobs joined.
+                const crewMap = new Map();
+                (data.crew || []).forEach(c => {
+                    const job = c.job === "Director" ? "Director"
+                        : (c.department === "Writing" || /writer|screenplay|teleplay|story/i.test(c.job || "")) ? "Writer" : "";
+                    if (!job || !c.name) return;
+                    const hit = crewMap.get(c.id) || { id: c.id, name: c.name, photo: c.profile_path, jobs: [] };
+                    if (!hit.jobs.includes(job)) hit.jobs.push(job);
+                    crewMap.set(c.id, hit);
+                });
+                const crew = [...crewMap.values()]
+                    .sort((a, b) => (b.jobs.includes("Director") ? 1 : 0) - (a.jobs.includes("Director") ? 1 : 0))
+                    .map(c => ({ id: c.id, name: c.name, photo: c.photo, role: c.jobs.join(" and ") }))
+                    .slice(0, 10);
+                const crewRow = crew.length ? { label: "directed and written by", people: crew, extra: null } : null;
+                extra = { label: "guest stars", people: guests.filter(g => g.name && !regulars.some(r => r.id === g.id)).slice(0, 15), extra: crewRow };
             } else if (kind === "tv") {
                 people = (data.cast || []).map(p => ({
                     id: p.id, name: p.name, photo: p.profile_path, order: p.order,
@@ -8835,7 +9081,7 @@ function castInitials(name) {
 
 function castHTML(result) {
     if (!result) return "";
-    const more = result.extra && result.extra.people && result.extra.people.length ? castHTML(result.extra) : "";
+    const more = result.extra ? castHTML(result.extra) : "";
     if (!result.people.length) return more;
     const items = result.people.map(p => `
         <li class="nv-cast-person">
@@ -8853,6 +9099,88 @@ function paintCast(el, key, result) {
     const html = castHTML(result);
     el.innerHTML = html;
     el.hidden = !html;
+}
+
+/* v1.0.5: who made it, how long it runs and where it comes from, under
+   the cast-style label "details" on show and film pages. */
+const factsCache = new Map();
+function fetchTitleFacts(kind, tmdbId) {
+    const key = `${kind}-${tmdbId}`;
+    if (factsCache.has(key)) return Promise.resolve(factsCache.get(key));
+    const url = kind === "movie"
+        ? `https://api.themoviedb.org/3/movie/${tmdbId}?append_to_response=credits,release_dates&api_key=${TMDB_API_KEY}`
+        : `https://api.themoviedb.org/3/tv/${tmdbId}?api_key=${TMDB_API_KEY}`;
+    return fetch(url).then(r => r.ok ? r.json() : null).then(d => { if (d) factsCache.set(key, d); return d; }).catch(() => null);
+}
+
+function formatLength(mins) {
+    mins = Math.round(mins || 0);
+    if (!mins) return "";
+    const h = Math.floor(mins / 60), m = mins % 60;
+    if (!h) return `${m} min`;
+    return m ? `${h} h ${m} min` : `${h} h`;
+}
+
+function filmAgeRating(d) {
+    const entries = (d && d.release_dates && d.release_dates.results) || [];
+    for (const region of [getUserRegion(), 'US']) {
+        const e = entries.find(x => x.iso_3166_1 === region);
+        const hit = e && (e.release_dates || []).find(r => r.certification && r.certification.trim());
+        if (hit) return { cert: hit.certification.trim(), region };
+    }
+    return null;
+}
+
+function factsHTML(kind, d) {
+    if (!d) return "";
+    const rows = [];
+    const names = list => list.map(p => escapeHTML(p.name)).join(", ");
+    const links = (list, k) => list.map(x => `<button class="nv-fact-link" type="button" data-name="${escapeHTML(x.name)}" onclick="browseFromDetails('${k}', '${x.id}', this.dataset.name)">${escapeHTML(x.name)}</button>`).join("");
+    if (kind === "movie") {
+        const crew = (d.credits && d.credits.crew) || [];
+        const directors = crew.filter(c => c.job === "Director");
+        const writers = crew.filter(c => c.job === "Screenplay" || c.job === "Writer").filter((c, i, a) => a.findIndex(x => x.id === c.id) === i).slice(0, 3);
+        if (directors.length) rows.push([directors.length > 1 ? "Directed by" : "Directed by", names(directors)]);
+        if (writers.length) rows.push(["Written by", names(writers)]);
+        if (d.runtime) rows.push(["Runtime", formatLength(d.runtime)]);
+        // v1.0.5 (Hanu): the film's age rating for your streaming region,
+        // or the US one with its country named when TMDB has none for you.
+        const age = filmAgeRating(d);
+        if (age) rows.push(["Age rating", `${escapeHTML(age.cert)}${age.region !== getUserRegion() ? ` <span class="nv-fact-note">in ${escapeHTML(REGION_NAMES[age.region] || age.region)}</span>` : ""}`]);
+        const studios = (d.production_companies || []).slice(0, 3);
+        if (studios.length) rows.push([studios.length > 1 ? "Studios" : "Studio", links(studios, "studio")]);
+    } else {
+        if ((d.created_by || []).length) rows.push(["Created by", names(d.created_by)]);
+        const nets = (d.networks || []).slice(0, 3);
+        if (nets.length) rows.push([nets.length > 1 ? "Networks" : "Network", links(nets, "network")]);
+        const runs = (d.episode_run_time || []).filter(Boolean);
+        const epLen = runs.length ? Math.round(runs.reduce((a, b) => a + b, 0) / runs.length)
+            : (d.last_episode_to_air && d.last_episode_to_air.runtime) || 0;
+        if (epLen) rows.push(["Episode length", `About ${formatLength(epLen)}`]);
+        if (d.number_of_seasons) {
+            const eps = d.number_of_episodes || 0;
+            rows.push(["Seasons", `${d.number_of_seasons} season${d.number_of_seasons === 1 ? "" : "s"}${eps ? `, ${eps} episode${eps === 1 ? "" : "s"}` : ""}`]);
+            if (epLen && eps) rows.push(["To watch it all", `About ${formatLength(epLen * eps)}`]);
+        }
+        const studios = (d.production_companies || []).slice(0, 2);
+        if (studios.length) rows.push([studios.length > 1 ? "Studios" : "Studio", links(studios, "studio")]);
+    }
+    if (!rows.length) return "";
+    return `<div class="nv-cast-label">details</div><dl class="nv-facts-list">${rows.map(([k, v]) => `<div class="nv-fact"><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>`;
+}
+
+function renderTitleFacts(item) {
+    const el = document.getElementById("modalFacts");
+    if (!el) return;
+    if (!item || !item.tmdbId) { el.innerHTML = ""; el.hidden = true; el.dataset.key = ""; return; }
+    const kind = item.type === "movie" ? "movie" : "tv";
+    const key = `${kind}-${item.tmdbId}`;
+    if (el.dataset.key === key && el.innerHTML) return;
+    el.dataset.key = key;
+    const paint = d => { if (el.dataset.key !== key) return; const html = factsHTML(kind, d); el.innerHTML = html; el.hidden = !html; };
+    if (factsCache.has(key)) { paint(factsCache.get(key)); return; }
+    el.innerHTML = ""; el.hidden = true;
+    fetchTitleFacts(kind, item.tmdbId).then(paint);
 }
 
 function renderTitleCast(item) {
@@ -8879,7 +9207,8 @@ function renderEpisodeCast(item, ep) {
         // When TMDB lists nobody for the episode itself, show the show's
         // main cast instead of leaving the section out.
         if (r && !r.people.length && !(r.extra && r.extra.people.length)) {
-            return fetchCast("tv", item.tmdbId).then(t => paintCast(el, key, t && t.people.length ? { label: "show cast", people: t.people, extra: null } : r));
+            const crewRow = r.extra ? r.extra.extra : null;
+            return fetchCast("tv", item.tmdbId).then(t => paintCast(el, key, t && t.people.length ? { label: "show cast", people: t.people, extra: crewRow } : r));
         }
         paintCast(el, key, r);
     });
@@ -10281,7 +10610,7 @@ window.addEventListener("load", () => {
    update never throws away half-written input - it applies as soon as
    they leave it.
 ========================================================= */
-const APP_BUILD = "2026-12-20.3";
+const APP_BUILD = "2026-12-20.4";
 let updatePending = false;
 let reloadingForUpdate = false;
 

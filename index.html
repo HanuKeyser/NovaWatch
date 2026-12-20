@@ -336,13 +336,17 @@ html { background: #0B0F1C; }
     <div class="disc-v2">
         <!-- Header: one combined search across TV and movies (TMDB
              /search/multi, each row states its own type). -->
-        <header class="disc-hero">
-            <div class="nv-glow nv-glow-explore" aria-hidden="true"></div>
+        <!-- v1.0.5: the same top as Home and Upcoming - a title's picture
+             glowing behind, a two-line title and the search as the action. -->
+        <header class="home-hero disc-top has-art">
+            <div class="home-backdrop" id="exploreBackdrop" aria-hidden="true"></div>
             <div class="lib-hero-shade"></div>
-            <div class="disc-hero-inner">
-                <div class="up-kicker">explore</div>
-                <div class="lib-title">Find something<span class="nv-accent">to watch.</span></div>
-                <div class="search-box">
+            <div class="home-hero-inner">
+                <div class="home-upnext">
+                    <div class="up-kicker">explore</div>
+                    <h2 class="home-un-title">Find something<span class="nv-accent">to watch.</span></h2>
+                    <div class="home-un-sub">Search shows, films and people, or browse what's popular.</div>
+                    <div class="search-box">
                 <svg class="icon search-icon" viewBox="0 0 24 24">
                     <circle cx="11" cy="11" r="7"/>
                     <path d="M20 20l-4-4"/>
@@ -351,7 +355,8 @@ html { background: #0B0F1C; }
                 <button class="search-clear-btn" type="button" onclick="clearSearch('onlineSearchInput')" aria-label="Clear search">
                     <svg class="icon icon-small" viewBox="0 0 24 24"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>
                 </button>
-            </div>
+                    </div>
+                </div>
             </div>
         </header>
         <div class="disc-body">
@@ -407,15 +412,13 @@ html { background: #0B0F1C; }
                         <svg class="icon icon-small" viewBox="0 0 24 24"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>
                     </button>
                 </div>
-            </div>
-            <div class="lib-tabs-row">
-                <div class="category-row" id="libraryFilterRow"></div>
                 <label class="lib-sort" for="librarySortSelect">
                     <span class="lib-sort-label">Sort</span>
                     <select id="librarySortSelect" onchange="setLibrarySort(this.value)" aria-label="Sort your library"></select>
                     <svg class="icon lib-sort-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
                 </label>
             </div>
+            <div class="lib-tabs-row" hidden><div class="category-row" id="libraryFilterRow"></div></div>
             <div id="libraryCategories"></div>
         </div>
     </div>
@@ -527,32 +530,38 @@ html { background: #0B0F1C; }
     <div class="settings-v2">
         <!-- Hero: who you are and a few headline numbers (filled by
              renderSettingsExtras). The poster wall is kept for sign-in only. -->
-        <header class="sv-hero">
-            <div class="nv-glow nv-glow-settings" aria-hidden="true"></div>
-            <div class="sv-hero-shade"></div>
-            <button class="ppl-back sv-back" type="button" onclick="showPage('home')" aria-label="Back to Home"><svg class="icon" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg><span>Home</span></button>
-            <div class="sv-hero-inner">
-                <button class="avatar-edit-wrap sv-avatar" onclick="openAvatarPicker()" aria-label="Change avatar">
+        <!-- v1.0.5: the same top as Home and Upcoming. Your picture and
+             name, your @username in light blue, and two buttons. -->
+        <header class="home-hero sv-top has-art">
+            <div class="home-backdrop" id="settingsBackdrop" aria-hidden="true"></div>
+            <div class="lib-hero-shade"></div>
+            <div class="home-hero-inner">
+                <div class="home-upnext">
+                    <div class="sv-top-row">
+                        <button class="avatar-edit-wrap sv-avatar" onclick="openAvatarPicker()" aria-label="Change avatar">
                     <div class="large-avatar" id="settingsAvatar">G</div>
                     <div class="avatar-edit-badge"><svg class="icon icon-small" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></div>
                 </button>
-                <div class="sv-id">
-                    <div class="sv-kicker">your space</div>
-                    <button class="settings-name-edit" onclick="openEditDisplayNameModal()" aria-label="Edit display name">
-                        <span class="home-name" id="settingsName">Guest</span>
-                        <svg class="icon icon-small" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
-                    </button>
-                    <div class="sv-handles">
+                        <div class="sv-top-id">
+                            <div class="up-kicker">your profile</div>
+                            <h2 class="home-un-title sv-top-name"><span id="settingsName">Guest</span><span class="nv-accent" id="settingsHandleAccent"></span></h2>
+                        </div>
+                    </div>
+                    <div class="home-un-sub sv-top-sub">
                         <span class="home-subtitle" id="settingsUsernameSubtitle" style="display: none;"></span>
-                        <span class="home-subtitle" id="settingsEmailSubtitle">Guest Account</span>
+                        <span class="home-subtitle" id="settingsEmailSubtitle" style="display: none;">Guest Account</span>
                         <span class="sv-since" id="settingsSinceLine"></span>
+                    </div>
+                    <div class="home-un-actions">
+                        <button class="home-un-btn primary" type="button" onclick="openAvatarPicker()">Change picture</button>
+                        <button class="home-un-btn" type="button" onclick="openEditDisplayNameModal()">Edit name</button>
                     </div>
                 </div>
             </div>
-            <div class="sv-stats" id="settingsStats"></div>
         </header>
-
         <div class="sv-body">
+            <div class="up-label sv-num-label">your numbers</div>
+            <div class="sv-stats" id="settingsStats"></div>
             <!-- v1.13.2: quick actions, round buttons straight on the page. -->
             <div class="sv-quick">
                 <button class="sv-q" type="button" onclick="closeAllOverlays(); openPeople()"><span class="sv-q-ic"><svg class="icon" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.6c2.6.2 4.4 1.9 5 4.9"/></svg><span class="nav-count ppl-badge sv-q-badge" hidden></span></span><span>People</span></button>
@@ -800,6 +809,7 @@ html { background: #0B0F1C; }
             </div>
             <p id="modalDescription" class="modal-description"></p>
             <div id="modalActions" class="modal-actions"></div>
+            <section id="modalFacts" class="nv-cast nv-facts" hidden></section>
             <section id="modalCast" class="nv-cast" hidden></section>
             <div id="modalEpisodes"></div>
         </div>
@@ -939,7 +949,8 @@ html { background: #0B0F1C; }
             </button>
         </div>
         <div class="modal-content modal-content-top-clear">
-            <h2 class="poster-picker-title">Choose an avatar</h2>
+            <div class="up-kicker nv-win-kicker">your profile</div>
+            <h2 class="poster-picker-title nv-win-title">Choose an avatar</h2>
             <div id="avatarPickerGrid" class="avatar-picker-grid"></div>
         </div>
     </div>
@@ -963,7 +974,8 @@ html { background: #0B0F1C; }
             </button>
         </div>
         <div class="modal-content modal-content-top-clear">
-            <h2 class="poster-picker-title">Achievements</h2>
+            <div class="up-kicker nv-win-kicker">your profile</div>
+            <h2 class="poster-picker-title nv-win-title">Achievements</h2>
             <div id="achievementsList" class="modal-stack"></div>
         </div>
     </div>
@@ -990,8 +1002,9 @@ html { background: #0B0F1C; }
             </button>
         </div>
         <div class="modal-content modal-content-top-clear">
-            <h2 class="poster-picker-title">Library display</h2>
-            <p style="font-size: 13px; color: var(--text-secondary); margin-top: 6px; line-height: 1.5;">Choose which TV Library categories are visible.</p>
+            <div class="up-kicker nv-win-kicker">settings</div>
+            <h2 class="poster-picker-title nv-win-title">Library display</h2>
+            <p class="nv-win-sub">Choose which TV Library categories are visible.</p>
             <div id="libraryDisplayList" class="modal-stack"></div>
         </div>
     </div>
@@ -1046,7 +1059,8 @@ html { background: #0B0F1C; }
         </div>
 
         <div class="modal-content region-picker-content modal-content-top-clear">
-            <h2 class="poster-picker-title">Streaming region</h2>
+            <div class="up-kicker nv-win-kicker">settings</div>
+            <h2 class="poster-picker-title nv-win-title">Streaming region</h2>
             <div class="search-box" style="margin-bottom: 16px;">
                 <svg class="icon search-icon" viewBox="0 0 24 24">
                     <circle cx="11" cy="11" r="7"/>
@@ -1078,8 +1092,9 @@ html { background: #0B0F1C; }
         </div>
         <div class="legal-body" id="faqBody">
             <div class="legal-hero">
-                <h2 class="legal-title" id="faqTitle">Questions &amp; answers</h2>
-                <div class="legal-updated">How NovaWatch works</div>
+                <div class="up-kicker nv-win-kicker">help</div>
+                <h2 class="legal-title nv-win-title" id="faqTitle">Questions &amp; answers</h2>
+                <div class="legal-updated nv-win-sub">How NovaWatch works, in short answers.</div>
             </div>
             <h3 class="legal-label">Tracking</h3>
             <div class="faq-list">
