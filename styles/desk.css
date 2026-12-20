@@ -3692,3 +3692,11 @@ html:not(#nv-b) :is(#homePage, #upcomingPage) .home-hero-inner > .home-stats { m
 /* v1.0.3 (Hanu): no number pills at the top of Home. */
 html:not(#nv-b) #homePage .home-hero #dashboardStats { display: none !important; }
 html:not(#nv-b) #homePage .home-upnext { margin-bottom: 0 !important; }
+/* v1.0.3 (Hanu): no number pills at the top of Upcoming either, so the
+   two tops match. */
+html:not(#nv-b) #upcomingPage .home-hero .home-stats { display: none !important; }
+html:not(#nv-b) #upcomingPage .home-upnext { margin-bottom: 0 !important; }
+/* v1.0.3: with the numbers gone the tops can be shorter - still the same
+   height on Home and Upcoming, with room for a three-line title. */
+:root { --nv-hu-h: 250px !important; }
+@media (min-width: 1024px) { :root { --nv-hu-h: 340px !important; } }
