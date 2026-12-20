@@ -4267,3 +4267,20 @@ html:not(#nv-b) .ex-home { gap: 22px !important; }
 @media (min-width: 600px) {
     html:not(#nv-b) #libraryCategories .library-grid { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
 }
+
+/* v1.0.12 (Hanu): Explore is one grid listed underneath each other - three
+   to a row on phones and five on bigger screens, like Library, with one
+   line of text under each poster. */
+html:not(#nv-b) .ex-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 10px; }
+@media (min-width: 600px) { html:not(#nv-b) .ex-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 22px 14px; } }
+html:not(#nv-b) .ex-grid > .mq-tile { width: auto !important; min-width: 0; flex: none !important; }
+html:not(#nv-b) .ex-grid :is(.mq-title, .mq-meta) { display: block !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; -webkit-line-clamp: unset !important; }
+html:not(#nv-b) .ex-grid .mq-skel { width: 100%; aspect-ratio: 2 / 3; height: auto; }
+@media (max-width: 599px) {
+    html:not(#nv-b) .ex-grid .mq-title { font-size: 13px !important; line-height: 1.25 !important; }
+    html:not(#nv-b) .ex-grid .mq-meta { font-size: 11.5px !important; }
+}
+
+/* v1.0.12 (Hanu): Explore and People are one page everywhere, so computers
+   have no separate People item in the menu - its count shows on Explore. */
+html:not(#nv-b) #navPeople { display: none !important; }

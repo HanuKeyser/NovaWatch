@@ -1,3 +1,8 @@
+# NovaWatch — v1.0.12
+
+- **One Explore grid** – Films and shows are mixed together in one grid listed underneath each other: three to a row on phones and five on bigger screens, always ending on a full row.
+- **People in Explore everywhere** – People sits at the end of Explore on computers too, like on phones. Its count shows on Explore in the menu.
+
 # NovaWatch — v1.0.11
 
 - **Full Library rows** – Each Library group shows 9 on phones (three rows of three) and 10 on bigger screens (two rows of five), so no row is left half empty.

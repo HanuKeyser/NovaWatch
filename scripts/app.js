@@ -58,7 +58,7 @@ const TMDB_API_KEY = "c8dc4239290060d91afd45c40d8182b7";
 // release is cut. Displayed with a "v" prefix in Settings (see below) -
 // full semver-style "1.0.0" rather than a bare major version, since that
 // reads as the more polished, deliberate release number it's meant to be.
-const APP_VERSION = "1.0.11";
+const APP_VERSION = "1.0.12";
 // Derived from the page's actual current origin rather than hardcoded, so
 // this can never silently mismatch whatever domain/subdomain variant the
 // site is really being served from (e.g. bare novawatch.site vs
@@ -5009,17 +5009,33 @@ async function loadExploreHome() {
     exploreHomeData = { at: Date.now(), lists };
     return exploreHomeData;
 }
+// v1.0.12 (Hanu): Explore is one grid of films and shows mixed together,
+// listed underneath each other - no separate rows and no sideways scrolling.
+// The lists are taken in turn (For you, Trending, Popular TV, Popular films,
+// Top rated TV, Top rated films) so films and shows stay mixed.
+const EXPLORE_GRID_MAX = 60;
+function exploreMixedList(data) {
+    const lists = EXPLORE_ROWS.map(row => (data.lists[row.id] || []).filter(x => x.poster_path && (x.media_type === 'tv' || x.media_type === 'movie')));
+    const seen = new Set();
+    const out = [];
+    for (let i = 0; out.length < EXPLORE_GRID_MAX && lists.some(l => i < l.length); i++) {
+        for (const l of lists) {
+            const x = l[i];
+            if (!x) continue;
+            const key = x.media_type + ':' + x.id;
+            if (seen.has(key)) continue;
+            seen.add(key);
+            out.push(x);
+            if (out.length >= EXPLORE_GRID_MAX) break;
+        }
+    }
+    // Whole rows only: a multiple of 15 fills rows of 3 and rows of 5.
+    return out.length >= 15 ? out.slice(0, Math.floor(out.length / 15) * 15) : out;
+}
 function exploreHomeHTML(data) {
-    const rows = EXPLORE_ROWS.map(row => {
-        const list = (data.lists[row.id] || []).filter(x => x.poster_path).slice(0, 12);
-        if (!list.length) return "";
-        return `<section class="ex-sec">
-            <div class="mq-head mq-sec"><div class="up-label home-label">${row.label}</div><button class="mq-all" type="button" onclick="openExploreSection('${row.id}')">View all</button></div>
-            <div class="mq-rail ex-rail" role="list">${list.map(exploreTileHTML).join("")}</div>
-        </section>`;
-    }).join("");
-    // v1.0.11 (Hanu): no Browse section on Explore.
-    return `<div class="ex-home">${rows}</div>`;
+    const items = exploreMixedList(data);
+    if (!items.length) return `<div class="ex-home">${emptyState("Nothing to show yet", "Check your connection and try again.", { label: "Try again", onclick: "exploreHomeData = null; renderExploreHome(false)" }, 'search')}</div>`;
+    return `<div class="ex-home"><div class="ex-grid" role="list">${items.map(exploreTileHTML).join("")}</div></div>`;
 }
 async function renderExploreHome(scrollTop) {
     const list = document.getElementById("searchResultsList");
@@ -5032,17 +5048,17 @@ async function renderExploreHome(scrollTop) {
     if (heading) heading.textContent = "";
     if (list.hidden) list.hidden = false;
     // On phones, People sits at the end of Explore.
-    if (isPhoneLayout()) { placePeopleUI("explore"); const box = document.getElementById("discoverPeople"); if (box) box.hidden = false; }
-    else { const box = document.getElementById("discoverPeople"); if (box) box.hidden = true; }
+    // v1.0.12 (Hanu): People is the last part of Explore on every screen.
+    { placePeopleUI("explore"); const box = document.getElementById("discoverPeople"); if (box) box.hidden = false; }
     if (exploreHomeData && Date.now() - exploreHomeData.at < 10 * 60 * 1000) {
         setInnerHTMLIfChanged(list, exploreHomeHTML(exploreHomeData));
     } else {
-        if (!list.querySelector(".ex-home")) list.innerHTML = `<div class="ex-home">${["For you", "Trending"].map(l => `<section class="ex-sec"><div class="up-label home-label">${l}</div><div class="mq-rail">${Array.from({ length: 4 }, () => `<div class="mq-tile"><div class="skeleton mq-skel"></div></div>`).join("")}</div></section>`).join("")}</div>`;
+        if (!list.querySelector(".ex-home")) list.innerHTML = `<div class="ex-home"><div class="ex-grid">${Array.from({ length: 15 }, () => `<div class="mq-tile"><div class="skeleton mq-skel"></div></div>`).join("")}</div></div>`;
         const data = await loadExploreHome();
         if (token !== exploreHomeToken || currentDiscoverCategory !== 'home' || document.getElementById("onlineSearchInput").value.trim()) return;
         setInnerHTMLIfChanged(list, exploreHomeHTML(data));
     }
-    if (isPhoneLayout()) { peopleWatching = null; try { renderPeople(); } catch (e) {} }
+    { peopleWatching = null; try { renderPeople(); } catch (e) {} }
     if (scrollTop) {
         const top = document.querySelector("#discoverPage .disc-body");
         if (top && window.scrollY > top.offsetTop) window.scrollTo({ top: Math.max(0, top.offsetTop - 20), behavior: "auto" });
@@ -6127,7 +6143,7 @@ function showPage(page, subType = null, focusSearch = false) {
     closeAllOverlays();
 
     // v1.0.6: on phones People is a tab inside Explore.
-    if (page === "people" && isPhoneLayout()) {
+    if (page === "people") {
         showPage("discover");
         showDiscoverPeople();
         return;
@@ -10943,7 +10959,7 @@ window.addEventListener("load", () => {
    update never throws away half-written input - it applies as soon as
    they leave it.
 ========================================================= */
-const APP_BUILD = "2026-12-20.11";
+const APP_BUILD = "2026-12-20.12";
 let updatePending = false;
 let reloadingForUpdate = false;
 
