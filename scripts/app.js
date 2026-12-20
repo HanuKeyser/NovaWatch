@@ -58,7 +58,7 @@ const TMDB_API_KEY = "c8dc4239290060d91afd45c40d8182b7";
 // release is cut. Displayed with a "v" prefix in Settings (see below) -
 // full semver-style "1.0.0" rather than a bare major version, since that
 // reads as the more polished, deliberate release number it's meant to be.
-const APP_VERSION = "1.0.16";
+const APP_VERSION = "1.0.17";
 // Derived from the page's actual current origin rather than hardcoded, so
 // this can never silently mismatch whatever domain/subdomain variant the
 // site is really being served from (e.g. bare novawatch.site vs
@@ -301,7 +301,7 @@ function restoreCachedIdentitySnapshot() {
     }
     if (!cached || !cached.displayName) return;
 
-    const initial = cached.displayName.charAt(0).toUpperCase() || "G";
+    const initial = cached.displayName.replace(/^@/, "").charAt(0).toUpperCase() || "G";
     const avatar = cached.avatarId ? AVATAR_OPTIONS.find(a => a.id === cached.avatarId) : null;
     const avatarHtml = avatar
         ? `<img src="${avatar.src}" alt="Avatar" decoding="async" style="width: 100%; height: 100%; object-fit: cover; border-radius: inherit;">`
@@ -2902,11 +2902,20 @@ function unlockBodyScroll(modalId) {
 function openSettingsSheet() {
     showPage("settings");
 }
+// v1.0.17 (Hanu): People lives in Profile - open Profile and go to it.
+function openProfilePeople() {
+    showPage("settings");
+    setTimeout(() => {
+        const box = document.getElementById("profilePeople");
+        if (box) window.scrollTo({ top: Math.max(0, box.getBoundingClientRect().top + window.scrollY - 20), behavior: "smooth" });
+    }, 60);
+}
 
 function prepareSettingsPage() {
     const page = document.getElementById("settingsModal");
     if (!page) return;
     try { renderSettingsExtras(); } catch (e) { console.warn("Settings extras:", e); }
+    try { placePeopleUI("profile"); peopleWatching = null; markAcceptsSeen(); renderPeople(); } catch (e) { console.warn("Profile people:", e); }
     // v1.0.5: like Home, the picture of a show you watched last glows
     // behind the top.
     try {
@@ -2917,7 +2926,7 @@ function prepareSettingsPage() {
         const url = pic ? `url("${String(tmdbThumb(pic, 'w780')).replace(/"/g, "")}")` : "none";
         if (glow && glow.style.backgroundImage !== url) glow.style.backgroundImage = url;
         const handleAccent = document.getElementById("settingsHandleAccent");
-        if (handleAccent) handleAccent.textContent = (auth && auth.currentUser && state.username) ? `@${state.username}` : "";
+        if (handleAccent) handleAccent.textContent = profileSinceAccent();
     } catch (e) {}
     const acct = document.querySelector(".sidebar-account");
     if (acct) acct.classList.add("active");
@@ -4780,8 +4789,9 @@ function placePeopleUI(where) {
     const toolbar = document.querySelector("#peopleSearchInput") ? document.querySelector("#peopleSearchInput").closest(".library-toolbar") : null;
     const body = document.getElementById("peopleBody");
     if (!body) return;
-    if (where === "explore") {
-        const target = document.getElementById("discoverPeople");
+    if (where === "explore" || where === "profile") {
+        // v1.0.17 (Hanu): People sits in Profile on every screen.
+        const target = document.getElementById("profilePeople");
         if (!target) return;
         if (body.parentElement !== target) target.appendChild(body);
         if (toolbar && toolbar.nextElementSibling !== body) target.insertBefore(toolbar, body);
@@ -4801,6 +4811,7 @@ function setDiscoverPeopleShown(on) {
     if (list) list.hidden = !!on;
 }
 function showDiscoverPeople() {
+    openProfilePeople(); return;
     // v1.0.9: People is the last part of the one Explore page on phones.
     renderExploreHome().then(() => {
         const box = document.getElementById("discoverPeople");
@@ -5062,8 +5073,8 @@ async function renderExploreHome(scrollTop) {
     if (heading) heading.textContent = "";
     if (list.hidden) list.hidden = false;
     // On phones, People sits at the end of Explore.
-    // v1.0.12 (Hanu): People is the last part of Explore on every screen.
-    { placePeopleUI("explore"); const box = document.getElementById("discoverPeople"); if (box) box.hidden = false; }
+    // v1.0.17 (Hanu): People moved to Profile; Explore is films and shows.
+    { const box = document.getElementById("discoverPeople"); if (box) box.hidden = true; }
     if (exploreHomeData && Date.now() - exploreHomeData.at < 10 * 60 * 1000) {
         setInnerHTMLIfChanged(list, exploreHomeHTML(exploreHomeData));
     } else {
@@ -5072,7 +5083,7 @@ async function renderExploreHome(scrollTop) {
         if (token !== exploreHomeToken || currentDiscoverCategory !== 'home' || document.getElementById("onlineSearchInput").value.trim()) return;
         setInnerHTMLIfChanged(list, exploreHomeHTML(data));
     }
-    { peopleWatching = null; try { renderPeople(); } catch (e) {} }
+    // (People renders in Profile now.)
     if (scrollTop) {
         const top = document.querySelector("#discoverPage .disc-body");
         if (top && window.scrollY > top.offsetTop) window.scrollTo({ top: Math.max(0, top.offsetTop - 20), behavior: "auto" });
@@ -5415,7 +5426,8 @@ async function performTMDBSearch(query) {
     // People who've chosen to be findable, searched alongside TMDB. A
     // query starting with "@" searches people only.
     const topicsPromise = Promise.resolve([]);
-    const peoplePromise = searchPeople(query).catch(err => {
+    // v1.0.17 (Hanu): people show up only when the search starts with @.
+    const peoplePromise = (query.startsWith("@") ? searchPeople(query) : Promise.resolve([])).catch(err => {
         console.warn("People search failed:", err);
         return [];
     });
@@ -6161,8 +6173,7 @@ function showPage(page, subType = null, focusSearch = false) {
 
     // v1.0.6: on phones People is a tab inside Explore.
     if (page === "people") {
-        showPage("discover");
-        showDiscoverPeople();
+        openProfilePeople();
         return;
     }
 
@@ -6964,7 +6975,7 @@ function renderLibrarySection(containerId = "libraryCategories", inputId = "libr
         // Everything the query matched is inside a category the person has
         // hidden in Library Display - so say that, rather than "nothing
         // matched", which would send them looking for a typo.
-        html = emptyState("Nothing to show", "Everything here is in a group you've hidden. You can turn it back on in Settings under Library display.");
+        html = emptyState("Nothing to show", "Everything here is in a group you've hidden. You can turn it back on in Profile under Library display.");
     }
 
     setInnerHTMLIfChanged(container, html);
@@ -8026,6 +8037,14 @@ function skeletonGrid(count = 9) {
 /* =========================================================
    HOME UI HANDLING
 ========================================================= */
+function profileSinceAccent() {
+    try {
+        const user = auth && auth.currentUser;
+        const created = user && user.metadata && user.metadata.creationTime;
+        if (!created) return "";
+        return `Since ${new Date(created).toLocaleDateString(undefined, { month: "short", year: "numeric" })}.`;
+    } catch (e) { return ""; }
+}
 function updateHomeUI() {
     let displayName = "";
 
@@ -8051,7 +8070,12 @@ function updateHomeUI() {
         ? state.profiles[0].name
         : "";
 
-    if (profileName) {
+    // v1.0.17 (Hanu): your @username is your name everywhere - there's no
+    // separate display name any more. Accounts without a username yet fall
+    // back to the old name until they choose one.
+    if (auth && auth.currentUser && state.username) {
+        displayName = `@${state.username}`;
+    } else if (profileName) {
         displayName = profileName;
     } else if (auth && auth.currentUser) {
         const user = auth.currentUser;
@@ -8060,7 +8084,7 @@ function updateHomeUI() {
         displayName = "Guest";
     }
 
-    const initial = displayName.charAt(0).toUpperCase() || "G";
+    const initial = displayName.replace(/^@/, "").charAt(0).toUpperCase() || "G";
     const isSignedIn = !!(auth && auth.currentUser);
 
     const greetingEl = document.getElementById("homeGreeting");
@@ -8110,7 +8134,7 @@ function updateHomeUI() {
     }
     // v1.0.5: the @username is the light-blue second line of the title.
     const handleAccent = document.getElementById("settingsHandleAccent");
-    if (handleAccent) handleAccent.textContent = (auth && auth.currentUser && state.username) ? `@${state.username}` : "";
+    if (handleAccent) handleAccent.textContent = profileSinceAccent();
 
     const settingsEmailSub = document.getElementById("settingsEmailSubtitle");
     if (settingsEmailSub) {
@@ -10526,7 +10550,9 @@ function renderSettingsExtras() {
     setText("settingsMemberLine", since);
     const memberRow = document.getElementById("settingsMemberLine");
     if (memberRow && memberRow.closest(".sv-row")) memberRow.closest(".sv-row").style.display = since === "—" ? "none" : "";
-    setText("settingsSinceLine", since !== "—" ? `Member since ${since}` : "");
+    setText("settingsSinceLine", "");
+    const acc = document.getElementById("settingsHandleAccent");
+    if (acc) acc.textContent = profileSinceAccent();
 
     // Password reset only makes sense for accounts that have a password.
     const pwRow = document.getElementById("settingsPasswordRow");
@@ -10994,7 +11020,7 @@ window.addEventListener("load", () => {
    update never throws away half-written input - it applies as soon as
    they leave it.
 ========================================================= */
-const APP_BUILD = "2026-12-20.16";
+const APP_BUILD = "2026-12-20.17";
 let updatePending = false;
 let reloadingForUpdate = false;
 
@@ -11358,7 +11384,7 @@ async function openUserProfile(uid) {
             </div>` : "";
         const sub = isMe ? "This is how others see you" : followLabel(uid);
         const action = isMe
-            ? `<button class="action-button pp-action" type="button" onclick="closeUserProfile(); openSettingsSheet()">Edit in Settings</button>`
+            ? `<button class="action-button pp-action" type="button" onclick="closeUserProfile(); openSettingsSheet()">Edit in Profile</button>`
             : followButtonHTML(uid, "action-button pp-action");
         body.innerHTML = `
             <div class="pp-hero"${src ? ` style="--pp-img:url('${src}')"` : ""}>
@@ -11497,10 +11523,9 @@ function onFollowBadges() {
 }
 
 function onFollowChange() {
-    const page = document.getElementById("peoplePage");
-    const exp = document.getElementById("discoverPeople");
-    const onPage = (page && page.classList.contains("active"))
-        || (exp && !exp.hidden && document.getElementById("discoverPage").classList.contains("active"));
+    // v1.0.17: People is part of Profile.
+    const prof = document.getElementById("settingsModal");
+    const onPage = !!(prof && prof.classList.contains("active"));
     if (onPage) markAcceptsSeen();
     onFollowBadges();
     if (onPage) renderPeople();
@@ -11611,7 +11636,7 @@ async function loadPeopleWatching() {
 }
 
 function openPeople() {
-    showPage("people");
+    openProfilePeople();
 }
 // Kept for older callers: People is a page now, so "closing" it goes
 // back to Explore, where phones open it from.
@@ -11675,7 +11700,7 @@ async function renderPeople() {
     const nothingYet = !pendingIn.length && !following.length && !followers.length;
     const ic = (path) => `<span class="ppl-step-ic"><svg class="icon" viewBox="0 0 24 24">${path}</svg></span>`;
     const howHTML = nothingYet ? `
-        <div class="ppl-step">${ic('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>')}<span class="ppl-text"><b>Search for a friend</b><span>Type their @username in the search above.</span></span></div>
+        <div class="ppl-step">${ic('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>')}<span class="ppl-text"><b>Search for a friend</b><span>Type @ and their username in Explore's search.</span></span></div>
         <div class="ppl-step">${ic('<circle cx="10" cy="8" r="3.5"/><path d="M3.5 20c.8-3.6 3.4-5.5 6.5-5.5 1.6 0 3 .5 4.1 1.4"/><path d="M18 14v6M15 17h6"/>')}<span class="ppl-text"><b>Ask to follow</b><span>They choose whether to accept.</span></span></div>
         <div class="ppl-step">${ic('<rect x="3" y="5" width="18" height="13" rx="2"/><path d="M10 9.5l4 2.5-4 2.5z"/>')}<span class="ppl-text"><b>See what they're watching</b><span>Their shows show up here once they accept.</span></span></div>` : "";
     const youHTML = `

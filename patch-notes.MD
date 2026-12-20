@@ -1,3 +1,10 @@
+# NovaWatch — v1.0.17
+
+- **Your @username is your name** – It shows everywhere your name appears. There's no separate display name any more.
+- **@ to find people** – Search shows people only when it starts with @. Any other search shows films and shows.
+- **People is in Profile** – Requests, following, followers and how others see you are now part of Profile, and the request count shows on the Profile tab.
+- **Settings is now Profile** – One place for everything about you and the app.
+
 # NovaWatch — v1.0.16
 
 - **No borders or frames** – Search bars, buttons, posters, pictures, windows, rows and the tab bar have no outlines, and rows and sections have no divider lines.

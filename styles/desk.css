@@ -4321,3 +4321,23 @@ html:not(#nv-b) body hr:not(#authScreen hr) { display: none !important; }
    Explore - three to a row on phones, five on bigger screens. */
 @media (min-width: 600px) { html:not(#nv-b) #collectionModal .nv-coll-grid { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; } }
 html:not(#nv-b) #collectionModal > .modal-sheet, html:not(#nv-b) .modal > .modal-sheet, html:not(#nv-b) .confirm-card { box-shadow: none !important; }
+/* v1.0.17: the People count on the Settings shortcut is a blue dot with a
+   number on computers too, the same as on phones. */
+@media (min-width: 1024px) {
+    html:not(#nv-b) .sv-q-badge.has, html:not(#nv-b) .sv-q-badge:not([hidden]) {
+        background: #3567E8 !important; color: #fff !important; min-width: 20px !important; height: 20px !important; padding: 0 6px !important;
+        border-radius: 10px !important; font: 700 11.5px/20px var(--nv-body) !important; text-align: center;
+    }
+}
+
+/* v1.0.17 (Hanu): People - requests, following, followers and how others
+   see you - is part of Profile, between the quick buttons and the rest. */
+html:not(#nv-b) #profilePeople { margin: 28px 0 8px; }
+html:not(#nv-b) #profilePeople:empty { display: none; }
+html:not(#nv-b) #profilePeople .library-toolbar { display: none !important; }
+html:not(#nv-b) #discoverPage .ppl-entry, html:not(#nv-b) #discoverPeople { display: none !important; }
+html:not(#nv-b) .sb-ppl-badge.has { display: inline-block !important; margin-left: 6px; min-width: 18px; height: 18px; padding: 0 5px !important; border-radius: 9px !important;
+    background: #3567E8 !important; color: #fff !important; font: 700 10.5px/18px var(--nv-body) !important; text-align: center; vertical-align: 1px; }
+/* v1.0.17: "What others see" is in the People part of Profile, so the
+   separate Privacy block isn't repeated further down. */
+html:not(#nv-b) #settingsModal .sv-privacy { display: none !important; }

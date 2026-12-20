@@ -440,7 +440,7 @@ html { background: #0B0F1C; }
                             <div class="home-subtitle" id="homeEmailSubtitle">Guest Account</div>
                         </div>
                     </div>
-                    <button class="settings-entry-btn" onclick="openSettingsSheet()" aria-label="Settings">
+                    <button class="settings-entry-btn" onclick="openSettingsSheet()" aria-label="Profile">
                         <svg class="icon" viewBox="0 0 24 24">
                             <circle cx="12" cy="12" r="3"/>
                             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
@@ -544,7 +544,6 @@ html { background: #0B0F1C; }
                     </div>
                     <div class="home-un-actions">
                         <button class="home-un-btn primary" type="button" onclick="openAvatarPicker()">Change picture</button>
-                        <button class="home-un-btn" type="button" onclick="openEditDisplayNameModal()">Edit name</button>
                     </div>
                 </div>
             </div>
@@ -558,6 +557,9 @@ html { background: #0B0F1C; }
                 <button class="sv-q" type="button" onclick="openAchievementsModal()"><span class="sv-q-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg></span><span>Awards</span></button>
                 <button class="sv-q" type="button" onclick="openFaq()"><span class="sv-q-ic"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.8-.9 1.4v.6"/><path d="M12 17h.01"/></svg></span><span>Help</span></button>
             </div>
+            <!-- v1.0.17 (Hanu): People - requests, following, followers and how
+                 others see you - lives in Profile. -->
+            <div id="profilePeople" class="sv-people"></div>
             <!-- Quick tiles: the four things people open Settings for most. -->
             <div class="sv-sections">
             <section class="sv-section">
@@ -718,7 +720,6 @@ html { background: #0B0F1C; }
     <button id="navDiscover" class="nav-button" onclick="showPage('discover', null, true)">
         <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>
         <span class="nav-label">Explore</span>
-        <span class="nav-count ppl-badge ppl-badge-dot" hidden aria-label="New on People"></span>
     </button>
     <button id="navPeople" class="nav-button nav-people" onclick="openPeople()">
         <svg class="icon" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.6c2.6.2 4.4 1.9 5 4.9"/></svg>
@@ -729,15 +730,16 @@ html { background: #0B0F1C; }
     <button id="navProfile" class="nav-button nav-profile" onclick="openSettingsSheet()">
         <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3.2"/><path d="M6.2 18.2c1.3-2.3 3.4-3.5 5.8-3.5s4.5 1.2 5.8 3.5"/></svg>
         <span class="nav-label">Profile</span>
+        <span class="nav-count ppl-badge ppl-badge-dot" hidden aria-label="New follow requests"></span>
     </button>
     <!-- Computers only: what to watch next, filled by updateSidebarExtras(). -->
     <div class="sidebar-upnext" id="sidebarUpNext"></div>
     <!-- Computers only: profile + Settings at the foot of the sidebar. -->
-    <button class="sidebar-account" onclick="closeAllOverlays(); openSettingsSheet()" aria-label="Settings">
+    <button class="sidebar-account" onclick="closeAllOverlays(); openSettingsSheet()" aria-label="Profile">
         <span class="sidebar-account-avatar" id="sidebarAvatar">H</span>
         <span class="sidebar-account-text">
             <span class="sidebar-account-name" id="sidebarName">Account</span>
-            <span class="sidebar-account-sub">Settings</span>
+            <span class="sidebar-account-sub">Profile <span class="nav-count ppl-badge sb-ppl-badge" hidden></span></span>
         </span>
         <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
     </button>
