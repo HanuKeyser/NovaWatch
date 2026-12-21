@@ -4490,3 +4490,151 @@ html:not(#nv-b) #settingsModal .home-upnext > .up-kicker { padding-right: 0 !imp
     html:not(#nv-b) .bottom-nav .nav-button { justify-content: center !important; gap: 0 !important; }
     html:not(#nv-b) .bottom-nav .nav-button > .icon { width: 25px !important; height: 25px !important; }
 }
+
+/* v1.0.21 (Hanu): the Profile row in the computer menu is a plain menu row -
+   no box, no gear, no "Profile" line. Picture over the icon column, @username
+   where the other labels start, the request count where the other counts sit. */
+@media (min-width: 1024px) {
+    html:not(#nv-b) .sidebar-account, html:not(#nv-b) .sidebar-account:hover {
+        display: flex !important; align-items: center !important; gap: 12px !important;
+        height: 48px !important; min-height: 48px !important; padding: 0 14px 0 12px !important; margin: auto 0 0 !important;
+        width: 100% !important; box-sizing: border-box !important;
+        background: transparent !important; border: 0 !important; box-shadow: none !important; border-radius: 12px !important;
+        color: rgba(255,255,255,.78) !important; text-align: left;
+    }
+    html:not(#nv-b) .sidebar-account:hover { color: #fff !important; }
+    html:not(#nv-b) .sidebar-account-avatar { width: 24px !important; height: 24px !important; min-width: 24px !important; border-radius: 50% !important; font-size: 11px !important; flex: none !important; }
+    html:not(#nv-b) .sidebar-account-text { flex: 1 1 auto !important; min-width: 0 !important; }
+    html:not(#nv-b) .sidebar-account-name { font: 600 15px var(--nv-body) !important; color: inherit !important; }
+    html:not(#nv-b) .sidebar-account > .icon, html:not(#nv-b) .sidebar-account-sub { display: none !important; }
+    html:not(#nv-b) .sidebar-account .sb-ppl-badge.has { margin-left: 0 !important; flex: none; }
+    html:not(#nv-b) body:has(#settingsModal.open) .sidebar-account,
+    html:not(#nv-b) body:has(.settings-page.active) .sidebar-account { background: transparent !important; color: #fff !important; }
+    html:not(#nv-b) body:has(#settingsModal.open) .sidebar-account-avatar,
+    html:not(#nv-b) body:has(.settings-page.active) .sidebar-account-avatar { background-color: transparent !important; }
+
+    /* Edit profile: all 8 pictures in one row on computers. */
+    html:not(#nv-b) #avatarPickerModal .avatar-picker-grid { grid-template-columns: repeat(8, minmax(0, 1fr)) !important; gap: 10px !important; }
+}
+@media (min-width: 1024px) {
+    html:not(#nv-b) .sidebar-account { position: relative !important; overflow: visible !important; }
+    html:not(#nv-b) body:has(.settings-page.active) .sidebar-account::before,
+    html:not(#nv-b) body:has(#settingsModal.open) .sidebar-account::before {
+        content: ""; position: absolute; left: -12px; top: 10px; bottom: 10px; width: 3px; border-radius: 0 3px 3px 0; background: var(--gf-accent);
+    }
+}
+
+/* v1.0.21 (Hanu): the FAQ uses the full width of its window, with the same
+   side spacing as the pages, instead of a narrow centred column. */
+html:not(#nv-b) :is(#faqModal, #pageOverlayModal) .legal-body > * { max-width: none !important; margin-left: 0 !important; margin-right: 0 !important; }
+html:not(#nv-b) :is(#faqModal, #pageOverlayModal) .legal-body { padding-left: 20px !important; padding-right: 20px !important; }
+@media (min-width: 1024px) { html:not(#nv-b) :is(#faqModal, #pageOverlayModal) .legal-body { padding-left: 48px !important; padding-right: 48px !important; } }
+
+/* v1.0.21 (Hanu): Enable is the same pill as Refresh and Copy. */
+html:not(#nv-b) #settingsModal .sv-row .hero-pill-btn#notificationBtn {
+    height: auto !important; min-height: 0 !important; padding: 6px 12px !important; border-radius: 999px !important;
+    font: 700 12.5px var(--nv-body) !important; line-height: normal !important; flex: none !important; width: auto !important; min-width: 0 !important;
+}
+/* Data sources: the icon lines up with the title, like every other row. */
+html:not(#nv-b) #settingsModal .sv-row:has(.sv-tmdb-logo) { align-items: flex-start !important; }
+html:not(#nv-b) #settingsModal .sv-row:has(.sv-tmdb-logo) .sv-row-text { padding-top: 9px !important; }
+/* Version doubles as Check for updates. */
+html:not(#nv-b) #settingsModal .sv-row-version .settings-row-value { flex: none; font: 600 14px var(--nv-body); color: var(--gf-sub, rgba(255,255,255,.6)); }
+
+/* v1.0.21 (Hanu): Explore's Shows and Movies buttons, like Library's - at the
+   right of the search on computers, hidden on phones. */
+html:not(#nv-b) #discoverPage .ex-top-search { margin-top: 16px; }
+html:not(#nv-b) #discoverPage .ex-top-search > .search-box { margin-top: 0 !important; }
+@media (min-width: 1024px) {
+    html:not(#nv-b) #discoverPage .ex-top-search { display: flex; align-items: center; gap: 10px; }
+    html:not(#nv-b) #discoverPage .ex-top-search > .search-box { flex: 1 1 auto; min-width: 0; }
+}
+html:not(#nv-b) #discoverPage .ex-top-search { width: 100% !important; }
+/* v1.0.21 (Hanu): Upcoming's search, the same as Library's and Explore's. */
+html:not(#nv-b) #upcomingPage .home-upnext { align-self: stretch !important; width: 100% !important; max-width: none !important; }
+html:not(#nv-b) #upcomingPage .up-top-search { width: 100% !important; margin-top: 16px; }
+html:not(#nv-b) #upcomingPage .up-top-search .search-box { max-width: none !important; width: 100% !important; margin: 0 !important; }
+html:not(#nv-b) #upcomingPage .up-card[hidden] { display: none !important; }
+@media (min-width: 1024px) {
+    html:not(#nv-b) #upcomingPage .up-top-search { display: flex; align-items: center; gap: 10px; }
+    html:not(#nv-b) #upcomingPage .up-top-search > .search-box { flex: 1 1 auto; min-width: 0; }
+}
+html:not(#nv-b) #libraryPage .library-toolbar.lib-top-search .lib-type-btns { margin: 0 !important; padding: 0 !important; }
+@media (min-width: 1024px) { html:not(#nv-b) #libraryPage .library-toolbar.lib-top-search { gap: 10px !important; padding: 0 !important; } }
+/* v1.0.21 (Hanu): no line under the selected phone tab - the lit icon is enough. */
+@media (max-width: 1023px) {
+    html:not(#nv-b) .bottom-nav .nav-button.active::before,
+    html:not(#nv-b) .bottom-nav .nav-button.active::after { display: none !important; content: none !important; }
+    html:not(#nv-b) .bottom-nav #navIndicator { display: none !important; }
+}
+/* v1.0.21 fix (Hanu): the country list runs all the way to the bottom edge
+   on phones - no empty band under it. The list keeps room for the home
+   indicator inside its own scroll. */
+html:not(#nv-b) #regionPickerModal .region-picker-content { padding-bottom: 0 !important; }
+html:not(#nv-b) #regionPickerModal .region-options-list { padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)) !important; margin-bottom: 0 !important; }
+
+/* v1.0.21 (Hanu): one small, even space at the bottom of every page and
+   window. Phones: pages end 24px above the tab bar; windows end 16px above
+   the home indicator. Computers: 40px under the last thing on a page or in
+   a window. */
+html:not(#nv-b) :is(.home-body, .lib-body, .up-body, .disc-body, #settingsModal .sv-body) > :last-child,
+html:not(#nv-b) :is(.home-body, .lib-body, .up-body, .disc-body, #settingsModal .sv-body) > :last-child > :last-child,
+html:not(#nv-b) #settingsModal .sv-sections > :last-child,
+html:not(#nv-b) #settingsModal .sv-sections > :last-child > :last-child,
+html:not(#nv-b) :is(.modal-content, .legal-body) > :last-child,
+html:not(#nv-b) :is(.modal-content, .legal-body) > :last-child > :last-child { margin-bottom: 0 !important; }
+@media (max-width: 1023px) {
+    html:not(#nv-b) :is(.lib-body, .up-body, .home-body, .disc-body),
+    html:not(#nv-b) #settingsModal .sv-body { padding-bottom: calc(96px + max(8px, calc(env(safe-area-inset-bottom, 0px) - 12px)) - 8px) !important; }
+    html:not(#nv-b) :is(#faqModal, #pageOverlayModal) .legal-body,
+    html:not(#nv-b) :is(#achievementsModal, #detailsModal, #episodeDetailsModal, #avatarPickerModal, #userProfileModal, #posterPickerModal) .modal-content { padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)) !important; }
+    html:not(#nv-b) #regionPickerModal .region-options-list { padding-bottom: calc(4px + env(safe-area-inset-bottom, 0px)) !important; }
+}
+@media (min-width: 1024px) {
+    html:not(#nv-b) :is(.lib-body, .up-body, .home-body, .disc-body),
+    html:not(#nv-b) #settingsModal .sv-body { padding-bottom: 40px !important; }
+    html:not(#nv-b) :is(#faqModal, #pageOverlayModal) .legal-body,
+    html:not(#nv-b) :is(#achievementsModal, #detailsModal, #episodeDetailsModal, #avatarPickerModal, #userProfileModal, #posterPickerModal) .modal-content { padding-bottom: 40px !important; }
+    html:not(#nv-b) #regionPickerModal .region-options-list { padding-bottom: 28px !important; }
+}
+/* Fine-tuning so each one ends up with the same visible space (measured). */
+@media (max-width: 1023px) {
+    html:not(#nv-b) .home-body { padding-bottom: calc(90px + max(8px, calc(env(safe-area-inset-bottom, 0px) - 12px)) - 8px) !important; }
+    html:not(#nv-b) #settingsModal .sv-body { padding-bottom: calc(84px + max(8px, calc(env(safe-area-inset-bottom, 0px) - 12px)) - 8px) !important; }
+    html:not(#nv-b) #faqModal .legal-body { padding-bottom: calc(33px + env(safe-area-inset-bottom, 0px)) !important; }
+    html:not(#nv-b) #pageOverlayModal .legal-body { padding-bottom: max(16px, calc(env(safe-area-inset-bottom, 0px) - 8px)) !important; }
+    html:not(#nv-b) #achievementsModal .modal-content { padding-bottom: calc(1px + env(safe-area-inset-bottom, 0px)) !important; }
+    html:not(#nv-b) #detailsModal .modal-content { padding-bottom: calc(2px + env(safe-area-inset-bottom, 0px)) !important; }
+    html:not(#nv-b) #episodeDetailsModal .modal-content { padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)) !important; }
+}
+@media (min-width: 1024px) {
+    html:not(#nv-b) .home-body { padding-bottom: 34px !important; }
+    html:not(#nv-b) #settingsModal .sv-body { padding-bottom: 28px !important; }
+    html:not(#nv-b) #faqModal .legal-body { padding-bottom: 57px !important; }
+    html:not(#nv-b) #pageOverlayModal .legal-body { padding-bottom: 17px !important; }
+    html:not(#nv-b) #achievementsModal .modal-content { padding-bottom: 25px !important; }
+    html:not(#nv-b) #detailsModal .modal-content { padding-bottom: 26px !important; }
+    html:not(#nv-b) #episodeDetailsModal .modal-content { padding-bottom: 31px !important; }
+}
+
+/* v1.0.21 (Hanu): sign-in on phones works like on computers - the posters
+   fill the whole screen and the Sign In / Join panel is a see-through,
+   frosted overlay on top of them, still starting where it did. */
+@media (max-width: 899px) {
+    #authScreen { background: #0B0F1C !important; padding-top: 280px !important; }
+    #authScreen .auth-showcase { position: fixed !important; inset: 0 !important; height: 100% !important; width: 100% !important; z-index: 0; }
+    #authScreen .auth-showcase-copy { bottom: calc(100% - 280px + 48px) !important; }
+    #authScreen .auth-showcase-shade {
+        background: linear-gradient(180deg, rgba(8,10,20,.25) 0%, rgba(8,10,20,.35) 30%, rgba(8,10,20,.6) 100%) !important;
+    }
+    #authScreen .auth-overlay-card {
+        position: relative; z-index: 2;
+        background: rgba(17,21,34,.78) !important;
+        -webkit-backdrop-filter: blur(26px) saturate(150%) !important; backdrop-filter: blur(26px) saturate(150%) !important;
+    }
+}
+/* The terms tick box and its words line up on the left, under the form. */
+#authScreen .auth-terms-row { justify-content: flex-start !important; text-align: left !important; }
+#authScreen .auth-terms-row label { text-align: left !important; }
+@media (max-width: 1023px) { html:not(#nv-b) #regionPickerModal .region-options-list { padding-bottom: calc(1px + env(safe-area-inset-bottom, 0px)) !important; } }
+@media (min-width: 1024px) { html:not(#nv-b) #regionPickerModal .region-options-list { padding-bottom: 25px !important; } }

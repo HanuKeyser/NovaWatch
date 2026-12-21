@@ -18,17 +18,17 @@
      or edge rendering to inject per-item tags before the crawler sees the
      HTML, which a static-hosted client-side app can't do. Generic branded
      preview is still a large improvement over no preview. -->
-<meta name="description" content="Track the TV shows and movies you watch, see what's releasing next, and get alerts on release day. Free, installable, and works offline.">
+<meta name="description" content="Track the shows and movies you watch, see what's releasing next, and get alerts on release day. Free, installable, and works offline.">
 <link rel="canonical" href="https://www.novawatch.site/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="NovaWatch">
 <meta property="og:url" content="https://www.novawatch.site/">
 <meta property="og:title" content="NovaWatch | Track What You Watch">
-<meta property="og:description" content="Track the TV shows and movies you watch, see what's releasing next, and get alerts on release day.">
+<meta property="og:description" content="Track the shows and movies you watch, see what's releasing next, and get alerts on release day.">
 <meta property="og:image" content="https://www.novawatch.site/images/NovaWatch_App_Icon.png">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="NovaWatch | Track What You Watch">
-<meta name="twitter:description" content="Track the TV shows and movies you watch, see what's releasing next, and get alerts on release day.">
+<meta name="twitter:description" content="Track the shows and movies you watch, see what's releasing next, and get alerts on release day.">
 <meta name="twitter:image" content="https://www.novawatch.site/images/NovaWatch_App_Icon.png">
 
 <!-- Tab Icons & Custom App Icons -->
@@ -346,6 +346,7 @@ html { background: #0B0F1C; }
                     <div class="up-kicker">explore</div>
                     <h2 class="home-un-title">Find something<span class="nv-accent">to watch.</span></h2>
                     <div class="home-un-sub">Search shows, films and people, or browse what's popular.</div>
+                    <div class="ex-top-search">
                     <div class="search-box">
                 <svg class="icon search-icon" viewBox="0 0 24 24">
                     <circle cx="11" cy="11" r="7"/>
@@ -355,6 +356,11 @@ html { background: #0B0F1C; }
                 <button class="search-clear-btn" type="button" onclick="clearSearch('onlineSearchInput')" aria-label="Clear search">
                     <svg class="icon icon-small" viewBox="0 0 24 24"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>
                 </button>
+                    </div>
+                    <div class="lib-type-btns">
+                        <button class="home-un-btn" id="exBtnTv" type="button" aria-pressed="false" onclick="toggleExploreType('tv')">Shows</button>
+                        <button class="home-un-btn" id="exBtnMovie" type="button" aria-pressed="false" onclick="toggleExploreType('movie')">Movies</button>
+                    </div>
                     </div>
                 </div>
             </div>
@@ -569,25 +575,26 @@ html { background: #0B0F1C; }
             <div class="sv-sections">
             <section class="sv-section">
             <div class="sv-label">your app</div>
-            <button class="sv-row sv-row-region" onclick="openRegionPicker()">
-                <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span>
-                <span class="sv-row-text"><span class="sv-row-title">Streaming region</span><span class="sv-row-sub" id="regionPillBtn">Region</span></span>
+            <button class="sv-row sv-row-install" id="settingsInstallTile" onclick="openInstallInstructions()">
+                <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg></span>
+                <span class="sv-row-text"><span class="sv-row-title">Install app</span><span class="sv-row-sub" id="settingsInstallSub">Add to Home Screen</span></span>
                 <svg class="icon sv-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
             </button>
+
             <div class="sv-row ">
                 <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span>
                 <span class="sv-row-text"><span class="sv-row-title">Release alerts</span><span class="sv-row-sub">New episodes and films from your library.</span></span>
                 <button class="hero-pill-btn" id="notificationBtn" onclick="requestNotificationPermission()">Enable</button>
             </div>
+            <button class="sv-row sv-row-region" onclick="openRegionPicker()">
+                <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span>
+                <span class="sv-row-text"><span class="sv-row-title">Streaming region</span><span class="sv-row-sub" id="regionPillBtn">Region</span></span>
+                <svg class="icon sv-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
             <button class="sv-row " onclick="refreshLibraryFromSettings()">
                 <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5M3 21v-5h5"/></svg></span>
                 <span class="sv-row-text"><span class="sv-row-title">Refresh show info</span><span class="sv-row-sub" id="settingsRefreshLine">Update episodes, dates and posters from TMDB.</span></span>
                 <span class="sv-pill" id="settingsRefreshLabel">Refresh</span>
-            </button>
-            <button class="sv-row sv-row-install" id="settingsInstallTile" onclick="openInstallInstructions()">
-                <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg></span>
-                <span class="sv-row-text"><span class="sv-row-title">Install app</span><span class="sv-row-sub" id="settingsInstallSub">Add to Home Screen</span></span>
-                <svg class="icon sv-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
             </button>
             </section>
 
@@ -625,24 +632,19 @@ html { background: #0B0F1C; }
                 <span class="sv-row-text"><span class="sv-row-title">Member since</span><span class="sv-row-sub" id="settingsMemberLine">—</span></span>
                 
             </div>
-            <button class="sv-row " onclick="exportLibraryData()">
-                <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/></svg></span>
-                <span class="sv-row-text"><span class="sv-row-title">Export my data</span><span class="sv-row-sub">Download your library and history as a file.</span></span>
-                <svg class="icon sv-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
-            </button>
             <button class="sv-row " id="settingsPasswordRow" onclick="sendPasswordResetFromSettings()">
                 <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3L21 2M17 6l3 3M15 8l2 2"/></svg></span>
                 <span class="sv-row-text"><span class="sv-row-title">Change password</span><span class="sv-row-sub" id="settingsPasswordLine">Email yourself a reset link.</span></span>
                 <svg class="icon sv-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
             </button>
-            <button class="sv-row " onclick="checkForUpdatesFromSettings()">
-                <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></span>
-                <span class="sv-row-text"><span class="sv-row-title">Check for updates</span><span class="sv-row-sub" id="settingsUpdateLine">NovaWatch updates itself automatically.</span></span>
+            <button class="sv-row " onclick="exportLibraryData()">
+                <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/></svg></span>
+                <span class="sv-row-text"><span class="sv-row-title">Export my data</span><span class="sv-row-sub">Download your library and history as a file.</span></span>
                 <svg class="icon sv-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
             </button>
             <button class="sv-row " onclick="openFaq()">
                 <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.8-.9 1.4V14"/><path d="M12 17h.01"/></svg></span>
-                <span class="sv-row-text"><span class="sv-row-title">Questions &amp; answers</span><span class="sv-row-sub">How NovaWatch works, in short answers.</span></span>
+                <span class="sv-row-text"><span class="sv-row-title">FAQ</span><span class="sv-row-sub">How NovaWatch works, in short answers.</span></span>
                 <svg class="icon sv-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
             </button>
             <button class="sv-row " onclick="openPageOverlay('privacy-terms/')">
@@ -651,15 +653,15 @@ html { background: #0B0F1C; }
                 <svg class="icon sv-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
             </button>
             <div class="sv-row ">
-                <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg></span>
-                <span class="sv-row-text"><span class="sv-row-title">Version</span></span>
-                <span class="settings-row-value" id="appVersionLabel"></span>
-            </div>
-            <div class="sv-row ">
                 <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="2"/><path d="M7 2v20M17 2v20M2 12h20M2 7h5M2 17h5M17 17h5M17 7h5"/></svg></span>
                 <span class="sv-row-text"><span class="sv-row-title">Data sources</span><span class="sv-row-sub">Show and film data from TMDB. Streaming info from JustWatch. This product uses the TMDB API but is not endorsed or certified by TMDB.</span><picture class="sv-tmdb-logo"><source media="(min-width: 768px)" srcset="https://www.themoviedb.org/assets/v4/logos/v2/blue_long_2-9665a76b1ae401a510ec1e0ca40ddcb3b0cfe45f1d51b77a308fea0845885648.svg"><img src="https://www.themoviedb.org/assets/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg" alt="The Movie Database (TMDB)" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;var p=this.parentNode;p.querySelectorAll('source').forEach(function(x){x.remove()});this.src='images/tmdb-logo.png'"></picture></span>
                 
             </div>
+            <button class="sv-row sv-row-version" onclick="checkForUpdatesFromSettings()">
+                <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg></span>
+                <span class="sv-row-text"><span class="sv-row-title">Version</span><span class="sv-row-sub" id="settingsUpdateLine">Tap to check for updates.</span></span>
+                <span class="settings-row-value" id="appVersionLabel"></span>
+            </button>
             <button class="sv-row " onclick="handleSignOut()">
                 <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg></span>
                 <span class="sv-row-text"><span class="sv-row-title">Sign out</span></span>
@@ -670,6 +672,7 @@ html { background: #0B0F1C; }
                 <span class="sv-row-text"><span class="sv-row-title">Delete account</span><span class="sv-row-sub">Permanently removes your account and library.</span></span>
                 <svg class="icon sv-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
             </button>
+
             </section>
 
 
@@ -707,7 +710,7 @@ html { background: #0B0F1C; }
     </button>
     <button id="navLibraryTv" class="nav-button nav-lib-split" onclick="showPage('library', 'tv')">
         <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12.5" rx="2"/><path d="M8.5 21h7M9 2.8l3 3.2 3-3.2"/></svg>
-        <span class="nav-label">TV shows</span>
+        <span class="nav-label">Shows</span>
         <span class="nav-count" id="navCountLibraryTv"></span>
     </button>
     <button id="navLibraryMovies" class="nav-button nav-lib-split" onclick="showPage('library', 'movie')">
@@ -733,13 +736,14 @@ html { background: #0B0F1C; }
     <!-- Computers only: what to watch next, filled by updateSidebarExtras(). -->
     <div class="sidebar-upnext" id="sidebarUpNext"></div>
     <!-- Computers only: profile + Settings at the foot of the sidebar. -->
+    <!-- v1.0.21 (Hanu): your picture and @username as a plain menu row,
+         lined up with Home, Upcoming, Library and Explore. -->
     <button class="sidebar-account" onclick="closeAllOverlays(); openSettingsSheet()" aria-label="Profile">
         <span class="sidebar-account-avatar" id="sidebarAvatar">H</span>
         <span class="sidebar-account-text">
             <span class="sidebar-account-name" id="sidebarName">Account</span>
-            <span class="sidebar-account-sub">Profile <span class="nav-count ppl-badge sb-ppl-badge" hidden></span></span>
         </span>
-        <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span class="nav-count ppl-badge sb-ppl-badge" hidden></span>
     </button>
 </nav>
 </div>
@@ -1004,7 +1008,7 @@ html { background: #0B0F1C; }
             </button>
         </div>
         <div class="modal-content modal-content-top-clear">
-            <div class="up-kicker nv-win-kicker">settings</div>
+            <div class="up-kicker nv-win-kicker">profile</div>
             <h2 class="poster-picker-title nv-win-title">Library display</h2>
             <p class="nv-win-sub">Choose which TV Library categories are visible.</p>
             <div id="libraryDisplayList" class="modal-stack"></div>
@@ -1062,7 +1066,7 @@ html { background: #0B0F1C; }
         </div>
 
         <div class="modal-content region-picker-content modal-content-top-clear">
-            <div class="up-kicker nv-win-kicker">settings</div>
+            <div class="up-kicker nv-win-kicker">profile</div>
             <h2 class="poster-picker-title nv-win-title">Streaming region</h2>
             <div class="search-box region-search">
                 <svg class="icon search-icon" viewBox="0 0 24 24">
@@ -1096,7 +1100,7 @@ html { background: #0B0F1C; }
         <div class="legal-body" id="faqBody">
             <div class="legal-hero">
                 <div class="up-kicker nv-win-kicker">help</div>
-                <h2 class="legal-title nv-win-title" id="faqTitle">Questions &amp; answers</h2>
+                <h2 class="legal-title nv-win-title" id="faqTitle">FAQ</h2>
                 <div class="legal-updated nv-win-sub">How NovaWatch works, in short answers.</div>
             </div>
             <h3 class="legal-label">Tracking</h3>
@@ -1176,7 +1180,7 @@ html { background: #0B0F1C; }
 
                 <h3 class="legal-label">What We Collect</h3>
                 <div class="legal-block">
-                    <p>When you create an account, we collect the information needed to set up and run that account, such as your email address and the sign-in details provided by your chosen sign-in method (for example, Google Sign-In), along with a unique username you choose (or confirm) when you sign up. That username is stored in a way that lets anyone check whether it's available - so the username-to-account mapping itself is technically public. Every account can be found in the app by its username, so other signed-in people can search for you and ask to follow you. You decide whether to accept. Other signed-in people can see your username and profile picture, and the people you've accepted as followers can also see your library: titles, posters, status and progress only, never dates, your email or other account details. Removing a follower stops them seeing your library. A follow request stores only who asked whom, whether it was accepted, when, and whether we've already sent the notification about it; you can remove a follower or stop following someone at any time. We also store the watchlist data you build inside the app: the movies and TV shows you add, your watch progress, rewatches, and your preferences (including which achievements you've unlocked), so it's there the next time you sign in. This includes a streaming region setting, either detected automatically or chosen by you, which is used only to show accurate "where to watch" information for your country. Automatic detection may ask your browser for your device's location (a standard permission prompt you can decline) to determine your country more accurately than a language setting alone; your precise location itself is never stored, only the resulting country. If you enable notifications, your device subscribes to a push notification service and that subscription is linked to your account so we know where to send the alerts you've opted into; your device's own timezone is also stored, so release-day alerts arrive on the correct day for you specifically. Notifications about follow requests name the other person by their public username only.</p>
+                    <p>When you create an account, we collect the information needed to set up and run that account, such as your email address and the sign-in details provided by your chosen sign-in method (for example, Google Sign-In), along with a unique username you choose (or confirm) when you sign up. That username is stored in a way that lets anyone check whether it's available - so the username-to-account mapping itself is technically public. Every account can be found in the app by its username, so other signed-in people can search for you and ask to follow you. You decide whether to accept. Other signed-in people can see your username and profile picture, and the people you've accepted as followers can also see your library: titles, posters, status and progress only, never dates, your email or other account details. Removing a follower stops them seeing your library. A follow request stores only who asked whom, whether it was accepted, when, and whether we've already sent the notification about it; you can remove a follower or stop following someone at any time. We also store the watchlist data you build inside the app: the movies and shows you add, your watch progress, rewatches, and your preferences (including which achievements you've unlocked), so it's there the next time you sign in. This includes a streaming region setting, either detected automatically or chosen by you, which is used only to show accurate "where to watch" information for your country. Automatic detection may ask your browser for your device's location (a standard permission prompt you can decline) to determine your country more accurately than a language setting alone; your precise location itself is never stored, only the resulting country. If you enable notifications, your device subscribes to a push notification service and that subscription is linked to your account so we know where to send the alerts you've opted into; your device's own timezone is also stored, so release-day alerts arrive on the correct day for you specifically. Notifications about follow requests name the other person by their public username only.</p>
                 </div>
 
                 <h3 class="legal-label">What We Use It For</h3>
@@ -1216,7 +1220,7 @@ html { background: #0B0F1C; }
 
                 <h3 class="legal-label">The Service</h3>
                 <div class="legal-block">
-                    <p>This app lets you track TV shows and movies you're watching, mark episodes and titles as watched, and get notified about new releases. Show and movie data (titles, posters, descriptions, air dates) comes from The Movie Database (TMDB); streaming availability comes from JustWatch; some TV episode release timing comes from TVmaze. We don't control that data and can't guarantee it's always accurate, complete, or up to date.</p>
+                    <p>This app lets you track shows and movies you're watching, mark episodes and titles as watched, and get notified about new releases. Show and movie data (titles, posters, descriptions, air dates) comes from The Movie Database (TMDB); streaming availability comes from JustWatch; some TV episode release timing comes from TVmaze. We don't control that data and can't guarantee it's always accurate, complete, or up to date.</p>
                 </div>
 
                 <h3 class="legal-label">Your Account</h3>

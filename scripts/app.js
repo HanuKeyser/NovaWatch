@@ -58,7 +58,9 @@ const TMDB_API_KEY = "c8dc4239290060d91afd45c40d8182b7";
 // release is cut. Displayed with a "v" prefix in Settings (see below) -
 // full semver-style "1.0.0" rather than a bare major version, since that
 // reads as the more polished, deliberate release number it's meant to be.
-const APP_VERSION = "1.0.20";
+const APP_VERSION = "1.0.21";
+// Computers (1024px and wider) can split Library and Explore into shows or films.
+const LIB_SPLIT_MQ = window.matchMedia ? window.matchMedia("(min-width: 1024px)") : null;
 // Derived from the page's actual current origin rather than hardcoded, so
 // this can never silently mismatch whatever domain/subdomain variant the
 // site is really being served from (e.g. bare novawatch.site vs
@@ -380,7 +382,7 @@ async function searchBackdropTitles(q) {
             const year = String((x.media_type === "movie" ? x.release_date : x.first_air_date) || "").slice(0, 4);
             return `<button class="ap-bd-title" type="button" onclick="showTitleBackdrops('${x.media_type}', ${Number(x.id)}, this.dataset.title)" data-title="${escapeHTML(title || "")}">
                 <img src="https://image.tmdb.org/t/p/w300${x.backdrop_path}" alt="" loading="lazy" decoding="async">
-                <span class="ap-bd-title-text"><b>${escapeHTML(title || "")}</b><span>${[year, x.media_type === "movie" ? "Film" : "TV show"].filter(Boolean).join(" · ")}</span></span>
+                <span class="ap-bd-title-text"><b>${escapeHTML(title || "")}</b><span>${[year, x.media_type === "movie" ? "Film" : "Show"].filter(Boolean).join(" · ")}</span></span>
             </button>`;
         }).join("")}</div>` : `<p class="ap-bd-note">Nothing matches. Try another title.</p>`;
     } catch (e) {
@@ -510,9 +512,9 @@ const ACHIEVEMENTS = [
     { id: 'movies_50', title: '50 Movies Watched', description: 'Watch 50 movies.', icon: ICON_FILM, check: (s) => s.moviesWatched >= 50 },
     { id: 'movies_100', title: '100 Movies Watched', description: 'Watch 100 movies.', icon: ICON_FILM, check: (s) => s.moviesWatched >= 100 },
     { id: 'movies_500', title: '500 Movies Watched', description: 'Watch 500 movies.', icon: ICON_FILM, check: (s) => s.moviesWatched >= 500 },
-    { id: 'shows_10', title: '10 Shows Completed', description: 'Finish watching 10 TV shows.', icon: ICON_TV, check: (s) => s.showsCompleted >= 10 },
-    { id: 'shows_50', title: '50 Shows Completed', description: 'Finish watching 50 TV shows.', icon: ICON_TV, check: (s) => s.showsCompleted >= 50 },
-    { id: 'shows_100', title: '100 Shows Completed', description: 'Finish watching 100 TV shows.', icon: ICON_TV, check: (s) => s.showsCompleted >= 100 },
+    { id: 'shows_10', title: '10 Shows Completed', description: 'Finish watching 10 shows.', icon: ICON_TV, check: (s) => s.showsCompleted >= 10 },
+    { id: 'shows_50', title: '50 Shows Completed', description: 'Finish watching 50 shows.', icon: ICON_TV, check: (s) => s.showsCompleted >= 50 },
+    { id: 'shows_100', title: '100 Shows Completed', description: 'Finish watching 100 shows.', icon: ICON_TV, check: (s) => s.showsCompleted >= 100 },
     { id: 'episodes_100', title: '100 Episodes Watched', description: 'Watch 100 TV episodes, across any shows.', icon: ICON_PLAY, check: (s) => s.totalEpisodesWatched >= 100 },
     { id: 'episodes_500', title: '500 Episodes Watched', description: 'Watch 500 TV episodes, across any shows.', icon: ICON_PLAY, check: (s) => s.totalEpisodesWatched >= 500 },
     { id: 'streak_7', title: '7-Day Streak', description: 'Watch something 7 days in a row.', icon: ICON_FLAME, check: (s) => s.longestStreak >= 7 },
@@ -520,7 +522,7 @@ const ACHIEVEMENTS = [
     { id: 'first_rewatch', title: 'First Rewatch', description: 'Log your first rewatch.', icon: ICON_REPEAT, check: (s) => s.totalRewatches >= 1 },
     { id: 'rewatch_regular', title: 'Rewatch Regular', description: 'Log 10 total rewatches.', icon: ICON_REPEAT, check: (s) => s.totalRewatches >= 10 },
     { id: 'season_rewatch', title: 'Rewatched a Full Season', description: 'Rewatch every episode in a full season at least once.', icon: ICON_LAYERS, check: (s) => s.rewatchedFullSeason },
-    { id: 'well_rounded', title: 'Well-Rounded Viewer', description: 'Watch a movie and finish a whole TV show.', icon: ICON_SHUFFLE, check: (s) => s.wellRounded },
+    { id: 'well_rounded', title: 'Well-Rounded Viewer', description: 'Watch a movie and finish a whole show.', icon: ICON_SHUFFLE, check: (s) => s.wellRounded },
     { id: 'night_owl', title: 'Night Owl', description: 'Watch something between midnight and 4 AM.', icon: ICON_MOON, check: (s) => s.nightOwlWatch },
     { id: 'collector_25', title: 'Collector', description: 'Have 25 movies or shows in your library at once.', icon: ICON_LIBRARY, check: (s) => s.libraryCollector },
     { id: 'cleared_watchlist', title: 'Cleared Your Watchlist', description: 'Watch everything currently in your library.', icon: ICON_CHECK, check: (s) => s.clearedWatchlist },
@@ -1306,6 +1308,7 @@ function clearSearch(inputId) {
     if (inputId === "librarySearchInput") renderLibrarySection();
     if (inputId === "regionSearchInput") filterRegionOptions("");
     if (inputId === "backdropSearchInput") onBackdropSearchInput("");
+    if (inputId === "upcomingSearchInput") onUpcomingSearchInput("");
 }
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -4780,9 +4783,9 @@ const DISCOVER_CATEGORIES = [
     { id: 'browse',   label: 'Browse' },
     { id: 'people',   label: 'People', phoneOnly: true },
     { id: 'trending', label: 'Trending',      path: 'trending/all/week',       mixed: true },
-    { id: 'tv',       label: 'Popular TV',    path: 'tv/popular',              type: 'tv' },
+    { id: 'tv',       label: 'Popular shows',    path: 'tv/popular',              type: 'tv' },
     { id: 'movies',   label: 'Popular films', path: 'movie/popular',           type: 'movie' },
-    { id: 'toptv',    label: 'Top rated TV',  path: 'tv/top_rated',            type: 'tv' },
+    { id: 'toptv',    label: 'Top rated shows',  path: 'tv/top_rated',            type: 'tv' },
     { id: 'topmovies',label: 'Top rated films', path: 'movie/top_rated',        type: 'movie' }
 ];
 
@@ -5040,7 +5043,7 @@ async function renderBrowseHome() {
         </section>` : "";
     listContainer.innerHTML = `<div class="br-wrap">
         ${sec("Genres", "Shows and films of one kind.", data.genres.map(g => browseChip("genre", `${g.tv || ""}:${g.movie || ""}`, g.name)).join(""))}
-        ${sec("Networks", "TV shows from one channel or streaming service.", data.networks.map(n => browseChip("network", n.id, n.name)).join(""))}
+        ${sec("Networks", "Shows from one channel or streaming service.", data.networks.map(n => browseChip("network", n.id, n.name)).join(""))}
         ${sec("Studios", "Films and shows from one studio.", data.studios.map(c => browseChip("studio", c.id, c.name)).join(""))}
         ${sec("Topics", "Search above to find more topics.", data.topics.map(k => browseChip("keyword", k.id, cap(k.name))).join(""))}
     </div>`;
@@ -5059,9 +5062,9 @@ let exploreHomeToken = 0;
 const EXPLORE_ROWS = [
     { id: 'foryou',    label: 'For you' },
     { id: 'trending',  label: 'Trending' },
-    { id: 'tv',        label: 'Popular TV' },
+    { id: 'tv',        label: 'Popular shows' },
     { id: 'movies',    label: 'Popular films' },
-    { id: 'toptv',     label: 'Top rated TV' },
+    { id: 'toptv',     label: 'Top rated shows' },
     { id: 'topmovies', label: 'Top rated films' }
 ];
 function exploreBackHTML() {
@@ -5114,7 +5117,7 @@ function exploreInLibrary(x) {
     return (state.library || []).some(s => s.id === slug || (s.tmdbId === x.id && (s.type === 'movie') === isMovie));
 }
 function exploreMixedList(data) {
-    const lists = EXPLORE_ROWS.map(row => (data.lists[row.id] || []).filter(x => x.poster_path && (x.media_type === 'tv' || x.media_type === 'movie')));
+    const lists = EXPLORE_ROWS.map(row => (data.lists[row.id] || []).filter(x => x.poster_path && (x.media_type === 'tv' || x.media_type === 'movie') && exploreTypeKeep(x)));
     const seen = new Set();
     const out = [];
     for (let i = 0; out.length < EXPLORE_GRID_MAX && lists.some(l => i < l.length); i++) {
@@ -5369,7 +5372,7 @@ async function fetchTrending() {
     const listContainer = document.getElementById("searchResultsList");
     const heading = document.getElementById("searchResultsHeading");
 
-    const mediaLabel = currentSearchType === 'movie' ? 'Movies' : 'TV Shows';
+    const mediaLabel = currentSearchType === 'movie' ? 'Movies' : 'Shows';
     if (heading) heading.textContent = `Trending ${mediaLabel}`;
     listContainer.innerHTML = skeletonRows();
 
@@ -5403,7 +5406,7 @@ async function fetchTrending() {
 async function fetchForYou() {
     const listContainer = document.getElementById("searchResultsList");
     const heading = document.getElementById("searchResultsHeading");
-    const mediaLabel = currentSearchType === 'movie' ? 'Movies' : 'TV Shows';
+    const mediaLabel = currentSearchType === 'movie' ? 'Movies' : 'Shows';
 
     const seeds = getForYouSeeds(currentSearchType);
     if (seeds.length === 0) {
@@ -5483,7 +5486,7 @@ async function fetchForYou() {
         }
 
         if (ranked.length === 0) {
-            listContainer.innerHTML = emptyState("Nothing new to suggest yet", `Add a few more ${/^tv/i.test(mediaLabel) ? 'TV shows' : 'movies'} you like and check back for personalized picks.`);
+            listContainer.innerHTML = emptyState("Nothing new to suggest yet", `Add a few more ${/^show/i.test(mediaLabel) ? 'shows' : 'movies'} you like and check back for personalized picks.`);
             return;
         }
 
@@ -5570,8 +5573,48 @@ async function performTMDBSearch(query) {
     }
 }
 
+// v1.0.21 (Hanu): Explore gets the same Shows and Movies buttons as Library,
+// on computers only. Tapping the lit one shows both again.
+let exploreTypeFilterValue = 'all';
+let lastSearchRender = null;
+function exploreTypeFilter() { return libSplitAllowed() ? exploreTypeFilterValue : 'all'; }
+function exploreTypeKeep(x) {
+    const f = exploreTypeFilter();
+    if (f === 'all' || !x || !x.media_type || (x.media_type !== 'tv' && x.media_type !== 'movie')) return true;
+    return x.media_type === f;
+}
+function markExploreTypeButtons() {
+    const f = exploreTypeFilter();
+    const tv = document.getElementById("exBtnTv"), mv = document.getElementById("exBtnMovie");
+    if (tv) { tv.classList.toggle("primary", f === 'tv'); tv.setAttribute("aria-pressed", f === 'tv' ? "true" : "false"); }
+    if (mv) { mv.classList.toggle("primary", f === 'movie'); mv.setAttribute("aria-pressed", f === 'movie' ? "true" : "false"); }
+}
+function toggleExploreType(id) {
+    if (!libSplitAllowed()) return;
+    exploreTypeFilterValue = exploreTypeFilterValue === id ? 'all' : id;
+    markExploreTypeButtons();
+    const input = document.getElementById("onlineSearchInput");
+    const list = document.getElementById("searchResultsList");
+    if (list) lastWrittenHTML.delete(list);
+    if (currentDiscoverCategory === 'home' && !(input && input.value.trim())) renderExploreHome();
+    else if (lastSearchRender) renderSearchResults(lastSearchRender.results, lastSearchRender.opts);
+}
+if (LIB_SPLIT_MQ) {
+    const onExSplit = () => { try { markExploreTypeButtons(); if (exploreTypeFilterValue !== 'all') { const list = document.getElementById("searchResultsList"); if (list) lastWrittenHTML.delete(list); if (currentDiscoverCategory === 'home') renderExploreHome(); else if (lastSearchRender) renderSearchResults(lastSearchRender.results, lastSearchRender.opts); } } catch (e) {} };
+    if (LIB_SPLIT_MQ.addEventListener) LIB_SPLIT_MQ.addEventListener("change", onExSplit); else if (LIB_SPLIT_MQ.addListener) LIB_SPLIT_MQ.addListener(onExSplit);
+}
+
 function renderSearchResults(results, opts = {}) {
     const listContainer = document.getElementById("searchResultsList");
+    lastSearchRender = { results, opts };
+    if (results && results.length) {
+        const kept = results.filter(exploreTypeKeep);
+        if (!kept.length) {
+            listContainer.innerHTML = emptyState(exploreTypeFilter() === 'movie' ? "No movies here" : "No shows here", "Tap the lit button to see both again.");
+            return;
+        }
+        results = kept;
+    }
 
     if (!results || results.length === 0) {
         listContainer.innerHTML = emptyState("Nothing to show yet", "Try another list or search for a title.");
@@ -5622,7 +5665,7 @@ function exploreTileHTML(item) {
                         </button>`}
                 </div>
                 <b class="mq-title">${escapeHTML(title)}</b>
-                <span class="mq-meta">${year ? `${year} · ` : ''}${isMovie ? 'Film' : 'TV show'}</span>
+                <span class="mq-meta">${year ? `${year} · ` : ''}${isMovie ? 'Film' : 'Show'}</span>
             </div>`;
 }
 
@@ -5644,7 +5687,7 @@ function createFeaturedBanner(item, label, kicker = null) {
             <div class="spotlight-body">
                 <div class="spotlight-kicker">${escapeHTML(kicker || `#1 in ${label}`)}</div>
                 <div class="spotlight-title">${escapeHTML(title || '')}</div>
-                <div class="spotlight-meta">${escapeHTML(year)}${year ? ' · ' : ''}${isMovie ? 'Movie' : 'TV show'}${rating}</div>
+                <div class="spotlight-meta">${escapeHTML(year)}${year ? ' · ' : ''}${isMovie ? 'Movie' : 'Show'}${rating}</div>
                 <div class="spotlight-overview">${escapeHTML(item.overview || '')}</div>
                 <div class="spotlight-actions">
                     ${isAdded
@@ -6793,7 +6836,7 @@ const LIBRARY_FILTER_KEY = "novawatch-library-filter";
 // v1.13.2: TV shows and movies are kept apart (Hanu). Phones switch
 // between them at the top of Library; computers have a menu item each.
 const LIBRARY_FILTERS = [
-    { id: 'tv',    label: 'TV shows' },
+    { id: 'tv',    label: 'Shows' },
     { id: 'movie', label: 'Movies' }
 ];
 
@@ -6821,7 +6864,6 @@ function renderLibraryControls() {
 // v1.0.19 (Hanu): on computers, Shows and Movies buttons beside the Library
 // search show just one kind; tapping the lit one shows both again. Phones
 // always show shows and films together.
-const LIB_SPLIT_MQ = window.matchMedia ? window.matchMedia("(min-width: 1024px)") : null;
 function libSplitAllowed() { return !!(LIB_SPLIT_MQ && LIB_SPLIT_MQ.matches); }
 function libraryTypeFilter() { return libSplitAllowed() ? currentLibraryFilter : 'all'; }
 function markLibraryTypeButtons() {
@@ -7057,12 +7099,27 @@ function renderLibrarySection(containerId = "libraryCategories", inputId = "libr
 
     const visPrefs = getLibraryVisibilityPrefs();
 
+    // v1.0.21 (Hanu): Stopped watching comes right after Up to date, and
+    // Finished and Coming soon are each split into films and shows.
+    const isMv = i => i.type === 'movie';
+    function libraryGroupsInOrder() {
+        return {
+            "Continue watching": inProgress,
+            "Up to date": upToDate,
+            "Stopped watching": stopped,
+            "Finished | Movies": finished.filter(isMv),
+            "Finished | Shows": finished.filter(i => !isMv(i)),
+            "Not started": unwatched,
+            "Coming soon | Movies": comingSoon.filter(isMv),
+            "Coming soon | Shows": comingSoon.filter(i => !isMv(i))
+        };
+    }
     // v1.0.8 (Hanu): shows and films stay together, grouped by where you
     // are with them again, each group a grid with the last watched first.
     let html = "";
     const S = applyLibrarySort;
     if (containerId === "libraryCategories" && libraryGroupView) {
-        const groups = { "Continue watching": inProgress, "Up to date": upToDate, "Finished": finished, "Stopped watching": stopped, "Not started": unwatched, "Coming soon": comingSoon };
+        const groups = libraryGroupsInOrder();
         const list = groups[libraryGroupView];
         if (list && list.length) {
             setInnerHTMLIfChanged(container, `<button class="br-back" type="button" onclick="closeLibraryGroup()"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Library</button>` + renderCategoryBlock(libraryGroupView, S(list)));
@@ -7070,12 +7127,7 @@ function renderLibrarySection(containerId = "libraryCategories", inputId = "libr
         }
         libraryGroupView = null;
     }
-    if (inProgress.length > 0) html += renderCategoryBlock("Continue watching", S(inProgress));
-    if (upToDate.length > 0) html += renderCategoryBlock("Up to date", S(upToDate));
-    if (finished.length > 0 && visPrefs.showFinished) html += renderCategoryBlock("Finished", S(finished));
-    if (stopped.length > 0 && visPrefs.showStopped) html += renderCategoryBlock("Stopped watching", S(stopped));
-    if (unwatched.length > 0 && visPrefs.showUnwatched) html += renderCategoryBlock("Not started", S(unwatched));
-    if (comingSoon.length > 0) html += renderCategoryBlock("Coming soon", S(comingSoon));
+    Object.entries(libraryGroupsInOrder()).forEach(([title, list]) => { if (list.length > 0) html += renderCategoryBlock(title, S(list)); });
 
     if (!html) {
         // Everything the query matched is inside a category the person has
@@ -7754,7 +7806,7 @@ function renderUpcomingBuckets(container, entries) {
             ? `S${e.episode.season} · E${e.episode.number}${e.episode.title ? ` · ${escapeHTML(e.episode.title)}` : ''}`
             : `Film${it.year ? ` · ${escapeHTML(it.year)}` : ''}`;
         return `
-            <div class="up-card" role="listitem" tabindex="0" data-id="${it.id}" onclick="openUpcomingEntry(event, '${it.id}', '${e.type === 'tv' ? e.episode.id : ''}')" aria-label="${escapeHTML(it.title)}, ${escapeHTML(when)}">
+            <div class="up-card" role="listitem" tabindex="0" data-id="${it.id}" data-type="${e.type === 'movie' ? 'movie' : 'tv'}" data-title="${escapeHTML(String(it.title || '').toLowerCase())}" onclick="openUpcomingEntry(event, '${it.id}', '${e.type === 'tv' ? e.episode.id : ''}')" aria-label="${escapeHTML(it.title)}, ${escapeHTML(when)}">
                 <div class="up-card-pic">
                     ${img ? `<img src="${escapeHTML(img)}" alt="" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'">` : ''}
                     ${e.type === 'movie' ? `<span class="up-tile-tag">Film</span>` : ''}
@@ -7765,7 +7817,7 @@ function renderUpcomingBuckets(container, entries) {
             </div>`;
     };
 
-    const dayHTML = `<div class="up-cards" role="list">${entries.map(tile).join("")}</div>`;
+    const dayHTML = `<div class="up-cards" role="list">${entries.map(tile).join("")}</div><div id="upcomingNoMatch" hidden></div>`;
 
     setInnerHTMLIfChanged(container, `
         <div class="up-v2">
@@ -7777,9 +7829,18 @@ function renderUpcomingBuckets(container, entries) {
                         <div class="up-kicker">next release</div>
                         <h2 class="home-un-title" role="button" tabindex="0" onclick="openDetails('${next.item.id}')">${escapeHTML(next.item.title)}<span class="nv-accent">${whenWord === "out today" ? "Out today." : whenWord === "tomorrow" ? "Out tomorrow." : whenWord.startsWith("in ") ? `Out ${whenWord}.` : "Date to come."}</span></h2>
                         <div class="home-un-sub">${nextMeta}${isNaN(nd) ? "" : ` · ${escapeHTML(nd.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" }))}`}</div>
-                        <div class="home-un-actions">
-                            <button class="home-un-btn primary" type="button" onclick="openUpcomingEntry(event, '${next.item.id}', '${next.type === 'tv' ? next.episode.id : ''}')">${next.type === 'tv' ? 'Episode details' : 'Film details'}</button>
-                            ${next.type === 'tv' ? `<button class="home-un-btn" type="button" onclick="openDetails('${next.item.id}')">Show details</button>` : ""}
+                        <div class="up-top-search">
+                            <div class="search-box">
+                                <svg class="icon search-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+                                <input id="upcomingSearchInput" type="text" inputmode="search" placeholder="Search upcoming..." autocomplete="off" enterkeyhint="search" aria-label="Search upcoming" oninput="onUpcomingSearchInput(this.value)">
+                                <button class="search-clear-btn" type="button" onclick="clearSearch('upcomingSearchInput')" aria-label="Clear search">
+                                    <svg class="icon icon-small" viewBox="0 0 24 24"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>
+                                </button>
+                            </div>
+                            <div class="lib-type-btns">
+                                <button class="home-un-btn" id="upBtnTv" type="button" aria-pressed="false" onclick="toggleUpcomingType('tv')">Shows</button>
+                                <button class="home-un-btn" id="upBtnMovie" type="button" aria-pressed="false" onclick="toggleUpcomingType('movie')">Movies</button>
+                            </div>
                         </div>
                     </div>
                     <div class="up-stats home-stats up-stats-3">
@@ -7794,6 +7855,52 @@ function renderUpcomingBuckets(container, entries) {
                 ${cinemaHTML}
             </div>
         </div>`);
+    applyUpcomingFilters();
+}
+
+// v1.0.21 (Hanu): Upcoming has a search bar like Library and Explore, and on
+// computers Shows and Movies buttons at its right (tap the lit one to see
+// both again). The list is filtered in place, so typing never redraws it.
+let upcomingQuery = "";
+let upcomingTypeFilterValue = 'all';
+function upcomingTypeFilter() { return libSplitAllowed() ? upcomingTypeFilterValue : 'all'; }
+function onUpcomingSearchInput(value) {
+    upcomingQuery = String(value || "");
+    const input = document.getElementById("upcomingSearchInput");
+    if (input && input.parentElement) input.parentElement.classList.toggle("has-text", !!upcomingQuery.length);
+    applyUpcomingFilters();
+}
+function toggleUpcomingType(id) {
+    if (!libSplitAllowed()) return;
+    upcomingTypeFilterValue = upcomingTypeFilterValue === id ? 'all' : id;
+    applyUpcomingFilters();
+}
+function applyUpcomingFilters() {
+    const input = document.getElementById("upcomingSearchInput");
+    if (input && input.value !== upcomingQuery) input.value = upcomingQuery;
+    if (input && input.parentElement) input.parentElement.classList.toggle("has-text", !!upcomingQuery.length);
+    const f = upcomingTypeFilter();
+    const tv = document.getElementById("upBtnTv"), mv = document.getElementById("upBtnMovie");
+    if (tv) { tv.classList.toggle("primary", f === 'tv'); tv.setAttribute("aria-pressed", f === 'tv' ? "true" : "false"); }
+    if (mv) { mv.classList.toggle("primary", f === 'movie'); mv.setAttribute("aria-pressed", f === 'movie' ? "true" : "false"); }
+    const q = upcomingQuery.trim().toLowerCase();
+    const cards = [...document.querySelectorAll("#upcomingCategories .up-card")];
+    let shown = 0;
+    cards.forEach(c => {
+        const ok = (f === 'all' || c.dataset.type === f) && (!q || (c.dataset.title || "").includes(q));
+        c.hidden = !ok;
+        if (ok) shown++;
+    });
+    const none = document.getElementById("upcomingNoMatch");
+    if (none) {
+        const empty = cards.length && !shown;
+        none.hidden = !empty;
+        none.innerHTML = empty ? emptyState("No matches", q ? "Nothing coming up matches that search." : (f === 'movie' ? "No films are coming up." : "No shows are coming up.")) : "";
+    }
+}
+if (LIB_SPLIT_MQ) {
+    const onUpSplit = () => { try { applyUpcomingFilters(); } catch (e) {} };
+    if (LIB_SPLIT_MQ.addEventListener) LIB_SPLIT_MQ.addEventListener("change", onUpSplit); else if (LIB_SPLIT_MQ.addListener) LIB_SPLIT_MQ.addListener(onUpSplit);
 }
 
 // v1.13.2: shows in your library that are coming back but have no dated
@@ -8635,7 +8742,7 @@ async function openSharedEpisode(showTmdbId, epId) {
 async function shareCurrentItem() {
     if (!currentItem || !currentItem.tmdbId) return;
 
-    const kind = currentItem.type === 'movie' ? 'movie' : 'TV show';
+    const kind = currentItem.type === 'movie' ? 'movie' : 'show';
     const type = currentItem.type === 'movie' ? 'movie' : 'tv';
     const deepLink = `${NOVAWATCH_APP_URL}?share_type=${type}&share_id=${currentItem.tmdbId}`;
 
@@ -10767,7 +10874,7 @@ async function checkForUpdatesFromSettings() {
     if (line) line.textContent = "Checking…";
     await checkForAppUpdate();
     // If a newer build exists the page reloads itself; still here means current.
-    setTimeout(() => { if (line) line.textContent = `You're on the latest version (v${APP_VERSION}).`; }, 900);
+    setTimeout(() => { if (line) line.textContent = "You're on the latest version."; }, 900);
 }
 
 function openInstallInstructions() {
@@ -11012,7 +11119,7 @@ function updateSidebarExtras() {
             label = "Try something new";
             it = { title: t.title || t.name };
             poster = t.poster_path ? `https://image.tmdb.org/t/p/w185${t.poster_path}` : '';
-            sub = (t.media_type === 'movie' ? 'Movie' : 'TV show') + ' · Trending';
+            sub = (t.media_type === 'movie' ? 'Movie' : 'Show') + ' · Trending';
         }
         const html = `
             <div class="sidebar-label">${label}</div>
@@ -11140,7 +11247,7 @@ window.addEventListener("load", () => {
    update never throws away half-written input - it applies as soon as
    they leave it.
 ========================================================= */
-const APP_BUILD = "2026-12-21.3";
+const APP_BUILD = "2026-12-21.4";
 let updatePending = false;
 let reloadingForUpdate = false;
 
