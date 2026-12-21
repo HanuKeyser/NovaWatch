@@ -4352,9 +4352,9 @@ html:not(#nv-b) .ex-home > .ex-grid:first-child { margin-top: 0 !important; }
    indicator, still inside the safe area; pages end the same distance
    above it as before. */
 @media (max-width: 1023px) {
-    html:not(#nv-b) .bottom-nav { bottom: max(10px, calc(env(safe-area-inset-bottom, 0px) - 6px)) !important; }
-    html:not(#nv-b) :is(.lib-body, .up-body, .home-body, .disc-body) { padding-bottom: calc(100px + max(10px, calc(env(safe-area-inset-bottom, 0px) - 6px)) - 10px) !important; }
-    html:not(#nv-b) #settingsModal .sv-body { padding-bottom: calc(100px + max(10px, calc(env(safe-area-inset-bottom, 0px) - 6px)) - 10px) !important; }
+    html:not(#nv-b) .bottom-nav { bottom: max(8px, calc(env(safe-area-inset-bottom, 0px) - 12px)) !important; }
+    html:not(#nv-b) :is(.lib-body, .up-body, .home-body, .disc-body) { padding-bottom: calc(100px + max(8px, calc(env(safe-area-inset-bottom, 0px) - 12px)) - 8px) !important; }
+    html:not(#nv-b) #settingsModal .sv-body { padding-bottom: calc(100px + max(8px, calc(env(safe-area-inset-bottom, 0px) - 12px)) - 8px) !important; }
 }
 
 /* v1.0.18 (Hanu): Profile matches Home, Upcoming, Library and Explore.
@@ -4378,3 +4378,92 @@ html:not(#nv-b) #profilePeople #peopleBody > .ppl-sec { margin-top: 0 !important
     html:not(#nv-b) #profilePeople #peopleBody > .ppl-sec:has(.ppl-watch-grid) { grid-column: 1 / -1; order: -1; }
 }
 html:not(#nv-b) #settingsModal #profilePeople + .sv-sections { margin-top: 28px !important; }
+
+/* v1.0.19 (Hanu): Explore's "Find something new" heading sits exactly where
+   "Continue watching" sits on Home and Library, with the same accent bar. */
+html:not(#nv-b) .ex-home > .ex-label { margin: 0 0 16px !important; }
+html:not(#nv-b) .ex-home > .ex-label + .ex-grid { margin-top: 0 !important; }
+html:not(#nv-b) .ex-home { gap: 0 !important; }
+/* Library's group headings get the same accent bar as Home and Explore. */
+html:not(#nv-b) #libraryCategories .category-title::before { content: "" !important; display: inline-block !important; width: 14px !important; height: 2px !important; margin: 0 1px 0 0 !important; background: var(--gf-accent) !important; }
+
+/* v1.0.19 (Hanu): Profile's top matches the other four - no picture on the
+   right; your picture is a small circle in the Edit profile button. Every
+   profile picture is a circle, with no pencil badge. */
+html:not(#nv-b) #settingsModal .sv-top-avatar { display: none !important; }
+html:not(#nv-b) .avatar-edit-badge { display: none !important; }
+html:not(#nv-b) #settingsModal .home-un-btn .sv-btn-av {
+    width: 26px !important; height: 26px !important; min-width: 26px; border-radius: 50% !important; font-size: 12px !important;
+    margin: 0 9px 0 -6px !important; box-shadow: none !important; display: inline-grid !important; place-items: center; overflow: hidden; flex: none;
+}
+html:not(#nv-b) :is(.large-avatar, #sidebarAvatar, .sidebar-account-avatar, .avatar-picker-option, .ppl-av, .pp-av, .person-av),
+html:not(#nv-b) :is(.large-avatar, #sidebarAvatar, .sidebar-account-avatar, .avatar-picker-option) img { border-radius: 50% !important; }
+html:not(#nv-b) #settingsModal .home-un-btn.primary { display: inline-flex !important; align-items: center !important; }
+
+/* Edit profile window: Picture and Backdrop sections. */
+html:not(#nv-b) #avatarPickerModal .ap-label { margin: 22px 0 14px !important; }
+html:not(#nv-b) #avatarPickerModal .ap-label:first-of-type { margin-top: 8px !important; }
+html:not(#nv-b) .ap-bd-note { font: 400 14px/1.5 var(--nv-body); color: var(--gf-sub); margin: 0 0 14px; }
+html:not(#nv-b) .ap-bd-now { display: flex; align-items: center; gap: 14px; margin: 0 0 14px; }
+html:not(#nv-b) .ap-bd-now img { width: 96px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; flex: none; }
+html:not(#nv-b) .ap-bd-now-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+html:not(#nv-b) .ap-bd-now-text b { font: 600 14.5px var(--nv-body); color: var(--gf-text); }
+html:not(#nv-b) .ap-bd-now-text span { font: 400 13px var(--nv-body); color: var(--gf-sub); }
+html:not(#nv-b) .ap-bd-reset { border: 0; background: rgba(255,255,255,.08); color: var(--gf-text); font: 600 13px var(--nv-body); border-radius: 10px; padding: 9px 12px; cursor: pointer; flex: none; }
+html:not(#nv-b) #avatarPickerModal .ap-bd-search { margin: 0 0 14px !important; width: 100% !important; max-width: none !important; }
+html:not(#nv-b) .ap-bd-list { display: flex; flex-direction: column; gap: 4px; }
+html:not(#nv-b) .ap-bd-title { display: flex; align-items: center; gap: 14px; width: 100%; padding: 6px 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; font: inherit; }
+html:not(#nv-b) .ap-bd-title img { width: 96px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; flex: none; }
+html:not(#nv-b) .ap-bd-title-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+html:not(#nv-b) .ap-bd-title-text b { font: 600 14.5px var(--nv-body); color: var(--gf-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html:not(#nv-b) .ap-bd-title-text span { font: 400 13px var(--nv-body); color: var(--gf-sub); }
+html:not(#nv-b) .ap-bd-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 600px) { html:not(#nv-b) .ap-bd-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+html:not(#nv-b) .ap-bd-pick { padding: 0; border: 0; background: none; cursor: pointer; border-radius: 10px; overflow: hidden; aspect-ratio: 16 / 9; position: relative; }
+html:not(#nv-b) .ap-bd-pick img { width: 100%; height: 100%; object-fit: cover; display: block; }
+html:not(#nv-b) .ap-bd-pick.selected::after { content: ""; position: absolute; right: 8px; bottom: 8px; width: 26px; height: 26px; border-radius: 50%;
+    background: #3567E8 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 15px no-repeat; }
+html:not(#nv-b) .ap-bd-skel { aspect-ratio: 16 / 9; border-radius: 10px; }
+html:not(#nv-b) .ap-bd-back { margin: 0 0 14px !important; display: inline-flex !important; }
+
+/* v1.0.19 (Hanu): your round picture sits just above "Your profile", in the
+   space every page top already has, so the words and buttons stay where they
+   are on the other four pages. Tap it to edit your profile. */
+html:not(#nv-b) #settingsModal .sv-top-avatar {
+    display: block !important; position: absolute !important; left: 0 !important; right: auto !important; top: auto !important;
+    bottom: calc(100% + 14px) !important; margin: 0 !important; padding: 0 !important; background: none !important;
+    border-radius: 50% !important; cursor: pointer;
+}
+html:not(#nv-b) #settingsModal .sv-top-avatar .large-avatar { width: 56px !important; height: 56px !important; border-radius: 50% !important; font-size: 22px !important; }
+@media (min-width: 1024px) { html:not(#nv-b) #settingsModal .sv-top-avatar .large-avatar { width: 72px !important; height: 72px !important; font-size: 28px !important; } }
+html:not(#nv-b) #settingsModal .home-upnext > .up-kicker,
+html:not(#nv-b) #settingsModal .home-upnext > .sv-top-name { padding-right: 0 !important; }
+html:not(#nv-b) #settingsModal .home-un-btn .sv-btn-av { display: none !important; }
+/* Phones have no room above "Your profile", so there the picture sits at the
+   right of your name, at the top of the block. */
+@media (max-width: 1023px) {
+    html:not(#nv-b) #settingsModal .sv-top-avatar { bottom: auto !important; top: 8px !important; right: 0 !important; left: auto !important; }
+    html:not(#nv-b) #settingsModal .home-upnext > .up-kicker { padding-right: 68px !important; }
+    html:not(#nv-b) #settingsModal #settingsName { display: block !important; max-width: calc(100% - 68px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+/* Computers: the same place as phones, at the right of your name. */
+@media (min-width: 1024px) {
+    html:not(#nv-b) #settingsModal .home-upnext { width: fit-content !important; max-width: 100%; padding-right: 104px !important; box-sizing: border-box; }
+    html:not(#nv-b) #settingsModal .sv-top-avatar { bottom: auto !important; top: 14px !important; right: 0 !important; left: auto !important; }
+}
+@media (max-width: 1023px) {
+    html:not(#nv-b) #settingsModal .home-upnext { width: fit-content !important; max-width: 100%; padding-right: 72px !important; box-sizing: border-box; }
+    html:not(#nv-b) #settingsModal .home-upnext > .up-kicker { padding-right: 0 !important; }
+    html:not(#nv-b) #settingsModal #settingsName { max-width: 100%; }
+}
+
+/* v1.0.19 (Hanu): on computers, Shows and Movies buttons sit at the right of
+   the Library search bar; the lit one is blue like Home's main button.
+   Phones keep shows and films together, with no buttons. */
+html:not(#nv-b) .lib-type-btns { display: none; }
+@media (min-width: 1024px) {
+    html:not(#nv-b) #libraryPage .library-toolbar.lib-top-search { display: flex !important; align-items: center; gap: 10px; }
+    html:not(#nv-b) #libraryPage .library-toolbar.lib-top-search > .search-box { flex: 1 1 auto; min-width: 0; margin: 0 !important; }
+    html:not(#nv-b) .lib-type-btns { display: flex; gap: 10px; flex: none; }
+    html:not(#nv-b) .lib-type-btns .home-un-btn { height: 48px !important; min-height: 48px !important; margin: 0 !important; padding: 0 22px !important; }
+}

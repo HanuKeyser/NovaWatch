@@ -1,3 +1,13 @@
+# NovaWatch — v1.0.19
+
+- **Edit profile** – Change your picture and your backdrop in one place. Search for any show or film and pick one of its backdrops to sit behind your profile.
+- **Round pictures** – Every profile picture is a circle, with no pencil. Yours sits beside your name in Profile.
+- **A tidier Profile** – Requests, following and followers are one People list, and your account, data and app details are one section. How it works is now in Questions & answers.
+- **Shows and Movies on computers** – Two buttons at the right of the Library search show just your shows or just your films. Tap the lit one to see both again. Phones keep them together.
+- **Every Library group shows** – The Library display setting is gone, so all your groups always show.
+- **Find something new** – Explore has a heading in the same place as Continue watching on Home and Library.
+- **Lower tab bar** – On phones the tab bar sits a little lower again, still clear of the home indicator.
+
 # NovaWatch — v1.0.18
 
 - **A new Profile** – Profile now looks like the rest of the app: your hours, episodes and films under your name, Awards beside Change picture, and clear sections of rows for People, your app, your account and more.

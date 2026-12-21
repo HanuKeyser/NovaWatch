@@ -58,7 +58,7 @@ const TMDB_API_KEY = "c8dc4239290060d91afd45c40d8182b7";
 // release is cut. Displayed with a "v" prefix in Settings (see below) -
 // full semver-style "1.0.0" rather than a bare major version, since that
 // reads as the more polished, deliberate release number it's meant to be.
-const APP_VERSION = "1.0.18";
+const APP_VERSION = "1.0.19";
 // Derived from the page's actual current origin rather than hardcoded, so
 // this can never silently mismatch whatever domain/subdomain variant the
 // site is really being served from (e.g. bare novawatch.site vs
@@ -342,9 +342,96 @@ function renderAvatarPickerGrid() {
     `).join('');
 }
 
+// v1.0.19 (Hanu): your Profile backdrop - search any film or show, pick any
+// of its backdrops. Stored on your own profile (only you can read it).
+const BACKDROP_PATH_RE = /^\/[A-Za-z0-9_-]+\.(jpg|jpeg|png|webp)$/;
+let backdropSearchTimer = null, backdropSearchToken = 0;
+function profileBackdropPath() {
+    const p = state.profiles && state.profiles[0] && state.profiles[0].profileBackdrop;
+    return p && BACKDROP_PATH_RE.test(p) ? p : null;
+}
+function renderBackdropCurrent() {
+    const box = document.getElementById("profileBackdropCurrent");
+    if (!box) return;
+    const path = profileBackdropPath();
+    box.innerHTML = path
+        ? `<div class="ap-bd-now"><img src="https://image.tmdb.org/t/p/w300${path}" alt="" decoding="async"><span class="ap-bd-now-text"><b>Your backdrop</b><span>Search below to pick another.</span></span><button class="ap-bd-reset" type="button" onclick="setProfileBackdrop(null)">Use last watched</button></div>`
+        : `<p class="ap-bd-note">Your last watched show is shown until you pick a backdrop. Search any film or show below.</p>`;
+}
+function onBackdropSearchInput(value) {
+    clearTimeout(backdropSearchTimer);
+    const q = String(value || "").trim();
+    const out = document.getElementById("backdropResults");
+    if (!q) { backdropSearchToken++; if (out) out.innerHTML = ""; return; }
+    backdropSearchTimer = setTimeout(() => searchBackdropTitles(q), 250);
+}
+async function searchBackdropTitles(q) {
+    const out = document.getElementById("backdropResults");
+    if (!out) return;
+    const token = ++backdropSearchToken;
+    try {
+        const d = await tmdbJSON(`search/multi?query=${encodeURIComponent(q)}&include_adult=false`);
+        if (token !== backdropSearchToken) return;
+        const items = (d.results || []).filter(x => (x.media_type === "tv" || x.media_type === "movie") && x.backdrop_path).slice(0, 12);
+        out.innerHTML = items.length ? `<div class="ap-bd-list">${items.map(x => {
+            const title = x.media_type === "movie" ? x.title : x.name;
+            const year = String((x.media_type === "movie" ? x.release_date : x.first_air_date) || "").slice(0, 4);
+            return `<button class="ap-bd-title" type="button" onclick="showTitleBackdrops('${x.media_type}', ${Number(x.id)}, this.dataset.title)" data-title="${escapeHTML(title || "")}">
+                <img src="https://image.tmdb.org/t/p/w300${x.backdrop_path}" alt="" loading="lazy" decoding="async">
+                <span class="ap-bd-title-text"><b>${escapeHTML(title || "")}</b><span>${[year, x.media_type === "movie" ? "Film" : "TV show"].filter(Boolean).join(" · ")}</span></span>
+            </button>`;
+        }).join("")}</div>` : `<p class="ap-bd-note">Nothing matches. Try another title.</p>`;
+    } catch (e) {
+        if (token === backdropSearchToken) out.innerHTML = `<p class="ap-bd-note">Couldn't search right now. Check your connection and try again.</p>`;
+    }
+}
+async function showTitleBackdrops(type, id, title) {
+    const out = document.getElementById("backdropResults");
+    if (!out || !/^(tv|movie)$/.test(type)) return;
+    const token = ++backdropSearchToken;
+    out.innerHTML = `<div class="ap-bd-grid">${Array.from({ length: 6 }, () => `<div class="skeleton ap-bd-skel"></div>`).join("")}</div>`;
+    try {
+        const d = await tmdbJSON(`${type}/${Number(id)}/images?include_image_language=null,en,xx`);
+        if (token !== backdropSearchToken) return;
+        const list = (d.backdrops || []).filter(b => b.file_path && BACKDROP_PATH_RE.test(b.file_path))
+            .sort((a, b) => (b.vote_average || 0) - (a.vote_average || 0)).slice(0, 30);
+        const current = profileBackdropPath();
+        out.innerHTML = `<button class="br-back ap-bd-back" type="button" onclick="searchBackdropTitles(document.getElementById('backdropSearchInput').value.trim())"><svg class="icon" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>${escapeHTML(title || "Results")}</button>`
+            + (list.length ? `<div class="ap-bd-grid">${list.map(b => `<button class="ap-bd-pick ${b.file_path === current ? "selected" : ""}" type="button" onclick="setProfileBackdrop('${b.file_path}')" aria-label="Use this backdrop"><img src="https://image.tmdb.org/t/p/w300${b.file_path}" alt="" loading="lazy" decoding="async"></button>`).join("")}</div>`
+                : `<p class="ap-bd-note">This title has no backdrops yet.</p>`);
+    } catch (e) {
+        if (token === backdropSearchToken) out.innerHTML = `<p class="ap-bd-note">Couldn't load backdrops right now. Check your connection and try again.</p>`;
+    }
+}
+async function setProfileBackdrop(path) {
+    if (path && !BACKDROP_PATH_RE.test(path)) return;
+    if (!state.profiles || !state.profiles[0]) return;
+    if (path) state.profiles[0].profileBackdrop = path;
+    else delete state.profiles[0].profileBackdrop;
+    document.querySelectorAll(".ap-bd-pick").forEach(b => b.classList.toggle("selected", !!path && b.getAttribute("onclick").includes(path)));
+    renderBackdropCurrent();
+    try { applyProfileBackdrop(); } catch (e) {}
+    try { await saveUserProfile(); } catch (e) {}
+}
+function applyProfileBackdrop() {
+    const glow = document.getElementById("settingsBackdrop");
+    if (!glow) return;
+    const own = profileBackdropPath();
+    let url;
+    if (own) url = `url("https://image.tmdb.org/t/p/w1280${own}")`;
+    else {
+        const lib = (state.library || []).filter(i => i.backdrop || i.poster);
+        const last = lib.slice().sort((a, b) => (libItemLastWatched(b) || 0) - (libItemLastWatched(a) || 0))[0];
+        const pic = last && (last.backdrop || last.poster);
+        url = pic ? `url("${String(tmdbThumb(pic, 'w780')).replace(/"/g, "")}")` : "none";
+    }
+    if (glow.style.backgroundImage !== url) glow.style.backgroundImage = url;
+}
+
 function openAvatarPicker() {
     const modal = document.getElementById('avatarPickerModal');
     renderAvatarPickerGrid();
+    renderBackdropCurrent();
     if (modal.classList.contains('open')) return;
     modal.classList.add('open');
     lockBodyScroll('avatarPickerModal');
@@ -750,13 +837,9 @@ const LIBRARY_VISIBILITY_KEY = "novawatch-libraryVisibility";
 const DEFAULT_LIBRARY_VISIBILITY = { showFinished: true, showStopped: true, showUnwatched: true };
 
 function getLibraryVisibilityPrefs() {
-    try {
-        const raw = localStorage.getItem(LIBRARY_VISIBILITY_KEY);
-        if (!raw) return { ...DEFAULT_LIBRARY_VISIBILITY };
-        return { ...DEFAULT_LIBRARY_VISIBILITY, ...JSON.parse(raw) };
-    } catch (e) {
-        return { ...DEFAULT_LIBRARY_VISIBILITY };
-    }
+    // v1.0.19: Library display setting removed - every group always shows.
+    try { localStorage.removeItem(LIBRARY_VISIBILITY_KEY); } catch (e) {}
+    return { ...DEFAULT_LIBRARY_VISIBILITY };
 }
 
 function setLibraryVisibilityPref(key, value) {
@@ -2919,12 +3002,7 @@ function prepareSettingsPage() {
     // v1.0.5: like Home, the picture of a show you watched last glows
     // behind the top.
     try {
-        const glow = document.getElementById("settingsBackdrop");
-        const lib = (state.library || []).filter(i => i.backdrop || i.poster);
-        const last = lib.slice().sort((a, b) => (libItemLastWatched(b) || 0) - (libItemLastWatched(a) || 0))[0];
-        const pic = last && (last.backdrop || last.poster);
-        const url = pic ? `url("${String(tmdbThumb(pic, 'w780')).replace(/"/g, "")}")` : "none";
-        if (glow && glow.style.backgroundImage !== url) glow.style.backgroundImage = url;
+        applyProfileBackdrop();
         const handleAccent = document.getElementById("settingsHandleAccent");
         if (handleAccent) handleAccent.textContent = profileSinceAccent();
     } catch (e) {}
@@ -5055,7 +5133,8 @@ function exploreMixedList(data) {
 function exploreHomeHTML(data) {
     const items = exploreMixedList(data);
     if (!items.length) return `<div class="ex-home">${emptyState("Nothing to show yet", "Check your connection and try again.", { label: "Try again", onclick: "exploreHomeData = null; renderExploreHome(false)" }, 'search')}</div>`;
-    return `<div class="ex-home"><div class="ex-grid" role="list">${items.map(exploreTileHTML).join("")}</div></div>`;
+    // v1.0.19 (Hanu): a heading above the grid, like "Continue watching" on Home and Library.
+    return `<div class="ex-home"><div class="up-label home-label ex-label">Find something new</div><div class="ex-grid" role="list">${items.map(exploreTileHTML).join("")}</div></div>`;
 }
 async function renderExploreHome(scrollTop) {
     const list = document.getElementById("searchResultsList");
@@ -5078,7 +5157,7 @@ async function renderExploreHome(scrollTop) {
     if (exploreHomeData && Date.now() - exploreHomeData.at < 10 * 60 * 1000) {
         setInnerHTMLIfChanged(list, exploreHomeHTML(exploreHomeData));
     } else {
-        if (!list.querySelector(".ex-home")) list.innerHTML = `<div class="ex-home"><div class="ex-grid">${Array.from({ length: 15 }, () => `<div class="mq-tile"><div class="skeleton mq-skel"></div></div>`).join("")}</div></div>`;
+        if (!list.querySelector(".ex-home")) list.innerHTML = `<div class="ex-home"><div class="up-label home-label ex-label">Find something new</div><div class="ex-grid">${Array.from({ length: 15 }, () => `<div class="mq-tile"><div class="skeleton mq-skel"></div></div>`).join("")}</div></div>`;
         const data = await loadExploreHome();
         if (token !== exploreHomeToken || currentDiscoverCategory !== 'home' || document.getElementById("onlineSearchInput").value.trim()) return;
         setInnerHTMLIfChanged(list, exploreHomeHTML(data));
@@ -6736,6 +6815,29 @@ function renderLibraryControls() {
     `).join('');
 }
 
+// v1.0.19 (Hanu): on computers, Shows and Movies buttons beside the Library
+// search show just one kind; tapping the lit one shows both again. Phones
+// always show shows and films together.
+const LIB_SPLIT_MQ = window.matchMedia ? window.matchMedia("(min-width: 1024px)") : null;
+function libSplitAllowed() { return !!(LIB_SPLIT_MQ && LIB_SPLIT_MQ.matches); }
+function libraryTypeFilter() { return libSplitAllowed() ? currentLibraryFilter : 'all'; }
+function markLibraryTypeButtons() {
+    const f = libraryTypeFilter();
+    const tv = document.getElementById("libBtnTv"), mv = document.getElementById("libBtnMovie");
+    if (tv) { tv.classList.toggle("primary", f === 'tv'); tv.setAttribute("aria-pressed", f === 'tv' ? "true" : "false"); }
+    if (mv) { mv.classList.toggle("primary", f === 'movie'); mv.setAttribute("aria-pressed", f === 'movie' ? "true" : "false"); }
+}
+if (LIB_SPLIT_MQ) {
+    const onLibSplit = () => { try { markLibraryTypeButtons(); if (typeof renderLibrarySection === "function" && document.getElementById("libraryPage")) renderLibrarySection(); } catch (e) {} };
+    if (LIB_SPLIT_MQ.addEventListener) LIB_SPLIT_MQ.addEventListener("change", onLibSplit); else if (LIB_SPLIT_MQ.addListener) LIB_SPLIT_MQ.addListener(onLibSplit);
+}
+function toggleLibraryType(id) {
+    if (!libSplitAllowed()) return;
+    currentLibraryFilter = currentLibraryFilter === id ? 'all' : id;
+    markLibraryTypeButtons();
+    renderLibrarySection();
+}
+
 function setLibraryFilter(id) {
     currentLibraryFilter = 'all';
     try { localStorage.setItem(LIBRARY_FILTER_KEY, currentLibraryFilter); } catch (e) {}
@@ -6882,8 +6984,9 @@ function renderLibrarySection(containerId = "libraryCategories", inputId = "libr
     const query = searchInput ? searchInput.value.trim().toLowerCase() : "";
 
     let items = state.library;
-    if (currentLibraryFilter === 'tv') items = items.filter(i => i.type === 'tv' || !i.type);
-    else if (currentLibraryFilter === 'movie') items = items.filter(i => i.type === 'movie');
+    const typeFilter = libraryTypeFilter();
+    if (typeFilter === 'tv') items = items.filter(i => i.type === 'tv' || !i.type);
+    else if (typeFilter === 'movie') items = items.filter(i => i.type === 'movie');
     if (query) {
         items = items.filter(item => item.title.toLowerCase().includes(query));
     }
@@ -6899,12 +7002,12 @@ function renderLibrarySection(containerId = "libraryCategories", inputId = "libr
         // ARE titles and the search just didn't match any of them.
         if (query) {
             setInnerHTMLIfChanged(container, emptyState("No matches", "Nothing in your library matches that search."));
-        } else if (currentLibraryFilter === 'tv' || currentLibraryFilter === 'movie') {
+        } else if (typeFilter === 'tv' || typeFilter === 'movie') {
             // Distinguishes "you have no movies" from "your library is
             // empty" - claiming the whole library is empty while a filter
             // is hiding 119 shows would be plainly wrong.
-            const label = currentLibraryFilter === 'movie' ? 'movies' : 'TV shows';
-            setInnerHTMLIfChanged(container, emptyState(`No ${label === 'movies' ? 'Movies' : 'TV Shows'} Yet`, `You haven't added any ${label} to your library.`, { label: "Browse Explore", onclick: "showPage('discover', null, true)" }));
+            const label = typeFilter === 'movie' ? 'movies' : 'shows';
+            setInnerHTMLIfChanged(container, emptyState(`No ${label} yet`, `You haven't added any ${label} to your library.`, { label: "Browse Explore", onclick: "showPage('discover', null, true)" }));
         } else {
             setInnerHTMLIfChanged(container, emptyState("Your library is empty", "Shows and films you add will show up here.", { label: "Browse Explore", onclick: "showPage('discover', null, true)" }));
         }
@@ -6975,7 +7078,7 @@ function renderLibrarySection(containerId = "libraryCategories", inputId = "libr
         // Everything the query matched is inside a category the person has
         // hidden in Library Display - so say that, rather than "nothing
         // matched", which would send them looking for a typo.
-        html = emptyState("Nothing to show", "Everything here is in a group you've hidden. You can turn it back on in Profile under Library display.");
+        html = emptyState("Nothing to show", "Nothing in your library matches this yet.");
     }
 
     setInnerHTMLIfChanged(container, html);
@@ -8149,6 +8252,10 @@ function updateHomeUI() {
 
     const settingsAvatarEl = document.getElementById("settingsAvatar");
     renderAvatarInto(settingsAvatarEl, initial);
+    // v1.0.19: your picture sits in the Edit profile button, so Profile's top
+    // has the same layout as the other pages.
+    const btnAv = document.getElementById("settingsBtnAvatar");
+    if (btnAv) renderAvatarInto(btnAv, initial);
 
     // Only cache once there's real, authoritative data worth caching -
     // never for the signed-out/"Guest" pass through this same function,
@@ -11030,7 +11137,7 @@ window.addEventListener("load", () => {
    update never throws away half-written input - it applies as soon as
    they leave it.
 ========================================================= */
-const APP_BUILD = "2026-12-21.1";
+const APP_BUILD = "2026-12-21.2";
 let updatePending = false;
 let reloadingForUpdate = false;
 
@@ -11708,23 +11815,6 @@ async function renderPeople() {
 
     const me = auth.currentUser.uid;
     const myProfile = peopleCache[me];
-    const nothingYet = !pendingIn.length && !following.length && !followers.length;
-    const ic = (path) => `<span class="ppl-step-ic"><svg class="icon" viewBox="0 0 24 24">${path}</svg></span>`;
-    const howHTML = nothingYet ? `
-        <div class="ppl-step">${ic('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>')}<span class="ppl-text"><b>Search for a friend</b><span>Type @ and their username in Explore's search.</span></span></div>
-        <div class="ppl-step">${ic('<circle cx="10" cy="8" r="3.5"/><path d="M3.5 20c.8-3.6 3.4-5.5 6.5-5.5 1.6 0 3 .5 4.1 1.4"/><path d="M18 14v6M15 17h6"/>')}<span class="ppl-text"><b>Ask to follow</b><span>They choose whether to accept.</span></span></div>
-        <div class="ppl-step">${ic('<rect x="3" y="5" width="18" height="13" rx="2"/><path d="M10 9.5l4 2.5-4 2.5z"/>')}<span class="ppl-text"><b>See what they're watching</b><span>Their shows show up here once they accept.</span></span></div>` : "";
-    const youHTML = `
-        <div class="ppl-row" role="button" tabindex="0" onclick="openUserProfile('${escapeHTML(me)}')">
-            ${myProfile ? personAvatarHTML(myProfile, "ppl-av") : `<span class="ppl-av"></span>`}
-            <span class="ppl-text"><b>${myProfile ? `@${escapeHTML(myProfile.username || "")}` : "Your profile"}</b><span>See how others see you</span></span>
-            <svg class="icon mq-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
-        </div>
-        <div class="ppl-row" role="button" tabindex="0" onclick="openSettingsSheet()">
-            <span class="ppl-av ppl-av-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/></svg></span>
-            <span class="ppl-text"><b>What others see</b><span>Your picture to everyone, your library to followers you accept.</span></span>
-            <svg class="icon mq-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
-        </div>`;
     if (!myProfile) getPeople([me]).then(list => { if (list.length) renderPeople(); });
 
     const newHTML = peopleNewAccepts.map(u => peopleCache[u]).filter(Boolean)
@@ -11739,12 +11829,8 @@ async function renderPeople() {
     setInnerHTMLIfChanged(body, `
         <div id="peopleSearchResults"></div>
         ${sec("New", "", newHTML)}
-        ${nothingYet ? sec("How it works", "", howHTML) : ""}
-        ${sec("Requests", pendingIn.length, reqHTML || note("No one is waiting for an answer."))}
         ${sec("Watching now", "", watchHTML && watchHTML.includes("mq-tile") ? `<div class="ex-grid ppl-watch-grid" role="list">${watchHTML}</div>` : watchHTML)}
-        ${sec("Following", following.length, followingHTML || note("You're not following anyone yet."))}
-        ${sec("Followers", followers.length, followersHTML || note("Nobody follows you yet."))}
-        ${sec("You", "", youHTML)}`);
+        ${sec("People", pendingIn.length + following.length + followers.length, (reqHTML + followingHTML + followersHTML) || note("No one yet. Type @ and a username in Explore's search to find friends."))}`);
     const input = document.getElementById("peopleSearchInput");
     if (input && input.value.trim()) runPeopleSearch(input.value);
 }
