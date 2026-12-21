@@ -198,14 +198,20 @@ html { background: #0B0F1C; }
     onkeydown="handleAuthKeydown(event)" aria-label="Password">
 <div id="authPasswordError" class="auth-error"></div>
 </div>
+            <!-- v1.0.23 (Hanu): one line under the password that is the
+                 same size on both tabs - Forgot password? on Sign In, the
+                 terms tick box on Join - so the button, OR and Google sit
+                 in exactly the same place on both. -->
+            <div class="auth-slot">
+                <button class="auth-forgot-link" id="authForgotLink" type="button" onclick="handleForgotPassword()">Forgot password?</button>
+                <div class="auth-terms-row is-reserved" id="authTermsRow">
+                    <input type="checkbox" id="authTermsCheckbox" class="auth-terms-checkbox">
+                    <label for="authTermsCheckbox">I agree to the <a href="#" onclick="event.preventDefault(); openPageOverlay('privacy-terms/');">Terms of Service &amp; Privacy Notice</a></label>
+                </div>
+            </div>
             <div class="auth-actions">
                 <button id="authSignInBtn" class="auth-btn" onclick="handleSignIn()">Sign In</button>
             </div>
-        </div>
-
-        <div class="auth-terms-row" id="authTermsRow" style="display: none;">
-            <input type="checkbox" id="authTermsCheckbox" class="auth-terms-checkbox">
-            <label for="authTermsCheckbox">I agree to the <a href="#" onclick="event.preventDefault(); openPageOverlay('privacy-terms/');">Terms of Service &amp; Privacy Notice</a></label>
         </div>
 
         <div class="auth-divider">
@@ -222,9 +228,6 @@ html { background: #0B0F1C; }
             Continue with Google
         </button>
 
-        <div class="auth-footer-row">
-            <button class="auth-forgot-link" onclick="handleForgotPassword()">Forgot password?</button>
-        </div>
     </div>
 </div>
 

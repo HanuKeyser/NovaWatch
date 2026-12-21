@@ -4,9 +4,9 @@ NovaWatch keeps track of every show and film you watch, shows what's coming next
 
 ## Signing in
 
-- **Sign In or Join** – Use your email and a password, or continue with Google. Posters of what's trending fill the screen behind a see-through panel.
+- **Sign In or Join** – Use your email and a password, or continue with Google. Posters of what's trending fill the screen behind a see-through panel that stays in place, with everything in the same spot on both tabs.
 - **Your @username** – Every account picks a unique @username when it joins, and that's the name shown everywhere in NovaWatch.
-- **Forgot password** – NovaWatch emails you a link to set a new one.
+- **Forgot password** – Right under the password on Sign In. NovaWatch emails you a link to set a new one.
 - **Terms** – Joining asks you to agree to the Terms of Service & Privacy Notice.
 
 ## Home
@@ -60,4 +60,5 @@ NovaWatch keeps track of every show and film you watch, shows what's coming next
 - **Release alerts** – An alert on the day a new episode or film from your library comes out, also when NovaWatch is closed.
 - **Phones and computers** – A tab bar of icons on phones, and a menu with counts on computers.
 - **Always up to date** – NovaWatch updates itself and checks TMDB for new episodes and dates on its own.
+- **Loading** – On a slow connection, grey shapes the same size as the real content show while it loads, so nothing jumps when it arrives.
 - **Data from TMDB and JustWatch** – Show and film information comes from TMDB, and streaming information from JustWatch.

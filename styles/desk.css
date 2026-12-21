@@ -4692,6 +4692,14 @@ html:not(#nv-b) #settingsModal .sv-top-actions .home-un-btn {
 }
 html:not(#nv-b) #settingsModal .sv-top-actions .sv-awards-n { margin-left: 0 !important; }
 html:not(#nv-b) #settingsModal .home-upnext { align-self: stretch !important; }
+/* v1.0.23 (Hanu): on phones the second row's two buttons stretch so both
+   rows end at the same place - a six-part grid, three buttons of two parts
+   above two buttons of three parts. */
+@media (max-width: 1023px) {
+    html:not(#nv-b) #settingsModal .sv-top-actions { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; }
+    html:not(#nv-b) #settingsModal .sv-top-actions > .home-un-btn { grid-column: span 2 !important; }
+    html:not(#nv-b) #settingsModal .sv-top-actions > .home-un-btn:nth-child(n+4) { grid-column: span 3 !important; }
+}
 @media (min-width: 1024px) {
     html:not(#nv-b) #settingsModal .sv-top-actions { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; gap: 10px !important; }
     html:not(#nv-b) #settingsModal .sv-top-actions .home-un-btn { font-size: 15px !important; padding: 0 14px !important; }
@@ -4747,3 +4755,75 @@ html:not(#nv-b) .ex-tile .search-add-btn.added {
 }
 html:not(#nv-b) .ex-tile .search-add-btn .icon { width: 14px !important; height: 14px !important; stroke: currentColor !important; stroke-width: 2.4 !important; fill: none !important; }
 html:not(#nv-b) .ex-tile .search-add-btn:active { background: var(--blue, #3567E8) !important; }
+
+/* =====================================================================
+   v1.0.23 (Hanu) - loading skeletons made from the real parts. The bars
+   sit inside the real text elements (so each takes its line's real
+   height), buttons keep their invisible words (so they keep their real
+   width), and posters, stills and photos use their own classes.
+   ===================================================================== */
+.sk-text { display: inline-block !important; height: .7em !important; max-width: 100%; vertical-align: middle; border-radius: 6px !important; }
+.skeleton.sk-fill { position: absolute !important; inset: 0; border-radius: inherit !important; z-index: 0; }
+html:not(#nv-b) :is(#homePage, #upcomingPage, #libraryPage, #discoverPage, #settingsModal, #detailsModal, #episodeDetailsModal, #collectionModal, #userProfileModal, #nv-x) .sk-btnbox {
+    position: relative !important; overflow: hidden !important; background: none !important; border-color: transparent !important;
+    box-shadow: none !important; color: transparent !important; pointer-events: none !important; text-shadow: none !important;
+}
+html:not(#nv-b) :is(#homePage, #upcomingPage, #libraryPage, #discoverPage, #settingsModal, #nv-x) .search-box.sk-box {
+    position: relative !important; overflow: hidden !important; background: none !important; border-color: transparent !important; box-shadow: none !important; pointer-events: none !important;
+}
+/* the search bar keeps its real height while it is a skeleton */
+.search-box.sk-box { min-height: 50px; }
+.sk-tile, .sk-card, .sk-upcard, .sk-ep, .sk-prow, .sk-cast .nv-cast-person, .sk-reviews .nv-review { pointer-events: none; cursor: default; }
+html:not(#nv-b) .sk-tile .mq-poster.skeleton, html:not(#nv-b) .sk-card .poster.skeleton { transform: none !important; }
+html:not(#nv-b) .sk-tile .mq-line { opacity: .5; }
+html:not(#nv-b) .sk-card .poster.skeleton { aspect-ratio: 2 / 3; width: 100%; border-color: transparent !important; }
+html:not(#nv-b) .up-card-pic.skeleton { border-radius: 14px; }
+html:not(#nv-b) .sk-cast .nv-cast-photo.skeleton { border-radius: 50% !important; }
+html:not(#nv-b) .sk-reviews .nv-review-av.skeleton { border-radius: 50% !important; }
+html:not(#nv-b) .pp-hero-loading .pp-av.skeleton { display: block; }
+html:not(#nv-b) .nv-coll-hero.skeleton { border-radius: 16px; }
+#modalBackdropHeader .nv-head-skel { border-radius: 0 !important; }
+#detailsModal.is-skel .modal-title { color: transparent; min-height: 1em; }
+
+/* v1.0.23 (Hanu): Sign In and Join.
+   - The main button is full width again, like Continue with Google.
+   - Under the password there is one line of the same height on both tabs:
+     Forgot password? on Sign In, the terms tick box on Join. Everything
+     else - tabs, fields, button, OR, Google - is in the same place on both.
+   - On phones the panel is fixed to the bottom of the screen and runs to
+     the bottom edge (no dark block under it), the screen itself doesn't
+     scroll or bounce, and the NovaWatch words sit just above the panel. */
+#authScreen .auth-overlay-card .auth-form { gap: 10px !important; }
+#authScreen .auth-overlay-card .auth-slot { display: flex; align-items: center; height: 24px; margin: 2px 0 4px; min-width: 0; }
+#authScreen .auth-overlay-card .auth-slot .auth-forgot-link { padding: 0 !important; margin: 0 !important; font-size: 13.5px !important; line-height: 24px; text-align: left; }
+#authScreen .auth-overlay-card .auth-slot .auth-forgot-link[hidden] { display: none !important; }
+#authScreen .auth-overlay-card .auth-slot .auth-terms-row { display: flex !important; align-items: center !important; gap: 10px !important; margin: 0 !important; padding: 0 !important; min-width: 0; height: 24px; }
+#authScreen .auth-overlay-card .auth-slot .auth-terms-row.is-reserved { display: none !important; }
+#authScreen .auth-overlay-card .auth-slot .auth-terms-checkbox { flex: none; width: 20px; height: 20px; margin: 0 !important; }
+#authScreen .auth-overlay-card .auth-slot .auth-terms-row label { font-size: 13px !important; line-height: 24px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+#authScreen .auth-overlay-card .auth-actions { margin: 0 !important; padding: 0 !important; width: 100% !important; align-self: stretch !important; }
+#authScreen .auth-overlay-card .auth-actions .auth-btn { width: 100% !important; flex: 1 1 auto !important; }
+#authScreen .auth-overlay-card .auth-divider { margin-top: 20px !important; margin-bottom: 20px !important; }
+@media (max-width: 899px) {
+    html:has(#authScreen[style*="flex"]), html:has(#authScreen[style*="flex"]) body { overflow: hidden !important; overscroll-behavior: none !important; }
+    #authScreen { padding: 0 !important; overflow: hidden !important; overscroll-behavior: none !important; }
+    #authScreen .auth-overlay-card {
+        position: fixed !important; left: 0 !important; right: 0 !important; bottom: 0 !important; top: auto !important;
+        margin: 0 !important; width: 100% !important; max-width: none !important; align-self: auto !important;
+        max-height: calc(100% - env(safe-area-inset-top, 0px) - 8px); overflow-y: auto; overscroll-behavior: none;
+        padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)) !important;
+    }
+    #authScreen .auth-showcase-copy { top: auto !important; bottom: calc(var(--auth-card-h, 560px) + 28px) !important; }
+    #authScreen.copy-tight .auth-showcase-copy { visibility: hidden; }
+}
+#authScreen .auth-overlay-card > *, #authScreen .auth-overlay-card .auth-form > * { flex-shrink: 0 !important; }
+/* the narrowest phones: the terms line may take two lines, and the same
+   room is kept on Sign In so both tabs still match */
+@media (max-width: 359px) {
+    #authScreen .auth-overlay-card .auth-slot, #authScreen .auth-overlay-card .auth-slot .auth-terms-row { height: 36px; }
+    #authScreen .auth-overlay-card .auth-slot .auth-terms-row label { white-space: normal; line-height: 18px !important; font-size: 12.5px !important; }
+}
+#detailsModal.is-skel #modalMeta .sk-text { margin: 6px 0; }
+#modalBackdropHeader .nv-head-skel { -webkit-mask-image: linear-gradient(180deg, #000 45%, transparent 85%); mask-image: linear-gradient(180deg, #000 45%, transparent 85%); }
+html:not(#nv-b) .season-button.sk-season { pointer-events: none; background: none !important; border-color: transparent !important; box-shadow: none !important; }
+html:not(#nv-b) .season-button.sk-season::after { display: none !important; }

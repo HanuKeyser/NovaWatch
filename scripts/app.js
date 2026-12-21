@@ -58,7 +58,7 @@ const TMDB_API_KEY = "c8dc4239290060d91afd45c40d8182b7";
 // release is cut. Displayed with a "v" prefix in Settings (see below) -
 // full semver-style "1.0.0" rather than a bare major version, since that
 // reads as the more polished, deliberate release number it's meant to be.
-const APP_VERSION = "1.0.22";
+const APP_VERSION = "1.0.23";
 // Computers (1024px and wider) can split Library and Explore into shows or films.
 const LIB_SPLIT_MQ = window.matchMedia ? window.matchMedia("(min-width: 1024px)") : null;
 // Derived from the page's actual current origin rather than hardcoded, so
@@ -2369,6 +2369,9 @@ function setAuthMode(mode) {
         termsRow.classList.toggle("is-reserved", mode !== 'signup');
         termsRow.style.display = '';
     }
+    // v1.0.23: Forgot password? takes the terms line's place on Sign In.
+    const forgotLink = document.getElementById("authForgotLink");
+    if (forgotLink) forgotLink.hidden = mode === 'signup';
 
     const actionBtn = document.getElementById("authSignInBtn");
     if (actionBtn) {
@@ -5163,7 +5166,7 @@ async function renderExploreHome(scrollTop) {
     if (exploreHomeData && Date.now() - exploreHomeData.at < 10 * 60 * 1000) {
         setInnerHTMLIfChanged(list, exploreHomeHTML(exploreHomeData));
     } else {
-        if (!list.querySelector(".ex-home")) list.innerHTML = `<div class="ex-home"><div class="up-label home-label ex-label">Find something new</div><div class="ex-grid">${Array.from({ length: 15 }, () => `<div class="mq-tile"><div class="skeleton mq-skel"></div></div>`).join("")}</div></div>`;
+        if (!list.querySelector(".ex-home")) list.innerHTML = `<div class="ex-home"><div class="up-label home-label ex-label">Find something new</div>${skeletonExploreGrid()}</div>`;
         const data = await loadExploreHome();
         if (token !== exploreHomeToken || currentDiscoverCategory !== 'home' || document.getElementById("onlineSearchInput").value.trim()) return;
         setInnerHTMLIfChanged(list, exploreHomeHTML(data));
@@ -5211,7 +5214,7 @@ async function openBrowse(kind, id, name) {
     const pbox = document.getElementById("discoverPeople");
     if (pbox) pbox.hidden = true;
     const back = exploreBackHTML();
-    listContainer.innerHTML = back + skeletonRows(6);
+    listContainer.innerHTML = back + skeletonExploreGrid();
     const sort = "sort_by=popularity.desc&include_adult=false";
     const jobs = [];
     if (kind === "genre") {
@@ -5275,7 +5278,7 @@ async function fetchDiscoverCategory(cat) {
     if (!listContainer) return;
 
     if (heading) heading.textContent = cat.label;
-    listContainer.innerHTML = skeletonSpotlight() + skeletonRows(6);
+    listContainer.innerHTML = (exploreSubview ? exploreBackHTML() : "") + skeletonExploreGrid();
 
     try {
         const response = await fetch(`https://api.themoviedb.org/3/${cat.path}?api_key=${TMDB_API_KEY}`);
@@ -5374,7 +5377,7 @@ async function fetchTrending() {
 
     const mediaLabel = currentSearchType === 'movie' ? 'Movies' : 'Shows';
     if (heading) heading.textContent = `Trending ${mediaLabel}`;
-    listContainer.innerHTML = skeletonRows();
+    listContainer.innerHTML = skeletonExploreGrid();
 
     const endpoint = currentSearchType === 'movie' 
         ? `https://api.themoviedb.org/3/trending/movie/week?api_key=${TMDB_API_KEY}`
@@ -5414,7 +5417,7 @@ async function fetchForYou() {
     }
 
     if (heading) heading.textContent = `For you`;
-    listContainer.innerHTML = skeletonRows();
+    listContainer.innerHTML = skeletonExploreGrid();
 
     const endpointFor = (tmdbId) => currentSearchType === 'movie'
         ? `https://api.themoviedb.org/3/movie/${tmdbId}/recommendations?api_key=${TMDB_API_KEY}`
@@ -5505,7 +5508,7 @@ async function performTMDBSearch(query) {
     // v1.0.16 (Hanu): no "Results for" label.
     if (heading) heading.textContent = "";
     setDiscoverPeopleShown(false);
-    listContainer.innerHTML = skeletonRows();
+    listContainer.innerHTML = (query.startsWith("@") ? `<div class="sk-plist">${skPersonRow().repeat(4)}</div>` : skeletonExploreGrid());
     discoverShown = null; // the list now holds search results, not a category
 
     // People who've chosen to be findable, searched alongside TMDB. A
@@ -5713,6 +5716,48 @@ async function addFeaturedToLibrary(id, type, btn) {
     }
 }
 
+// v1.0.23 (Hanu): a title that isn't in your library opens straight away
+// as a skeleton of its page - the same picture, title, buttons, cast,
+// episodes and similar titles, as grey shapes - and fills in when TMDB
+// answers, instead of nothing happening until then on a slow connection.
+let detailsLoadToken = 0;
+function showDetailsSkeleton(type) {
+    const modal = document.getElementById("detailsModal");
+    if (!modal) return;
+    const sheet = modal.querySelector(".modal-sheet");
+    currentItem = null;
+    modal.classList.add("is-skel");
+    modal.classList.remove("modal-compact");
+    if (sheet) sheet.classList.remove("modal-sheet-compact");
+    const head = document.getElementById("modalBackdropHeader");
+    if (head) {
+        head.style.backgroundImage = "none";
+        head.classList.remove("is-poster-fill");
+        if (!head.querySelector(".nv-head-skel")) head.insertAdjacentHTML("afterbegin", `<span class="skeleton sk-fill nv-head-skel" aria-hidden="true"></span>`);
+    }
+    const hp = document.getElementById("modalHeroPoster");
+    if (hp) hp.style.display = "none";
+    const set = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; return el; };
+    set("modalTitle", skText("min(300px, 70vw)"));
+    set("modalMeta", skText("52%"));
+    const extra = document.getElementById("modalExtraInfo"); if (extra) { extra.innerHTML = ""; extra.style.display = "none"; }
+    const watchOn = document.getElementById("modalWatchOn"); if (watchOn) watchOn.style.display = "none";
+    set("modalDescription", `${skText("100%")}<br>${skText("74%")}`);
+    const row = (labels, cls = "modal-actions-row movie-actions-grid", style = "") => `<div class="${cls}"${style ? ` style="${style}"` : ""}>${labels.map(([l, p]) => skBtn(l, "action-button", p)).join("")}</div>`;
+    set("modalActions", type === "movie"
+        ? row([["Watch", true], ["Remove"]]) + `<div style="margin-top: 10px;">${skBtn("Add to library", "action-button", true).replace('class="action-button', 'style="width:100%" class="action-button')}</div>`
+        : row([["Next: S1 E1", true], ["Remove"]]) + row([["Stop watching"], ["Add to library", true]], "modal-actions-row", "grid-template-columns: repeat(2, 1fr); margin-top: 10px;"));
+    const cast = set("modalCast", skeletonCast()); if (cast) { cast.hidden = false; cast.dataset.castKey = ""; }
+    set("modalEpisodes", type === "movie" ? "" : skeletonEpisodes(5));
+    const sim = set("modalSimilar", skeletonSimilar()); if (sim) { sim.hidden = false; sim.dataset.key = ""; }
+    const rev = set("modalReviews", ""); if (rev) { rev.hidden = true; rev.dataset.key = ""; }
+    if (!modal.classList.contains("open")) {
+        modal.classList.add("open");
+        lockBodyScroll("detailsModal");
+    }
+    if (sheet) sheet.scrollTop = 0;
+}
+
 async function openSearchResultDetails(tmdbId, type) {
     const slug = type === 'movie' ? `movie-${tmdbId}` : null;
     let existingItem = state.library.find(s => s.tmdbId === tmdbId || (slug && s.id === slug));
@@ -5722,10 +5767,16 @@ async function openSearchResultDetails(tmdbId, type) {
         return;
     }
 
+    const loadToken = ++detailsLoadToken;
+    showDetailsSkeleton(type);
+    // Closed, or another title opened, while TMDB was answering.
+    const stillWanted = () => loadToken === detailsLoadToken && document.getElementById("detailsModal").classList.contains("is-skel");
+
     try {
         if (type === 'movie') {
             const movieRes = await fetch(`https://api.themoviedb.org/3/movie/${tmdbId}?api_key=${TMDB_API_KEY}`);
             const movieData = await movieRes.json();
+            if (!stillWanted()) return;
 
             // TMDB returns 200 with a {success:false, status_message:...}
             // body for things like an invalid/expired API key - res.ok alone
@@ -5770,6 +5821,7 @@ async function openSearchResultDetails(tmdbId, type) {
         // from appearing at all until every single one had returned.
         const showRes = await fetch(`https://api.themoviedb.org/3/tv/${tmdbId}?api_key=${TMDB_API_KEY}`);
         const showData = await showRes.json();
+        if (!stillWanted()) return;
 
         if (!showRes.ok || !showData || !showData.id) {
             throw new Error(`TMDB show lookup failed: ${showData?.status_message || showRes.status}`);
@@ -5827,6 +5879,7 @@ async function openSearchResultDetails(tmdbId, type) {
 
     } catch (err) {
         console.error("Error opening preview details:", err);
+        if (stillWanted()) closeModal();
         showErrorToast(err?.message?.startsWith("TMDB") ? err.message : "Unable to load details.");
     }
 }
@@ -6768,7 +6821,13 @@ function renderHomeHeroArt() {
         // v1.0.7 fix: a film that isn't out yet can't be the one to watch
         // next (its Mark watched button only said it wasn't released).
         .filter(x => x.type !== 'movie' || isReleased(x.item.releaseDate));
-    if (!libraryLoaded) { setInnerHTMLIfChanged(box, `<div class="skeleton home-upnext-skel"></div>`); return; }
+    if (!libraryLoaded) {
+        if (art) art.remove();
+        if (glow) glow.remove();
+        hero.classList.remove("has-art");
+        setInnerHTMLIfChanged(box, skPageTop("up next", { buttons: ["Mark watched", "Episode details"] }));
+        return;
+    }
     if (!list.length) {
         if (art) art.remove();
         if (glow) glow.remove();
@@ -7004,6 +7063,12 @@ function renderLibraryHero() {
     // v1.0.6: built like Home and Upcoming - a small label, the title,
     // a light-blue second line, one line of numbers, then two buttons.
     const title = document.getElementById("libTitle");
+    // v1.0.23: grey bars, not "0 shows", while the library is still loading.
+    if (!libraryLoaded && !lib.length) {
+        if (title) setInnerHTMLIfChanged(title, `${skText("62%")}<span class="nv-accent">${skText("46%")}</span>`);
+        setInnerHTMLIfChanged(document.getElementById("libStats"), skText("40%"));
+        return;
+    }
     if (title) setInnerHTMLIfChanged(title, `${plural(shows.length, 'show', 'shows')}<span class="nv-accent">and ${plural(movies.length, 'film', 'films')}.</span>`);
     const bits = [`${inProg} in progress`, `${upToDate} up to date`, `${done} finished`];
     setInnerHTMLIfChanged(document.getElementById("libStats"), bits.join(" · "));
@@ -7038,7 +7103,7 @@ function renderLibrarySection(containerId = "libraryCategories", inputId = "libr
 
     // Same "still loading, not actually empty" guard as renderContinueWatching.
     if (!items.length && !libraryLoaded) {
-        setInnerHTMLIfChanged(container, containerId === "libraryCategories" ? skeletonPosterGrid(6) + skeletonPosterGrid(6) : skeletonRows());
+        setInnerHTMLIfChanged(container, skeletonLibrary());
         return;
     }
 
@@ -7496,7 +7561,7 @@ function renderContinueWatching(containerId = "continueWatchingList") {
         // screens while the real content "pops" into 2-3 columns the
         // moment it arrives, since the grid CSS is scoped to .continue-
         // group specifically, not this container itself.
-        setInnerHTMLIfChanged(container, `<div class="mq-rail mq-rail-big">${Array.from({ length: 4 }, () => `<div class="mq-tile"><div class="skeleton mq-skel"></div></div>`).join("")}</div>`);
+        setInnerHTMLIfChanged(container, `<div class="mq-rail mq-rail-big" aria-busy="true">${Array.from({ length: 6 }, () => skPosterTile(true)).join("")}</div>`);
         return;
     }
 
@@ -8859,7 +8924,8 @@ async function refreshOpenItemFromTMDB(item) {
 }
 
 function closeModal() {
-    document.getElementById("detailsModal").classList.remove("open");
+    detailsLoadToken++;
+    document.getElementById("detailsModal").classList.remove("open", "is-skel");
     unlockBodyScroll("detailsModal");
     currentItem = null;
     refreshActivePage();
@@ -8885,6 +8951,9 @@ function updateModalContent() {
     // and would otherwise keep whatever it was given last time.
     const detailsModalEl = document.getElementById("detailsModal");
     const detailsSheetEl = detailsModalEl.querySelector(".modal-sheet");
+    detailsModalEl.classList.remove("is-skel");
+    const headSkel = detailsModalEl.querySelector(".nv-head-skel");
+    if (headSkel) headSkel.remove();
     detailsModalEl.classList.remove("modal-compact");
     detailsSheetEl.classList.remove("modal-sheet-compact");
 
@@ -9062,7 +9131,7 @@ function renderEpisodesList(container) {
     scrollToNextEpisodeOnRender = false;
 
     if (currentItem.episodesLoading) {
-        setInnerHTMLIfChanged(container, skeletonRows(5));
+        setInnerHTMLIfChanged(container, skeletonEpisodes(5));
         return;
     }
 
@@ -9820,7 +9889,8 @@ function renderTitleCast(item) {
     if (el.dataset.castKey === key && el.innerHTML) return;
     el.dataset.castKey = key;
     if (castCache.has(key)) { paintCast(el, key, castCache.get(key)); return; }
-    el.innerHTML = ""; el.hidden = true;
+    // v1.0.23: a cast-shaped skeleton while TMDB answers.
+    el.innerHTML = skeletonCast(); el.hidden = false;
     fetchCast(kind, item.tmdbId).then(r => paintCast(el, key, r));
 }
 
@@ -9855,7 +9925,8 @@ function renderTitleSimilar(item) {
     const key = `${kind}-${item.tmdbId}`;
     if (el.dataset.key === key && el.innerHTML) return;
     el.dataset.key = key;
-    el.innerHTML = ""; el.hidden = true;
+    if (similarCache.has(key)) { el.innerHTML = ""; el.hidden = true; }
+    else { el.innerHTML = skeletonSimilar(); el.hidden = false; }
     fetchSimilarTitles(kind, item.tmdbId).then(list => {
         if (el.dataset.key !== key) return;
         // Whole rows only: 9 (3 a row) on phones, 10 (5 a row) on computers.
@@ -9927,7 +9998,10 @@ function renderTitleReviews(item, showAll) {
     const key = `${kind}-${item.tmdbId}`;
     if (!showAll && el.dataset.key === key && el.innerHTML) return;
     el.dataset.key = key;
-    if (!showAll) { el.innerHTML = ""; el.hidden = true; }
+    if (!showAll) {
+        if (reviewsCache.has(key)) { el.innerHTML = ""; el.hidden = true; }
+        else { el.innerHTML = skeletonReviews(); el.hidden = false; }
+    }
     fetchTitleReviews(kind, item.tmdbId).then(({ list, total }) => {
         if (el.dataset.key !== key) return;
         if (!list.length) { el.innerHTML = ""; el.hidden = true; return; }
@@ -9956,7 +10030,8 @@ function renderEpisodeCast(item, ep) {
     if (!item || !item.tmdbId || !ep) { el.innerHTML = ""; el.hidden = true; return; }
     const key = castKey("episode", item.tmdbId, ep.season, ep.number);
     el.dataset.castKey = key;
-    el.innerHTML = ""; el.hidden = true;
+    if (castCache.has(key)) { el.innerHTML = ""; el.hidden = true; }
+    else { el.innerHTML = skeletonCast(); el.hidden = false; }
     fetchCast("episode", item.tmdbId, ep.season, ep.number).then(r => {
         // When TMDB lists nobody for the episode itself, show the show's
         // main cast instead of leaving the section out.
@@ -10884,7 +10959,7 @@ function renderSettingsExtras() {
         `${t.movies.toLocaleString()} film${t.movies === 1 ? "" : "s"}`
     ].join(" · ");
     const awardsN = document.getElementById("settingsAwardsCount");
-    if (awardsN) awardsN.textContent = `${unlocked}/${ACHIEVEMENTS.length}`;
+    if (awardsN) awardsN.textContent = libraryLoaded ? `${unlocked}/${ACHIEVEMENTS.length}` : "";
 
     const user = auth && auth.currentUser ? auth.currentUser : null;
     const setText = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
@@ -10905,7 +10980,9 @@ function renderSettingsExtras() {
     setText("settingsMemberLine", since);
     const memberRow = document.getElementById("settingsMemberLine");
     if (memberRow && memberRow.closest(".sv-row")) memberRow.closest(".sv-row").style.display = since === "—" ? "none" : "";
-    setText("settingsSinceLine", profileStatsLine);
+    // v1.0.23: a grey bar, not "0 hours", while the library is loading.
+    if (libraryLoaded) setText("settingsSinceLine", profileStatsLine);
+    else { const sl = document.getElementById("settingsSinceLine"); if (sl) sl.innerHTML = skText("190px"); }
     const acc = document.getElementById("settingsHandleAccent");
     if (acc) acc.textContent = profileSinceAccent();
 
@@ -11156,10 +11233,60 @@ function skeletonPosterGrid(count = 9) {
         </div></div>`;
 }
 function skeletonSpotlight() { return `<div class="skeleton sk-spotlight"></div>`; }
+
+/* v1.0.23 (Hanu): every loading skeleton is built from the same parts as
+   the real content - the same poster, card, row and button classes - with
+   grey bars in place of the words. Each bar sits inside the real text
+   element, so it takes that line's real height on every screen size, and
+   buttons keep their real (invisible) words so they keep their real width.
+   Nothing moves when the real content arrives. */
+function skText(w) { return `<span class="skeleton sk-text" style="width:${w}" aria-hidden="true"></span>`; }
+function skFill() { return `<span class="skeleton sk-fill" aria-hidden="true"></span>`; }
+function skBtn(label, cls = "home-un-btn", primary = false) {
+    return `<span class="${cls} sk-btnbox${primary ? " primary" : ""}" aria-hidden="true">${skFill()}${escapeHTML(label)}</span>`;
+}
+function skSearchBox() { return `<div class="search-box sk-box" aria-hidden="true">${skFill()}</div>`; }
+function skPageTop(kicker, { buttons = [], search = false } = {}) {
+    return `<div class="up-kicker">${kicker}</div>
+        <h2 class="home-un-title sk-heading">${skText("62%")}<span class="nv-accent">${skText("46%")}</span></h2>
+        <div class="home-un-sub">${skText("40%")}</div>
+        ${search ? `<div class="up-top-search">${skSearchBox()}<div class="lib-type-btns">${skBtn("Shows")}${skBtn("Movies")}</div></div>` : ""}
+        ${buttons.length ? `<div class="home-un-actions">${buttons.map((b, i) => skBtn(b, "home-un-btn", i === 0)).join("")}</div>` : ""}`;
+}
+// A poster tile like Home, Explore, Similar titles and collections use.
+function skPosterTile(withLine = false) {
+    return `<div class="mq-tile sk-tile" aria-hidden="true"><div class="mq-pw"><div class="mq-poster skeleton"></div></div>${withLine ? `<div class="mq-line"></div>` : ""}<b class="mq-title">${skText("72%")}</b><span class="mq-meta">${skText("48%")}</span></div>`;
+}
+function skeletonExploreGrid(count = 15) {
+    return `<div class="nv-grid ex-grid sk-grid" aria-busy="true">${Array.from({ length: count }, () => skPosterTile()).join("")}</div>`;
+}
+function skeletonLibrary() {
+    const n = libraryGroupLimit();
+    const card = `<div class="card sk-card" aria-hidden="true"><div class="poster skeleton"></div><div class="card-cap"><span class="card-cap-title">${skText("72%")}</span><span class="card-cap-sub">${skText("44%")}</span></div></div>`;
+    const block = `<div class="category-block sk-block"><div class="category-title"><span>${skText("150px")}</span><span class="category-count">${skText("14px")}</span></div><div class="library-grid">${card.repeat(n)}</div></div>`;
+    return block + block;
+}
+function skPersonRow() {
+    return `<div class="ppl-row sk-prow" aria-hidden="true"><span class="ppl-av skeleton"></span><span class="ppl-text"><b>${skText("110px")}</b><span>${skText("160px")}</span></span></div>`;
+}
+function skeletonCast(label = "cast") {
+    return `<div class="nv-cast-label">${label}</div><ul class="nv-cast-list sk-cast" aria-hidden="true">${Array.from({ length: 8 }, () => `
+        <li class="nv-cast-person"><span class="nv-cast-photo skeleton"></span><span class="nv-cast-name">${skText("80%")}</span><span class="nv-cast-role">${skText("60%")}</span></li>`).join("")}</ul>`;
+}
+function skeletonSimilar() {
+    return `<div class="nv-cast-label">similar titles</div><div class="ex-grid nv-similar-grid sk-grid" aria-hidden="true">${Array.from({ length: libraryGroupLimit() }, () => skPosterTile()).join("")}</div>`;
+}
+function skeletonReviews() {
+    return `<div class="nv-cast-label">reviews</div><div class="nv-review-list sk-reviews" aria-hidden="true">${Array.from({ length: 2 }, () => `<div class="nv-review"><span class="nv-review-av skeleton"></span><div class="nv-review-main"><div class="nv-review-head"><b>${skText("120px")}</b></div><p class="nv-review-text">${skText("100%")}<br>${skText("94%")}<br>${skText("70%")}</p></div></div>`).join("")}</div>`;
+}
+function skeletonEpisodes(count = 5) {
+    const row = `<div class="episode sk-ep" aria-hidden="true"><div class="episode-main"><div class="episode-left"><div class="episode-still skeleton"></div><div class="episode-info"><div class="episode-title">${skText("62%")}</div><div class="episode-overview">${skText("88%")}</div><div class="episode-meta">${skText("40%")}</div></div></div></div></div>`;
+    return `<div class="season-selector-wrapper"><div class="season-selector"><span class="season-button sk-season" aria-hidden="true">${skText("64px")}</span><span class="season-button sk-season" aria-hidden="true">${skText("64px")}</span></div></div><div class="episodes-list">${row.repeat(count)}</div>`;
+}
 function skeletonUpcoming() {
-    return `<div class="up-v2"><header class="up-hero sk-hero"><div class="skeleton sk-line" style="width:120px"></div><div class="skeleton sk-title"></div><div class="skeleton sk-line" style="width:180px"></div><div class="skeleton sk-btn"></div></header>
-        <div class="up-body"><div class="skeleton sk-label"></div>${Array.from({ length: 4 }, () => `
-            <div class="sk-up-row"><div class="skeleton sk-up-poster"></div><div class="sk-up-lines"><div class="skeleton sk-line" style="width:55%"></div><div class="skeleton sk-line sk-thin" style="width:35%"></div></div></div>`).join("")}</div></div>`;
+    const card = `<div class="up-card sk-upcard" aria-hidden="true"><div class="up-card-pic skeleton"></div><span class="up-card-when">${skText("46%")}</span><b class="up-card-title">${skText("64%")}</b><span class="up-card-sub">${skText("52%")}</span></div>`;
+    return `<div class="up-v2" aria-busy="true"><header class="home-hero up-top"><div class="lib-hero-shade"></div><div class="home-hero-inner"><div class="home-upnext">${skPageTop("next release", { search: true })}</div></div></header>
+        <div class="up-body"><div class="up-cards">${card.repeat(6)}</div></div></div>`;
 }
 
 /* =========================================================
@@ -11348,6 +11475,28 @@ async function loadAuthPosterWall() {
 }
 window.addEventListener("load", () => setTimeout(loadAuthPosterWall, 300));
 
+// v1.0.23 (Hanu): on phones the Sign In / Join panel is fixed to the bottom
+// of the screen; the NovaWatch words above it follow its height, and step
+// aside on a screen too short for both.
+function fitAuthPanel() {
+    const scr = document.getElementById("authScreen");
+    const card = scr && scr.querySelector(".auth-overlay-card");
+    if (!card || !card.offsetHeight) return;
+    const h = card.offsetHeight;
+    scr.style.setProperty("--auth-card-h", `${h}px`);
+    const copy = scr.querySelector(".auth-showcase-copy");
+    const phone = window.matchMedia("(max-width: 899px)").matches;
+    if (copy) scr.classList.toggle("copy-tight", phone && window.innerHeight - h < copy.offsetHeight + 28 + 70);
+}
+(function watchAuthPanel() {
+    const card = document.querySelector("#authScreen .auth-overlay-card");
+    if (!card) { window.addEventListener("DOMContentLoaded", watchAuthPanel, { once: true }); return; }
+    if (window.ResizeObserver) new ResizeObserver(() => fitAuthPanel()).observe(card);
+    window.addEventListener("resize", fitAuthPanel);
+    window.addEventListener("load", fitAuthPanel);
+    fitAuthPanel();
+})();
+
 // Keeps the sidebar's account chip (computers) in step with the profile
 // shown on Home, without touching the code that renders Home itself.
 function syncSidebarAccount() {
@@ -11385,7 +11534,7 @@ window.addEventListener("load", () => {
    update never throws away half-written input - it applies as soon as
    they leave it.
 ========================================================= */
-const APP_BUILD = "2026-12-21.5";
+const APP_BUILD = "2026-12-21.6";
 let updatePending = false;
 let reloadingForUpdate = false;
 
@@ -11693,7 +11842,12 @@ async function openUserProfile(uid) {
     const modal = document.getElementById("userProfileModal");
     const body = document.getElementById("userProfileBody");
     if (!modal || !body || !uid) return;
-    body.innerHTML = `<div class="pp-hero pp-hero-loading"></div><div class="pp-main">${skeletonRows(3)}</div>`;
+    body.innerHTML = `<div class="pp-hero pp-hero-loading"><span class="pp-av skeleton"></span></div><div class="pp-main" aria-busy="true">
+        <div class="up-kicker">profile</div>
+        <h2 class="pp-name">${skText("46%")}</h2>
+        <div class="pp-sub">${skText("34%")}</div>
+        <div class="pp-actions">${skBtn("Follow", "action-button pp-action")}</div>
+        <section class="pp-group"><div class="pub-label">${skText("120px")}</div><div class="mq-rail">${Array.from({ length: 6 }, () => skPosterTile(true)).join("")}</div></section></div>`;
     if (!modal.classList.contains("open")) {
         modal.classList.add("open");
         lockBodyScroll("userProfileModal");
@@ -11793,6 +11947,8 @@ function closeUserProfileOutside(event) {
 const FOLLOW_COL = "followRequests";
 let followOut = {};   // toUid -> { status }
 let followIn = {};    // fromUid -> { status }
+// v1.0.23: until both follow lists have answered, People shows skeleton rows.
+let followOutLoaded = false, followInLoaded = false;
 let followUnsubs = [];
 const peopleCache = {}; // uid -> public profile
 let peopleWatching = null; // [{ person, item }] for the People page
@@ -11825,6 +11981,7 @@ function stopFollowListeners() {
     followUnsubs = [];
     followOut = {};
     followIn = {};
+    followOutLoaded = followInLoaded = false;
     peopleWatching = null;
     peopleNewAccepts = [];
 }
@@ -11834,15 +11991,17 @@ function startFollowListeners() {
     if (!auth || !auth.currentUser || !db) return;
     const uid = auth.currentUser.uid;
     const col = db.collection(FOLLOW_COL);
-    const onErr = err => console.warn("Following isn't available yet:", err && err.code);
+    const onErr = err => { console.warn("Following isn't available yet:", err && err.code); followOutLoaded = followInLoaded = true; onFollowChange(); };
     followUnsubs.push(col.where("from", "==", uid).onSnapshot(snap => {
         followOut = {};
+        followOutLoaded = true;
         snap.forEach(d => { const x = d.data(); if (x && x.to) followOut[x.to] = { status: x.status }; });
         peopleWatching = null;
         onFollowChange();
     }, onErr));
     followUnsubs.push(col.where("to", "==", uid).onSnapshot(snap => {
         followIn = {};
+        followInLoaded = true;
         snap.forEach(d => { const x = d.data(); if (x && x.from) followIn[x.from] = { status: x.status }; });
         onFollowChange();
     }, onErr));
@@ -12078,7 +12237,7 @@ async function renderPeople() {
         <div id="peopleSearchResults"></div>
         ${sec("New", "", newHTML)}
         ${sec("Watching now", "", watchHTML && watchHTML.includes("mq-tile") ? `<div class="ex-grid ppl-watch-grid" role="list">${watchHTML}</div>` : watchHTML)}
-        ${sec("People", pendingIn.length + following.length + followers.length, (reqHTML + followingHTML + followersHTML) || note("No one yet. Type @ and a username in Explore's search to find friends."))}`);
+        ${!(followOutLoaded && followInLoaded) ? sec("People", "", skPersonRow().repeat(3)) : sec("People", pendingIn.length + following.length + followers.length, (reqHTML + followingHTML + followersHTML) || note("No one yet. Type @ and a username in Explore's search to find friends."))}`);
     const input = document.getElementById("peopleSearchInput");
     if (input && input.value.trim()) runPeopleSearch(input.value);
 }
@@ -12253,7 +12412,10 @@ async function openCollection() {
     const modal = document.getElementById("collectionModal");
     const body = document.getElementById("collectionBody");
     if (!modal || !body) return;
-    body.innerHTML = `<div class="skeleton" style="height:220px;border-radius:16px"></div>`;
+    body.innerHTML = `<div class="nv-coll-hero skeleton"></div><div class="up-kicker">collection</div>
+        <h2 class="nv-coll-title">${skText("60%")}<span class="nv-accent">${skText("30%")}</span></h2>
+        <p class="nv-coll-about">${skText("100%")}<br>${skText("72%")}</p>
+        <div class="nv-grid nv-coll-grid" aria-busy="true">${Array.from({ length: 5 }, () => skPosterTile()).join("")}</div>`;
     modal.classList.add("open");
     lockBodyScroll("collectionModal");
     let info;
