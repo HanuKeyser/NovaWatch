@@ -58,7 +58,7 @@ const TMDB_API_KEY = "c8dc4239290060d91afd45c40d8182b7";
 // release is cut. Displayed with a "v" prefix in Settings (see below) -
 // full semver-style "1.0.0" rather than a bare major version, since that
 // reads as the more polished, deliberate release number it's meant to be.
-const APP_VERSION = "1.0.19";
+const APP_VERSION = "1.0.20";
 // Derived from the page's actual current origin rather than hardcoded, so
 // this can never silently mismatch whatever domain/subdomain variant the
 // site is really being served from (e.g. bare novawatch.site vs
@@ -360,6 +360,8 @@ function renderBackdropCurrent() {
 }
 function onBackdropSearchInput(value) {
     clearTimeout(backdropSearchTimer);
+    const box = document.getElementById("backdropSearchInput");
+    if (box && box.parentElement) box.parentElement.classList.toggle("has-text", !!String(value || "").length);
     const q = String(value || "").trim();
     const out = document.getElementById("backdropResults");
     if (!q) { backdropSearchToken++; if (out) out.innerHTML = ""; return; }
@@ -1303,6 +1305,7 @@ function clearSearch(inputId) {
     if (inputId === "onlineSearchInput") reloadDiscoverCategory();
     if (inputId === "librarySearchInput") renderLibrarySection();
     if (inputId === "regionSearchInput") filterRegionOptions("");
+    if (inputId === "backdropSearchInput") onBackdropSearchInput("");
 }
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -11137,7 +11140,7 @@ window.addEventListener("load", () => {
    update never throws away half-written input - it applies as soon as
    they leave it.
 ========================================================= */
-const APP_BUILD = "2026-12-21.2";
+const APP_BUILD = "2026-12-21.3";
 let updatePending = false;
 let reloadingForUpdate = false;
 

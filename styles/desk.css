@@ -4467,3 +4467,26 @@ html:not(#nv-b) .lib-type-btns { display: none; }
     html:not(#nv-b) .lib-type-btns { display: flex; gap: 10px; flex: none; }
     html:not(#nv-b) .lib-type-btns .home-un-btn { height: 48px !important; min-height: 48px !important; margin: 0 !important; padding: 0 22px !important; }
 }
+
+/* v1.0.20 (Hanu): the mark-watched check sits snug in the poster's
+   bottom-right corner - smaller, with the same small gap from both edges,
+   on every poster, phone and computer alike. */
+html:not(#nv-b) .mq-tick { right: 6px !important; bottom: 6px !important; width: 28px !important; height: 28px !important; }
+html:not(#nv-b) .mq-tick .icon { width: 14px !important; height: 14px !important; stroke-width: 2.4 !important; }
+/* v1.0.20 (Hanu): no "/" shortcut badge on any search bar. */
+html:not(#nv-b) .search-box::after { content: none !important; display: none !important; }
+/* v1.0.20 (Hanu): no picture in the Profile top at all - it stays in the
+   menu. The top is laid out exactly like the other four pages. */
+html:not(#nv-b) #settingsModal .sv-top-avatar { display: none !important; }
+html:not(#nv-b) #settingsModal .home-upnext { width: auto !important; padding-right: 0 !important; }
+html:not(#nv-b) #settingsModal .home-upnext > .up-kicker { padding-right: 0 !important; }
+/* v1.0.20 (Hanu): the phone tab bar shows icons only. The words stay for
+   screen readers. */
+@media (max-width: 1023px) {
+    html:not(#nv-b) .bottom-nav .nav-button .nav-label {
+        position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; margin: -1px !important;
+        overflow: hidden !important; clip: rect(0 0 0 0) !important; clip-path: inset(50%) !important; white-space: nowrap !important; border: 0 !important;
+    }
+    html:not(#nv-b) .bottom-nav .nav-button { justify-content: center !important; gap: 0 !important; }
+    html:not(#nv-b) .bottom-nav .nav-button > .icon { width: 25px !important; height: 25px !important; }
+}

@@ -1,3 +1,10 @@
+# NovaWatch — v1.0.20
+
+- **Neater check button** – The round check that marks an episode or film watched is a little smaller and sits snug in the bottom-right corner of every poster, the same on phones and computers.
+- **No picture in the Profile top** – Your picture shows in the menu, and the Profile top now lines up exactly like the other pages. Edit profile still changes it.
+- **Icons-only tab bar** – On phones the tab bar shows just the icons, without words under them.
+- **Cleaner search bars** – The backdrop search in Edit profile now matches every other search bar, with a clear button, and no search bar shows the "/" badge any more.
+
 # NovaWatch — v1.0.19
 
 - **Edit profile** – Change your picture and your backdrop in one place. Search for any show or film and pick one of its backdrops to sit behind your profile.

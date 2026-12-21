@@ -947,8 +947,11 @@ html { background: #0B0F1C; }
             <div class="up-label home-label ap-label">Backdrop</div>
             <div class="ap-bd-current" id="profileBackdropCurrent"></div>
             <div class="search-box ap-bd-search">
-                <svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+                <svg class="icon search-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
                 <input id="backdropSearchInput" type="text" inputmode="search" placeholder="Search a film or show" autocomplete="off" enterkeyhint="search" aria-label="Search a film or show for its backdrops" oninput="onBackdropSearchInput(this.value)">
+                <button class="search-clear-btn" type="button" onclick="clearSearch('backdropSearchInput')" aria-label="Clear search">
+                    <svg class="icon icon-small" viewBox="0 0 24 24"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>
+                </button>
             </div>
             <div id="backdropResults" class="ap-bd-results"></div>
         </div>
