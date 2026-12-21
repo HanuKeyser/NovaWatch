@@ -58,7 +58,7 @@ const TMDB_API_KEY = "c8dc4239290060d91afd45c40d8182b7";
 // release is cut. Displayed with a "v" prefix in Settings (see below) -
 // full semver-style "1.0.0" rather than a bare major version, since that
 // reads as the more polished, deliberate release number it's meant to be.
-const APP_VERSION = "1.0.17";
+const APP_VERSION = "1.0.18";
 // Derived from the page's actual current origin rather than hardcoded, so
 // this can never silently mismatch whatever domain/subdomain variant the
 // site is really being served from (e.g. bare novawatch.site vs
@@ -8037,6 +8037,7 @@ function skeletonGrid(count = 9) {
 /* =========================================================
    HOME UI HANDLING
 ========================================================= */
+let profileStatsLine = "";
 function profileSinceAccent() {
     try {
         const user = auth && auth.currentUser;
@@ -10530,6 +10531,15 @@ function renderSettingsExtras() {
             cell(`${unlocked}/${ACHIEVEMENTS.length}`, "unlocked") +
             cell(state.currentStreak || 0, "day streak");
     }
+    // v1.0.18 (Hanu): Profile's top reads like the other pages - your
+    // numbers sit in the line under the title, like Library's counts.
+    profileStatsLine = [
+        `${hours.toLocaleString()} hour${hours === 1 ? "" : "s"}`,
+        `${t.episodes.toLocaleString()} episode${t.episodes === 1 ? "" : "s"}`,
+        `${t.movies.toLocaleString()} film${t.movies === 1 ? "" : "s"}`
+    ].join(" · ");
+    const awardsN = document.getElementById("settingsAwardsCount");
+    if (awardsN) awardsN.textContent = `${unlocked}/${ACHIEVEMENTS.length}`;
 
     const user = auth && auth.currentUser ? auth.currentUser : null;
     const setText = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
@@ -10550,7 +10560,7 @@ function renderSettingsExtras() {
     setText("settingsMemberLine", since);
     const memberRow = document.getElementById("settingsMemberLine");
     if (memberRow && memberRow.closest(".sv-row")) memberRow.closest(".sv-row").style.display = since === "—" ? "none" : "";
-    setText("settingsSinceLine", "");
+    setText("settingsSinceLine", profileStatsLine);
     const acc = document.getElementById("settingsHandleAccent");
     if (acc) acc.textContent = profileSinceAccent();
 
@@ -11020,7 +11030,7 @@ window.addEventListener("load", () => {
    update never throws away half-written input - it applies as soon as
    they leave it.
 ========================================================= */
-const APP_BUILD = "2026-12-20.17";
+const APP_BUILD = "2026-12-21.1";
 let updatePending = false;
 let reloadingForUpdate = false;
 
@@ -11205,8 +11215,9 @@ async function syncPublicProfile() {
         const profile = {
             username: state.username,
             usernameLower: state.username.toLowerCase(),
-            showLibrary: !!p.showLibrary,
-            updatedAt: new Date().toISOString()
+            showLibrary: !!p.showLibrary
+            // v1.0.18: no "last updated" time - it would show others when
+            // someone was last active.
         };
         const avatar = getSelectedAvatar();
         if (p.showAvatar && avatar) profile.avatarId = avatar.id;
@@ -11730,7 +11741,7 @@ async function renderPeople() {
         ${sec("New", "", newHTML)}
         ${nothingYet ? sec("How it works", "", howHTML) : ""}
         ${sec("Requests", pendingIn.length, reqHTML || note("No one is waiting for an answer."))}
-        ${sec("Watching now", "", watchHTML && watchHTML.includes("mq-tile") ? `<div class="mq-rail" role="list">${watchHTML}</div>` : watchHTML)}
+        ${sec("Watching now", "", watchHTML && watchHTML.includes("mq-tile") ? `<div class="ex-grid ppl-watch-grid" role="list">${watchHTML}</div>` : watchHTML)}
         ${sec("Following", following.length, followingHTML || note("You're not following anyone yet."))}
         ${sec("Followers", followers.length, followersHTML || note("Nobody follows you yet."))}
         ${sec("You", "", youHTML)}`);

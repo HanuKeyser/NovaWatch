@@ -4341,3 +4341,40 @@ html:not(#nv-b) .sb-ppl-badge.has { display: inline-block !important; margin-lef
 /* v1.0.17: "What others see" is in the People part of Profile, so the
    separate Privacy block isn't repeated further down. */
 html:not(#nv-b) #settingsModal .sv-privacy { display: none !important; }
+
+/* v1.0.18 (Hanu): content starts at the same place under every page top -
+   16px below it - and sits a little closer to the search bar. */
+html:not(#nv-b) #libraryCategories > .category-block:first-child,
+html:not(#nv-b) #libraryCategories > :first-child,
+html:not(#nv-b) .ex-home > .ex-grid:first-child { margin-top: 0 !important; }
+
+/* v1.0.18 (Hanu): the phone tab bar sits lower, just above the home
+   indicator, still inside the safe area; pages end the same distance
+   above it as before. */
+@media (max-width: 1023px) {
+    html:not(#nv-b) .bottom-nav { bottom: max(10px, calc(env(safe-area-inset-bottom, 0px) - 6px)) !important; }
+    html:not(#nv-b) :is(.lib-body, .up-body, .home-body, .disc-body) { padding-bottom: calc(100px + max(10px, calc(env(safe-area-inset-bottom, 0px) - 6px)) - 10px) !important; }
+    html:not(#nv-b) #settingsModal .sv-body { padding-bottom: calc(100px + max(10px, calc(env(safe-area-inset-bottom, 0px) - 6px)) - 10px) !important; }
+}
+
+/* v1.0.18 (Hanu): Profile matches Home, Upcoming, Library and Explore.
+   Its numbers move into the line under the title, Awards sits beside
+   Change picture, Questions & answers is a row with the rest, and the
+   page is labelled sections of flat rows - no pills, no round buttons. */
+html:not(#nv-b) #settingsModal :is(.sv-num-label, .sv-stats, .sv-quick) { display: none !important; }
+html:not(#nv-b) #settingsModal .sv-awards-n { opacity: .6; font-weight: 600; margin-left: 4px; }
+html:not(#nv-b) #settingsModal .sv-awards-n:empty { display: none; }
+html:not(#nv-b) #settingsModal #profilePeople { margin-top: 0 !important; }
+/* Friends' "Watching now" posters use the same grid as Library and Explore. */
+html:not(#nv-b) .ppl-watch-grid > .mq-tile { width: auto !important; }
+/* "Member since" is already the light-blue line under your name. */
+html:not(#nv-b) #settingsModal .sv-row:has(#settingsMemberLine) { display: none !important; }
+/* People in Profile: sections spaced by the grid itself so the first row
+   lines up with the first content on every other page; on computers
+   friends' "Watching now" comes first across the full width. */
+html:not(#nv-b) #profilePeople #peopleBody { row-gap: 28px; }
+html:not(#nv-b) #profilePeople #peopleBody > .ppl-sec { margin-top: 0 !important; }
+@media (min-width: 1024px) {
+    html:not(#nv-b) #profilePeople #peopleBody > .ppl-sec:has(.ppl-watch-grid) { grid-column: 1 / -1; order: -1; }
+}
+html:not(#nv-b) #settingsModal #profilePeople + .sv-sections { margin-top: 28px !important; }

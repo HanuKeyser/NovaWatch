@@ -1,3 +1,10 @@
+# NovaWatch — v1.0.18
+
+- **A new Profile** – Profile now looks like the rest of the app: your hours, episodes and films under your name, Awards beside Change picture, and clear sections of rows for People, your app, your account and more.
+- **Lower tab bar** – On phones the tab bar sits just above the home indicator.
+- **Everything lines up** – Content starts at the same place under every page top, a little closer to the search bar.
+- **More private** – NovaWatch no longer stores when your profile last changed, so nobody can tell when you were last active.
+
 # NovaWatch — v1.0.17
 
 - **Your @username is your name** – It shows everywhere your name appears. There's no separate display name any more.
