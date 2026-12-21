@@ -58,7 +58,7 @@ const TMDB_API_KEY = "c8dc4239290060d91afd45c40d8182b7";
 // release is cut. Displayed with a "v" prefix in Settings (see below) -
 // full semver-style "1.0.0" rather than a bare major version, since that
 // reads as the more polished, deliberate release number it's meant to be.
-const APP_VERSION = "1.0.21";
+const APP_VERSION = "1.0.22";
 // Computers (1024px and wider) can split Library and Explore into shows or films.
 const LIB_SPLIT_MQ = window.matchMedia ? window.matchMedia("(min-width: 1024px)") : null;
 // Derived from the page's actual current origin rather than hardcoded, so
@@ -9043,6 +9043,8 @@ function updateModalContent() {
     document.getElementById("modalActions").innerHTML = actionsHTML;
 
     try { renderTitleCast(currentItem); } catch (e) { console.warn("Cast:", e); }
+    try { renderTitleSimilar(currentItem); } catch (e) { console.warn("Similar:", e); }
+    try { renderTitleReviews(currentItem); } catch (e) { console.warn("Reviews:", e); }
     // v1.0.7 (Hanu): no Details section on show and film pages.
     try { const f = document.getElementById("modalFacts"); if (f) { f.innerHTML = ""; f.hidden = true; } } catch (e) {}
     try { prepTitleTrailer(currentItem); } catch (e) {}
@@ -9820,6 +9822,132 @@ function renderTitleCast(item) {
     if (castCache.has(key)) { paintCast(el, key, castCache.get(key)); return; }
     el.innerHTML = ""; el.hidden = true;
     fetchCast(kind, item.tmdbId).then(r => paintCast(el, key, r));
+}
+
+// =====================================================
+// SIMILAR TITLES AND REVIEWS (v1.0.22, Hanu)
+// Under every show and film: titles TMDB recommends for people who liked
+// this one (falling back to its "similar" list), in the same poster grid as
+// Library and Explore, and written reviews from TMDB users as flat rows.
+// Both are fetched when the page opens and cached for the session; a
+// section with nothing in it isn't shown.
+// =====================================================
+const similarCache = new Map();
+const reviewsCache = new Map();
+function fetchSimilarTitles(kind, tmdbId) {
+    const key = `${kind}-${tmdbId}`;
+    if (similarCache.has(key)) return Promise.resolve(similarCache.get(key));
+    const clean = list => (list || []).filter(x => x && x.poster_path && x.id !== tmdbId).map(x => ({ ...x, media_type: kind }));
+    return tmdbJSON(`${kind}/${tmdbId}/recommendations?language=en-US&page=1`)
+        .then(d => clean(d && d.results))
+        .then(list => list.length >= 6 ? list : tmdbJSON(`${kind}/${tmdbId}/similar?language=en-US&page=1`).then(d => {
+            const seen = new Set(list.map(x => x.id));
+            return list.concat(clean(d && d.results).filter(x => !seen.has(x.id)));
+        }).catch(() => list))
+        .then(list => { similarCache.set(key, list); return list; })
+        .catch(() => []);
+}
+function renderTitleSimilar(item) {
+    const el = document.getElementById("modalSimilar");
+    if (!el) return;
+    if (!item || !item.tmdbId) { el.innerHTML = ""; el.hidden = true; el.dataset.key = ""; return; }
+    const kind = item.type === "movie" ? "movie" : "tv";
+    const key = `${kind}-${item.tmdbId}`;
+    if (el.dataset.key === key && el.innerHTML) return;
+    el.dataset.key = key;
+    el.innerHTML = ""; el.hidden = true;
+    fetchSimilarTitles(kind, item.tmdbId).then(list => {
+        if (el.dataset.key !== key) return;
+        // Whole rows only: 9 (3 a row) on phones, 10 (5 a row) on computers.
+        const shown = (list || []).slice(0, libraryGroupLimit());
+        if (!shown.length) { el.innerHTML = ""; el.hidden = true; return; }
+        el.innerHTML = `<div class="nv-cast-label">similar titles</div><div class="ex-grid nv-similar-grid" role="list">${shown.map(exploreTileHTML).join("")}</div>`;
+        el.hidden = false;
+        // Opening one of them shows its page from the top.
+        el.onclick = () => setTimeout(() => { const sh = document.querySelector("#detailsModal .modal-sheet"); if (sh) sh.scrollTop = 0; }, 350);
+    });
+}
+function fetchTitleReviews(kind, tmdbId) {
+    const key = `${kind}-${tmdbId}`;
+    if (reviewsCache.has(key)) return Promise.resolve(reviewsCache.get(key));
+    return tmdbJSON(`${kind}/${tmdbId}/reviews?language=en-US&page=1`)
+        .then(d => {
+            const list = ((d && d.results) || []).filter(r => r && r.content && r.content.trim())
+                .sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
+            const out = { list, total: (d && d.total_results) || list.length };
+            reviewsCache.set(key, out);
+            return out;
+        })
+        .catch(() => ({ list: [], total: 0 }));
+}
+function reviewTextHTML(text) {
+    // Plain text only: markdown marks and HTML tags are stripped, links stay as words.
+    const plain = String(text || "")
+        .replace(/<[^>]*>/g, " ")
+        .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+        .replace(/[*_~`#>]+/g, "")
+        .replace(/\r/g, "")
+        .replace(/[ \t]*\n[\s]*/g, "\n")
+        .trim();
+    return escapeHTML(plain).replace(/\n/g, "<br>");
+}
+function reviewRowHTML(r, i) {
+    const name = (r.author_details && (r.author_details.name || r.author_details.username)) || r.author || "TMDB user";
+    const rating = r.author_details && typeof r.author_details.rating === "number" ? r.author_details.rating : null;
+    const d = new Date(r.created_at || r.updated_at || "");
+    const when = isNaN(d) ? "" : d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+    const meta = [rating != null ? `${rating % 1 ? rating.toFixed(1) : rating}/10` : "", when].filter(Boolean).join(" · ");
+    return `<div class="nv-review" data-i="${i}">
+        <span class="nv-review-av" aria-hidden="true">${escapeHTML(castInitials(name))}</span>
+        <div class="nv-review-main">
+            <div class="nv-review-head"><b>${escapeHTML(name)}</b>${meta ? `<span>${escapeHTML(meta)}</span>` : ""}</div>
+            <p class="nv-review-text">${reviewTextHTML(r.content)}</p>
+            <button class="nv-review-more" type="button" onclick="toggleReviewText(this)">Read more</button>
+        </div>
+    </div>`;
+}
+function toggleReviewText(btn) {
+    const row = btn.closest(".nv-review");
+    if (!row) return;
+    const open = row.classList.toggle("is-open");
+    btn.textContent = open ? "Show less" : "Read more";
+}
+function markLongReviews(el) {
+    el.querySelectorAll(".nv-review").forEach(row => {
+        const p = row.querySelector(".nv-review-text");
+        const long = p && p.scrollHeight > p.clientHeight + 2;
+        row.classList.toggle("is-long", !!long || row.classList.contains("is-open"));
+    });
+}
+function renderTitleReviews(item, showAll) {
+    const el = document.getElementById("modalReviews");
+    if (!el) return;
+    if (!item || !item.tmdbId) { el.innerHTML = ""; el.hidden = true; el.dataset.key = ""; return; }
+    const kind = item.type === "movie" ? "movie" : "tv";
+    const key = `${kind}-${item.tmdbId}`;
+    if (!showAll && el.dataset.key === key && el.innerHTML) return;
+    el.dataset.key = key;
+    if (!showAll) { el.innerHTML = ""; el.hidden = true; }
+    fetchTitleReviews(kind, item.tmdbId).then(({ list, total }) => {
+        if (el.dataset.key !== key) return;
+        if (!list.length) { el.innerHTML = ""; el.hidden = true; return; }
+        const shown = showAll ? list : list.slice(0, 3);
+        const count = list.length;
+        el.innerHTML = `<div class="nv-cast-label">reviews <em>${count}</em></div>
+            <div class="nv-review-list">${shown.map(reviewRowHTML).join("")}</div>
+            ${!showAll && list.length > 3 ? `<button class="home-un-btn nv-reviews-all" type="button" onclick="renderTitleReviews(currentItem, true)">Show all ${list.length} reviews</button>` : ""}
+            <p class="nv-reviews-src">Reviews by TMDB users.</p>`;
+        el.hidden = false;
+        requestAnimationFrame(() => markLongReviews(el));
+    });
+}
+
+// v1.0.22 (Hanu): the Profile top's People, Your app and Account & about
+// buttons take you to that part of the page.
+function scrollToProfilePart(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 function renderEpisodeCast(item, ep) {
@@ -10961,7 +11089,9 @@ function buildWallHTML(urls, cols = 5, per = 8) {
         // The delay follows the clock (v1.12.9), so a page reload - like
         // the one that applies an update - carries on from the same spot
         // instead of jumping back and showing other posters in place.
-        const dur = 90 + c * 11;
+        // v1.0.22 (Hanu): one speed for every column, until the speed is
+        // tuned to the screen below.
+        const dur = 110;
         const at = ((Date.now() / 1000) + c * 13) % dur;
         html += `<div class="auth-wall-col${c % 2 ? ' down' : ''}" style="animation-duration:${dur}s;animation-delay:-${at.toFixed(2)}s"><div>${imgs}</div><div>${imgs}</div></div>`;
     }
@@ -10971,15 +11101,23 @@ function buildWallHTML(urls, cols = 5, per = 8) {
 // is set from the column's own width, so it looks the same on a phone and
 // a big screen, and the loop time is worked out from the column's length
 // (each column used to get its own loop time, so some ran faster).
-function tuneWallSpeed(wall) {
+function tuneWallSpeed(wall, tries = 0) {
     const cols = Array.from(wall.querySelectorAll(".auth-wall-col"));
     const now = Date.now() / 1000;
+    // v1.0.22 (Hanu): every column at exactly the same speed, a little
+    // slower than before. When the wall isn't on screen yet (no size to
+    // measure), try again shortly rather than leaving the columns on
+    // their starting loop times.
+    const sizes = cols.map(col => ({ h: col.firstElementChild ? col.firstElementChild.offsetHeight : 0, w: col.offsetWidth }));
+    if (cols.length && sizes.some(z => !z.h || !z.w)) {
+        if (tries < 40) setTimeout(() => tuneWallSpeed(wall, tries + 1), 500);
+        return;
+    }
+    const w = Math.min(...sizes.map(z => z.w));
+    const speed = w * 0.048; // pixels a second, scaled to the poster width
     cols.forEach((col, c) => {
-        const copy = col.firstElementChild;
-        const h = copy ? copy.offsetHeight : 0;
-        const w = col.offsetWidth;
-        if (!h || !w) return;
-        const dur = h / (w * 0.06);
+        const h = sizes[c].h;
+        const dur = h / speed;
         const at = (now + c * 37) % dur;
         col.style.animationDuration = `${dur.toFixed(2)}s`;
         col.style.animationDelay = `-${at.toFixed(2)}s`;
@@ -11247,7 +11385,7 @@ window.addEventListener("load", () => {
    update never throws away half-written input - it applies as soon as
    they leave it.
 ========================================================= */
-const APP_BUILD = "2026-12-21.4";
+const APP_BUILD = "2026-12-21.5";
 let updatePending = false;
 let reloadingForUpdate = false;
 

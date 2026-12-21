@@ -1,25 +1,63 @@
-# NovaWatch — v1.0.21
+# NovaWatch — v1.0.0
 
-- **No line under the selected tab** – On phones the selected tab shows only its lit icon.
-- **Streaming region fix** – The country list now runs to the bottom of the screen on phones, with no empty gap, and the window is labelled Profile.
-- **Library groups in a new order** – Stopped watching comes right after Up to date. Finished and Coming soon are each split in two: Movies and Shows.
-- **"Shows" everywhere** – The app says Shows instead of TV shows.
-- **"Profile" everywhere** – Every place that still said Settings now says Profile.
-- **Small, even space at the bottom** – Every page and window ends with the same small space, on phones and computers.
-- **Sign-in on phones** – The posters fill the whole screen and the Sign In / Join panel sits over them, see-through, like on computers. The terms tick box and its words now line up on the left.
-- **A plain Profile row in the menu** – On computers your picture and @username sit at the bottom of the menu like the other menu rows, with no box and no gear.
-- **Search on Upcoming** – Upcoming has a search bar like Library and Explore. On computers, Shows and Movies buttons at its right take the place of Episode details and Show details.
-- **Shows and Movies on Explore** – On computers, Explore has the same Shows and Movies buttons as Library, at the right of its search. Phones keep them together.
-- **All 8 pictures in one row** – On computers, Edit profile shows every picture in one row.
-- **FAQ** – Questions & answers is now called FAQ.
-- **Profile in a clearer order** – Your app: Install app, Release alerts, Streaming region, Refresh show info. Account & about: your account details, Change password and Export my data, then FAQ, Privacy & Terms and Data sources, then Version, Sign out and Delete account.
-- **Version checks for updates** – Version and Check for updates are one row: tap it to check.
-- **Matching buttons** – Enable is the same small round button as Refresh and Copy, and Data sources lines up with the other rows.
-- **Full-width FAQ and Privacy & Terms** – Both windows use their full width, with the same side spacing as the pages.
+NovaWatch keeps track of every show and film you watch, shows what's coming next from your library and tells you on release day. It works in the browser and installs as an app on phones and computers.
 
-# NovaWatch — v1.0.20
+## Signing in
 
-- **Neater check button** – The round check that marks an episode or film watched is a little smaller and sits snug in the bottom-right corner of every poster, the same on phones and computers.
-- **No picture in the Profile top** – Your picture shows in the menu, and the Profile top now lines up exactly like the other pages. Edit profile still changes it.
-- **Icons-only tab bar** – On phones the tab bar shows just the icons, without words under them.
-- **Cleaner search bars** – The backdrop search in Edit profile now matches every other search bar, with a clear button, and no search bar shows the "/" badge any more.
+- **Sign In or Join** – Use your email and a password, or continue with Google. Posters of what's trending fill the screen behind a see-through panel.
+- **Your @username** – Every account picks a unique @username when it joins, and that's the name shown everywhere in NovaWatch.
+- **Forgot password** – NovaWatch emails you a link to set a new one.
+- **Terms** – Joining asks you to agree to the Terms of Service & Privacy Notice.
+
+## Home
+
+- **Up next** – The top of Home shows a show from your Continue watching list, with its picture behind it.
+- **Continue watching** – Your shows in progress and films still to watch, as posters with your progress under each. The round check on a poster marks the next episode or the film watched.
+- **Airing soon** – What's out next from your library.
+- **Still watching?** – NovaWatch asks about a show you haven't watched in a while, so you can keep it or stop watching it.
+
+## Upcoming
+
+- **Next release** – The next new episode or film from your library at the top, with when it's out.
+- **Every release** – New episodes and films from your library by date, each with its picture, date, title and episode.
+- **Search** – Find a title in Upcoming. On computers, Shows and Movies buttons show just one kind.
+
+## Library
+
+- **Everything in one place** – Your shows and films together, in groups: Continue watching, Up to date, Stopped watching, Finished | Movies, Finished | Shows, Not started, Coming soon | Movies and Coming soon | Shows.
+- **Full rows** – The latest 9 in each group on phones and 10 on computers, with View all for the rest.
+- **Search** – Find any title in your library. On computers, Shows and Movies buttons show just one kind.
+
+## Explore
+
+- **Find something new** – One grid of popular, trending and top-rated shows and films, mixed together, leaving out what's already in your library.
+- **Add with one tap** – The round plus on a poster adds that title to your library.
+- **Search** – Search for any show or film. Start with @ to find people by their username. On computers, Shows and Movies buttons show just one kind.
+
+## Show and film pages
+
+- **Episodes** – Every season and episode, to mark watched one at a time, or with the earlier episodes in one go.
+- **Rewatches** – Log a rewatch of a finished season, an episode or a film.
+- **Where to watch** – Streaming services for your country, from JustWatch.
+- **Trailer** – Plays when YouTube has a playable trailer.
+- **Cast and crew** – The cast of a show or film. Episodes show their cast, guest stars, directors and writers.
+- **Collections** – Every film in a film's collection, in one window.
+- **Similar titles** – Titles like this one, in the same poster grid as Library and Explore.
+- **Reviews** – Written reviews from TMDB users, newest first.
+- **Stop watching or remove** – Move a show out of Continue watching without losing your progress, or remove a title from your library.
+
+## Profile
+
+- **Your profile** – Your @username, the month you joined and your hours, episodes and films watched.
+- **Edit profile** – Pick one of 8 NovaWatch pictures, and search any show or film for the backdrop behind your profile.
+- **Awards** – 22 awards to unlock as you watch.
+- **People** – Ask to follow someone, accept or decline requests, and see what the people you follow are watching. Everyone sees your picture and @username; only followers you accept see your library.
+- **Your app** – Install app, Release alerts, Streaming region and Refresh show info.
+- **Account & about** – Your username, email and sign-in method, Change password, Export my data, FAQ, Privacy & Terms, Data sources, Version (tap to check for updates), Sign out and Delete account.
+
+## Everywhere
+
+- **Release alerts** – An alert on the day a new episode or film from your library comes out, also when NovaWatch is closed.
+- **Phones and computers** – A tab bar of icons on phones, and a menu with counts on computers.
+- **Always up to date** – NovaWatch updates itself and checks TMDB for new episodes and dates on its own.
+- **Data from TMDB and JustWatch** – Show and film information comes from TMDB, and streaming information from JustWatch.

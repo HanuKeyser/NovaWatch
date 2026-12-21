@@ -552,9 +552,15 @@ html { background: #0B0F1C; }
                         <span class="home-subtitle" id="settingsEmailSubtitle" style="display: none;">Guest Account</span>
                         <span class="sv-since" id="settingsSinceLine"></span>
                     </div>
-                    <div class="home-un-actions">
+                    <!-- v1.0.22 (Hanu): five buttons of one size - Edit profile,
+                         then People, Awards, Your app and Account & about,
+                         each taking you to that part of Profile. -->
+                    <div class="home-un-actions sv-top-actions">
                         <button class="home-un-btn primary" type="button" onclick="openAvatarPicker()"><span class="large-avatar sv-btn-av" id="settingsBtnAvatar" aria-hidden="true"></span>Edit profile</button>
+                        <button class="home-un-btn" type="button" onclick="scrollToProfilePart('profilePeople')">People <span class="nav-count ppl-badge sv-btn-badge" hidden></span></button>
                         <button class="home-un-btn" type="button" onclick="openAchievementsModal()">Awards <span class="sv-awards-n" id="settingsAwardsCount"></span></button>
+                        <button class="home-un-btn" type="button" onclick="scrollToProfilePart('svYourApp')">Your app</button>
+                        <button class="home-un-btn" type="button" onclick="scrollToProfilePart('svAccount')">Account &amp; about</button>
                     </div>
                 </div>
             </div>
@@ -573,7 +579,7 @@ html { background: #0B0F1C; }
             <div id="profilePeople" class="sv-people"></div>
             <!-- Quick tiles: the four things people open Settings for most. -->
             <div class="sv-sections">
-            <section class="sv-section">
+            <section class="sv-section" id="svYourApp">
             <div class="sv-label">your app</div>
             <button class="sv-row sv-row-install" id="settingsInstallTile" onclick="openInstallInstructions()">
                 <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg></span>
@@ -610,7 +616,7 @@ html { background: #0B0F1C; }
 
 
 
-            <section class="sv-section">
+            <section class="sv-section" id="svAccount">
             <div class="sv-label">account &amp; about</div>
             <button class="sv-row " onclick="copySettingsUsername()">
                 <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/></svg></span>
@@ -805,6 +811,10 @@ html { background: #0B0F1C; }
             <div id="modalActions" class="modal-actions"></div>
             <section id="modalCast" class="nv-cast" hidden></section>
             <div id="modalEpisodes"></div>
+            <!-- v1.0.22 (Hanu): similar titles and TMDB user reviews, at the
+                 end of every show and film page. -->
+            <section id="modalSimilar" class="nv-cast nv-similar" hidden></section>
+            <section id="modalReviews" class="nv-cast nv-reviews" hidden></section>
         </div>
     </div>
 </div>
