@@ -54,13 +54,20 @@ NovaWatch keeps track of every show and film you watch, shows what's coming next
 - **Tabs** – Edit profile, People, Awards, Your app and Account & about are tabs at the top of Profile. Tap one to show it right under them. Profile always opens on Account & about, and every tab uses the full width, with two columns of rows on bigger screens.
 - **Edit profile** – Pick one of 8 NovaWatch pictures, and search any show or film for the backdrop behind your profile.
 - **Awards** – 22 awards to unlock as you watch.
-- **People** – Ask to follow someone, accept or decline requests, and see what the people you follow are watching. Everyone sees your picture and @username; only followers you accept see your library.
+- **People** – Ask to follow someone, accept or decline requests, and see what the people you follow are watching. Everyone sees your picture and @username; only followers you accept see your library. Someone's profile shows their numbers in one line under their name, like yours.
 - **Your app** – Install app, Release alerts, Streaming region and Refresh show info.
 - **Account & about** – Profile opens here. Account (your username, email and sign-in method, Change password, Export my data, Sign out and Delete account) sits beside About (FAQ, Privacy & Terms, Data sources and Version, which you tap to check for updates).
 
 ## Everywhere
 
-- **Popups grow from what you tap** – Show and film pages, episodes, pickers and confirm boxes grow out of the poster, row or button you tapped, and shrink back into it when they close. Confirm boxes grow in and out too, a closing page fades into its poster, and Profile tabs and freshly loaded content ease in. Off when your device asks for reduced motion.
+- **Popups grow from what you tap** – Show and film pages, episodes, pickers and confirm boxes grow out of the poster, row or button you tapped, and shrink back into it when they close. Confirm boxes grow in and out too, a closing page fades into its poster, and Profile tabs and freshly loaded content ease in.
+- **Small touches of motion** – Numbers roll into place, big titles rise in, the lit tab glides to the one you tap, marking an episode watched draws a tick, progress lines under posters fill to their new amount, and on computers posters tilt slightly toward the mouse.
+- **Tabs slide the way you move** – Going to a tab further along slides it in from the right, and going back slides it in from the left.
+- **Smooth search** – In Explore, Library and Upcoming, results slide in one after another as you type. Results that stay glide to their new spot instead of the whole list flashing.
+- **Award moments** – When you unlock an award, its badge pops in with a short line naming it. Finishing a show plays a bigger version on its poster.
+- **Headers that shrink** – On Library, Upcoming, Profile and show and film pages, the big top shrinks away as you scroll and a slim header with the page's name stays at the top. Tap it to go back to the top. The picture behind the top moves a little slower than the page.
+- **Pictures that sharpen** – Posters and backdrops show a soft, blurred version of themselves while they load, then sharpen when the real picture arrives.
+- **Reduced motion** – All of this motion is off when your device asks for reduced motion.
 - **No flashing** – Marking something watched updates the page in place, so rows you scrolled along stay where they are.
 - **Release alerts** – An alert on the day a new episode or film from your library comes out, also when NovaWatch is closed.
 - **Phones and computers** – A tab bar of icons on phones, and a menu with counts on computers.

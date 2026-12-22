@@ -58,7 +58,7 @@ const TMDB_API_KEY = "c8dc4239290060d91afd45c40d8182b7";
 // release is cut. Displayed with a "v" prefix in Settings (see below) -
 // full semver-style "1.0.0" rather than a bare major version, since that
 // reads as the more polished, deliberate release number it's meant to be.
-const APP_VERSION = "1.0.28";
+const APP_VERSION = "1.0.29";
 // Computers (1024px and wider) can split Library and Explore into shows or films.
 const LIB_SPLIT_MQ = window.matchMedia ? window.matchMedia("(min-width: 1024px)") : null;
 // Derived from the page's actual current origin rather than hardcoded, so
@@ -453,7 +453,9 @@ function applyProfileTab() {
     page.querySelectorAll("[data-svpane]").forEach(p => { p.hidden = p.dataset.svpane !== profileTab; });
     page.dataset.svtab = profileTab;
     // v1.0.28: a new tab eases in, with the same timing as the popups.
-    if (changed && document.documentElement.classList.contains("nv-motion") && page.classList.contains("active")) {
+    // (Not while the whole page is sliding in, so the two don't stack.)
+    if (changed && document.documentElement.classList.contains("nv-motion") && page.classList.contains("active")
+        && performance.now() - (window.nvPageShownAt || 0) > 400) {
         page.querySelectorAll("[data-svpane]:not([hidden])").forEach(p => {
             if (p.animate) p.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 300, easing: "cubic-bezier(.22,1,.36,1)" });
         });
@@ -1320,8 +1322,19 @@ function clearSearch(inputId) {
     if (!input) return;
     input.value = "";
     input.parentElement.classList.remove("has-text");
-    if (inputId === "onlineSearchInput") reloadDiscoverCategory();
-    if (inputId === "librarySearchInput") renderLibrarySection();
+    if (inputId === "onlineSearchInput") {
+        // A search typed just before clearing must not land afterwards.
+        clearTimeout(searchDebounceTimer);
+        peopleSearchToken++;
+        const list = document.getElementById("searchResultsList");
+        if (list) list.classList.remove("nv-searching");
+        reloadDiscoverCategory();
+    }
+    if (inputId === "librarySearchInput") {
+        clearTimeout(libSearchDebounceTimers.library);
+        nvSearchTypedAt = performance.now();
+        nvFlipSwap(document.getElementById("libraryCategories"), NV_LIB_SWAP, () => renderLibrarySection());
+    }
     if (inputId === "regionSearchInput") filterRegionOptions("");
     if (inputId === "backdropSearchInput") onBackdropSearchInput("");
     if (inputId === "upcomingSearchInput") onUpcomingSearchInput("");
@@ -3372,6 +3385,82 @@ async function confirmDeleteAccount() {
 // reading el.innerHTML back, which forces the browser to re-serialize the
 // whole subtree (slow on a big library grid).
 const lastWrittenHTML = new WeakMap();
+// v1.0.29 (Hanu): search results slide in one after another and swap
+// smoothly as you type. Results that stay glide to their new spot, new ones
+// slide up in sequence, and ones that drop out fade away where they were,
+// instead of the whole list flashing. Only what's on screen is animated.
+const NV_EASE = "cubic-bezier(.22,1,.36,1)";
+function nvMotionOn() {
+    return document.documentElement.classList.contains("nv-motion") && !!window.Element.prototype.animate
+        && !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+}
+function nvFlipKey(el) {
+    const k = el.getAttribute("data-flip-key") || el.getAttribute("data-uid") || el.getAttribute("onclick") || el.id || el.getAttribute("data-id");
+    if (k) return k;
+    // Headings and empty messages are known by their own words.
+    if (el.matches(".category-title, .empty-state")) return el.className + ":" + ((el.firstElementChild || el).textContent || "").trim();
+    return null;
+}
+function nvFlipSwap(container, itemSel, mutate) {
+    if (!container || !nvMotionOn()) { mutate(); return; }
+    const vh = window.innerHeight || 800;
+    const shown = el => !el.hidden && !el.closest("[hidden]") && !el.classList.contains("nv-ghost");
+    const isSkel = el => el.classList.contains("skeleton") || !!el.querySelector(".skeleton, [class*='sk-']") || !!el.closest(".sk-grid");
+    const before = new Map();
+    container.querySelectorAll(itemSel).forEach(el => {
+        if (!shown(el) || isSkel(el)) return;
+        const k = nvFlipKey(el); if (!k) return;
+        const r = el.getBoundingClientRect(); if (!r.width) return;
+        before.set(k, { r, el, parent: el.parentElement });
+    });
+    mutate();
+    const seenKeys = new Set();
+    let n = 0;
+    container.querySelectorAll(itemSel).forEach(el => {
+        if (!shown(el) || isSkel(el)) return;
+        const r = el.getBoundingClientRect(); if (!r.width) return;
+        const k = nvFlipKey(el);
+        if (k) seenKeys.add(k);
+        if (r.bottom < 0 || r.top > vh) return;
+        const b = k && before.get(k);
+        if (b) {
+            const dx = b.r.left - r.left, dy = b.r.top - r.top;
+            if (Math.abs(dx) + Math.abs(dy) > 1) el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: 340, easing: NV_EASE });
+        } else {
+            el.animate([{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }],
+                { duration: 360, delay: Math.min(n++, 12) * 32, easing: NV_EASE, fill: "backwards" });
+        }
+    });
+    // Results that dropped out fade where they stood, inside their own list.
+    let g = 0;
+    before.forEach((b, k) => {
+        if (seenKeys.has(k) || g >= 12) return;
+        const parent = b.parent;
+        if (!parent || !parent.isConnected || b.r.bottom < 0 || b.r.top > vh) return;
+        g++;
+        const ghost = b.el.cloneNode(true);
+        ghost.removeAttribute("onclick"); ghost.removeAttribute("id"); ghost.removeAttribute("data-id");
+        ghost.hidden = false; ghost.classList.add("nv-ghost"); ghost.setAttribute("aria-hidden", "true");
+        if (getComputedStyle(parent).position === "static") parent.style.position = "relative";
+        const pr = parent.getBoundingClientRect();
+        Object.assign(ghost.style, { position: "absolute", left: (b.r.left - pr.left + parent.scrollLeft) + "px", top: (b.r.top - pr.top + parent.scrollTop) + "px",
+            width: b.r.width + "px", height: b.r.height + "px", margin: "0", pointerEvents: "none", zIndex: "0" });
+        parent.appendChild(ghost);
+        const kill = () => { if (ghost.isConnected) ghost.remove(); };
+        const a = ghost.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(.94)" }], { duration: 200, easing: "ease-out", fill: "forwards" });
+        a.onfinish = kill; setTimeout(kill, 500);
+    });
+}
+const NV_LIB_SWAP = ".card, .empty-state, .category-block > .category-title";
+// True for a short while after someone types in a search bar, so only the
+// results of typing slide, not every redraw of the list.
+let nvSearchTypedAt = 0;
+function nvSearchRecent() { return performance.now() - nvSearchTypedAt < 6000; }
+document.addEventListener("input", e => {
+    const t = e.target;
+    if (t && (t.id === "onlineSearchInput" || t.id === "librarySearchInput" || t.id === "upcomingSearchInput")) nvSearchTypedAt = performance.now();
+}, true);
+
 function setInnerHTMLIfChanged(el, html) {
     if (!el) return false;
     if (lastWrittenHTML.get(el) === html && el.childElementCount + el.childNodes.length > 0) return false;
@@ -3410,7 +3499,9 @@ function morphKey(n) {
 }
 function morphAttrs(from, to) {
     for (const a of [...from.attributes]) {
-        if (!to.hasAttribute(a.name) && !MORPH_KEEP_ATTRS.has(a.name) && !(a.name === "open" && from.tagName === "DETAILS")) from.removeAttribute(a.name);
+        // A picture that failed to load hides itself with a style; keep that.
+        if (!to.hasAttribute(a.name) && !MORPH_KEEP_ATTRS.has(a.name) && !(a.name === "open" && from.tagName === "DETAILS")
+            && !(a.name === "style" && from.tagName === "IMG")) from.removeAttribute(a.name);
     }
     for (const a of [...to.attributes]) {
         if (from.getAttribute(a.name) !== a.value) from.setAttribute(a.name, a.value);
@@ -5443,6 +5534,10 @@ function initSearchPage() {
         const query = e.target.value.trim();
 
         if (!query) {
+            // A search still on its way must not land after the bar was cleared.
+            peopleSearchToken++;
+            const list = document.getElementById("searchResultsList");
+            if (list) list.classList.remove("nv-searching");
             reloadDiscoverCategory();
             return;
         }
@@ -5455,7 +5550,7 @@ function initSearchPage() {
     const libInput = document.getElementById("librarySearchInput");
     if (libInput) {
         libInput.addEventListener("input", () => {
-            debounceLibraryFilter("library", () => renderLibrarySection());
+            debounceLibraryFilter("library", () => nvFlipSwap(document.getElementById("libraryCategories"), NV_LIB_SWAP, () => renderLibrarySection()));
         });
     }
     fetchForYou();
@@ -5622,7 +5717,18 @@ async function performTMDBSearch(query) {
     // v1.0.16 (Hanu): no "Results for" label.
     if (heading) heading.textContent = "";
     setDiscoverPeopleShown(false);
-    listContainer.innerHTML = (query.startsWith("@") ? `<div class="sk-plist">${skPersonRow().repeat(4)}</div>` : skeletonExploreGrid());
+    // v1.0.29: while results are already showing, they stay (slightly
+    // dimmed) until the new ones arrive and swap in, instead of the whole
+    // list flashing back to loading placeholders on every letter.
+    const SWAP_SEL = ".ex-tile, .person-row, .empty-state";
+    const put = html => {
+        listContainer.classList.remove("nv-searching");
+        if (nvSearchRecent()) nvFlipSwap(listContainer, SWAP_SEL, () => { lastWrittenHTML.delete(listContainer); setInnerHTMLIfChanged(listContainer, html); });
+        else listContainer.innerHTML = html;
+    };
+    const showing = !!listContainer.querySelector(".ex-tile, .person-row, .empty-state") && !listContainer.querySelector(".sk-grid, .sk-plist");
+    if (showing && nvSearchRecent()) listContainer.classList.add("nv-searching");
+    else listContainer.innerHTML = (query.startsWith("@") ? `<div class="sk-plist">${skPersonRow().repeat(4)}</div>` : skeletonExploreGrid());
     discoverShown = null; // the list now holds search results, not a category
 
     // People who've chosen to be findable, searched alongside TMDB. A
@@ -5636,9 +5742,9 @@ async function performTMDBSearch(query) {
     if (query.startsWith("@")) {
         const people = await peoplePromise;
         if (token !== peopleSearchToken) return;
-        listContainer.innerHTML = people.length
+        put(people.length
             ? peopleResultsHTML(people)
-            : emptyState("No people found", `Nobody who shares their profile matches "${escapeHTML(query)}".`, null, 'search');
+            : emptyState("No people found", `Nobody who shares their profile matches "${escapeHTML(query)}".`, null, 'search'));
         return;
     }
 
@@ -5653,7 +5759,7 @@ async function performTMDBSearch(query) {
         if (!response.ok) {
             console.warn(`TMDB search request failed (${response.status}):`, data?.status_message || data);
             if (token !== peopleSearchToken) return;
-            listContainer.innerHTML = emptyState("Couldn't search right now", "TMDB didn't answer. Check your connection and try again.", null, 'search');
+            put(emptyState("Couldn't search right now", "TMDB didn't answer. Check your connection and try again.", null, 'search'));
             return;
         }
 
@@ -5666,15 +5772,15 @@ async function performTMDBSearch(query) {
         if (token !== peopleSearchToken) return;
 
         if (usable.length === 0 && people.length) {
-            listContainer.innerHTML = peopleResultsHTML(people);
+            put(peopleResultsHTML(people));
             return;
         }
         if (usable.length === 0) {
-            listContainer.innerHTML = emptyState("No matches", `Nothing matches "${escapeHTML(query)}". Check the spelling or try another title.`, null, 'search');
+            put(emptyState("No matches", `Nothing matches "${escapeHTML(query)}". Check the spelling or try another title.`, null, 'search'));
             return;
         }
 
-        renderSearchResults(usable);
+        renderSearchResults(usable, { typed: true });
         if (people.length) listContainer.insertAdjacentHTML("afterbegin", peopleResultsHTML(people));
         const topics = await topicsPromise;
         if (token !== peopleSearchToken) return;
@@ -5686,7 +5792,7 @@ async function performTMDBSearch(query) {
     } catch (error) {
         console.error("Error searching TMDB:", error);
         if (token !== peopleSearchToken) return;
-        listContainer.innerHTML = emptyState("Couldn't search right now", "TMDB didn't answer. Check your connection and try again.", null, 'search');
+        put(emptyState("Couldn't search right now", "TMDB didn't answer. Check your connection and try again.", null, 'search'));
     }
 }
 
@@ -5753,7 +5859,13 @@ function renderSearchResults(results, opts = {}) {
     // the add button on the poster's corner.
     // v1.0.9: a "See all" list starts with a way back to Explore.
     const backHTML = exploreSubview ? exploreBackHTML() : "";
-    listContainer.innerHTML = backHTML + featuredHTML + `<div class="nv-grid ex-grid" role="list">` + results.map(exploreTileHTML).join("") + `</div>`;
+    const html = backHTML + featuredHTML + `<div class="nv-grid ex-grid" role="list">` + results.map(exploreTileHTML).join("") + `</div>`;
+    listContainer.classList.remove("nv-searching");
+    if (opts.typed && nvSearchRecent()) {
+        nvFlipSwap(listContainer, ".ex-tile, .pp-row, .empty-state", () => { lastWrittenHTML.delete(listContainer); setInnerHTMLIfChanged(listContainer, html); });
+    } else {
+        listContainer.innerHTML = html;
+    }
 }
 
 function exploreTileHTML(item) {
@@ -6492,9 +6604,21 @@ function showPage(page, subType = null, focusSearch = false) {
     }
     document.body.classList.remove("keyboard-scroll-safety");
 
-    if (!samePage) document.querySelectorAll(".page").forEach(element => element.classList.remove("active"));
+    // v1.0.29 (Hanu): the new page slides in from the side you're moving
+    // towards in the tab order, so going right comes in from the right and
+    // going back comes in from the left.
+    const NV_TAB_ORDER = ["homePage", "upcomingPage", "libraryPage", "discoverPage", "peoplePage", "settingsModal"];
+    let nvSlideDir = "";
+    if (!samePage && current) {
+        const from = NV_TAB_ORDER.indexOf(current.id), to = NV_TAB_ORDER.indexOf(targetId);
+        if (from >= 0 && to >= 0 && from !== to) nvSlideDir = to > from ? "r" : "l";
+    }
+
+    if (!samePage) document.querySelectorAll(".page").forEach(element => { element.classList.remove("active"); delete element.dataset.dir; });
 
     const target = document.getElementById(targetId);
+    if (target && nvSlideDir) target.dataset.dir = nvSlideDir;
+    if (!samePage) window.nvPageShownAt = performance.now();
     const acct = document.querySelector(".sidebar-account");
     if (acct) acct.classList.remove("active");
     if (target) {
@@ -7399,8 +7523,8 @@ function createCard(item) {
                 barColor = 'var(--success)';
             }
             progressBarHTML = `
-                <div style="position: absolute; bottom: 0; left: 0; right: 0; height: 4px; background: rgba(0,0,0,0.2); z-index: 2;">
-                    <div style="width: ${prog.percentage}%; height: 100%; background: ${barColor};"></div>
+                <div class="card-progress" style="position: absolute; bottom: 0; left: 0; right: 0; height: 4px; background: rgba(0,0,0,0.2); z-index: 2;">
+                    <div class="card-progress-fill" style="width: ${prog.percentage}%; height: 100%; background: ${barColor};"></div>
                 </div>
             `;
         }
@@ -7841,7 +7965,10 @@ function scrollUpcomingToNow(smooth) {
         document.body.appendChild(probe);
         const safe = parseFloat(getComputedStyle(probe).paddingTop) || 0;
         probe.remove();
-        y = Math.max(0, Math.round(now.getBoundingClientRect().top + window.scrollY - safe - 24));
+        // v1.0.29: leave room for the slim header that stays at the top.
+        const slim = document.querySelector(".nv-slim");
+        const room = slim && slim.offsetHeight ? slim.offsetHeight + 16 : safe + 24;
+        y = Math.max(0, Math.round(now.getBoundingClientRect().top + window.scrollY - room));
     }
     window.scrollTo({ top: y, behavior: smooth ? "smooth" : "auto" });
 }
@@ -8182,7 +8309,8 @@ function onUpcomingSearchInput(value) {
     upcomingQuery = String(value || "");
     const input = document.getElementById("upcomingSearchInput");
     if (input && input.parentElement) input.parentElement.classList.toggle("has-text", !!upcomingQuery.length);
-    applyUpcomingFilters();
+    nvSearchTypedAt = performance.now();
+    nvFlipSwap(document.getElementById("upcomingCategories"), ".up-card, #upcomingNoMatch .empty-state", applyUpcomingFilters);
 }
 function toggleUpcomingType(id) {
     if (!libSplitAllowed()) return;
@@ -9337,7 +9465,7 @@ function updateModalContent() {
                 </button>
             </div>
             <div style="margin-top: 10px;">
-                <button id="modalAddLibBtn" class="action-button ${isAdded ? '' : 'primary'}" style="width: 100%; ${isAdded ? 'background: var(--surface-2); color: var(--success); border: 1px solid rgba(52, 199, 89, 0.3);' : ''}" onclick="addModalItemToLibrary()" ${isAdded ? 'disabled' : ''}>
+                <button id="modalAddLibBtn" class="action-button ${isAdded ? '' : 'primary'}" style="width: 100%; ${isAdded ? 'background: var(--surface-2); color: var(--success); border-color: transparent;' : ''}" onclick="addModalItemToLibrary()" ${isAdded ? 'disabled' : ''}>
                     ${isAdded ? 'In library' : 'Add to library'}
                 </button>
             </div>
@@ -9364,7 +9492,7 @@ function updateModalContent() {
                 <button class="action-button ${currentItem.isStopped ? 'primary' : 'warning'}" onclick="toggleStopWatching('${currentItem.id}')">
                     ${currentItem.isStopped ? 'Resume show' : 'Stop watching'}
                 </button>
-                <button id="modalAddLibBtn" class="action-button ${isAdded ? '' : 'primary'}" style="${isAdded ? 'background: var(--surface-2); color: var(--success); border: 1px solid rgba(52, 199, 89, 0.3);' : ''}" onclick="addModalItemToLibrary()" ${isAdded ? 'disabled' : ''}>
+                <button id="modalAddLibBtn" class="action-button ${isAdded ? '' : 'primary'}" style="${isAdded ? 'background: var(--surface-2); color: var(--success); border-color: transparent;' : ''}" onclick="addModalItemToLibrary()" ${isAdded ? 'disabled' : ''}>
                     ${isAdded ? 'In library' : 'Add to library'}
                 </button>
             </div>
@@ -11816,7 +11944,7 @@ window.addEventListener("load", () => {
    update never throws away half-written input - it applies as soon as
    they leave it.
 ========================================================= */
-const APP_BUILD = "2026-12-22.5";
+const APP_BUILD = "2026-12-22.6";
 let updatePending = false;
 let reloadingForUpdate = false;
 
@@ -12179,12 +12307,12 @@ async function openUserProfile(uid) {
         }
         const src = avatarSrcFor(person.avatarId);
         const count = (k) => items ? items.filter(i => i.status === k).length : null;
-        const stats = items ? `<div class="up-stats pp-stats">
-                <div class="sv-stat"><span class="sv-stat-v">${items.length}</span><span class="sv-stat-k">titles</span></div>
-                <div class="sv-stat"><span class="sv-stat-v">${count("watching")}</span><span class="sv-stat-k">watching</span></div>
-                <div class="sv-stat"><span class="sv-stat-v">${count("finished")}</span><span class="sv-stat-k">finished</span></div>
-            </div>` : "";
-        const sub = isMe ? "This is how others see you" : followLabel(uid);
+        // v1.0.29: their numbers as one line under the name, like your own
+        // Profile top, instead of boxed chips.
+        const nItems = items ? items.length : 0;
+        const statLine = items ? `${nItems} ${nItems === 1 ? "title" : "titles"} · ${count("watching")} watching · ${count("finished")} finished` : "";
+        const stats = "";
+        const sub = (isMe ? "This is how others see you" : followLabel(uid)) + (statLine ? ` · ${statLine}` : "");
         const action = isMe
             ? `<button class="action-button pp-action" type="button" onclick="closeUserProfile(); openSettingsSheet()">Edit in Profile</button>`
             : followButtonHTML(uid, "action-button pp-action");
@@ -12713,7 +12841,7 @@ function closeCollection() {
 (function () {
     const root = document.documentElement;
     const rm = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
-    const on = () => !rm.matches && !!Element.prototype.animate;
+    const on = () => !rm.matches && !!window.Element.prototype.animate;
     const sync = () => root.classList.toggle('nv-motion', on());
     sync(); if (rm.addEventListener) rm.addEventListener('change', sync);
 
@@ -12844,4 +12972,674 @@ function closeCollection() {
             else if (was && !is) shrink(el);
         });
     }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'], attributeOldValue: true });
+})();
+
+/* =========================================================
+   SMALL MOTION (v1.0.29, Hanu)
+   1. Numbers roll into place (stats, counts) on load and when they change.
+   2. Tab highlights glide from the old tab to the new one.
+   3. Marking an episode watched draws a tick, and poster progress bars
+      fill to their new amount.
+   4. Big titles rise into place when a page or show opens.
+   5. Desktop only: posters tilt slightly toward the mouse.
+   All of it is off when the device asks for reduced motion.
+========================================================= */
+(function () {
+    const rm = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+    const on = () => !rm.matches && !!window.Element.prototype.animate;
+    const EASE = 'cubic-bezier(.22,1,.36,1)';
+    const OVERLAY = '.modal, .confirm-overlay, .nv-trailer';
+    const scopeOf = el => { const s = el.closest('.page, .modal, .confirm-overlay'); return s ? (s.id || s.className) : 'doc'; };
+
+    /* 1. Numbers */
+    const NUM = '.sv-stat-v, .category-count, .home-un-sub';
+    const seen = new Map();
+    const numKey = el => {
+        const cell = el.closest('.sv-stat, .category-title');
+        const label = cell ? (cell.querySelector('.sv-stat-k, .category-title > span:first-child') || {}).textContent : '';
+        return scopeOf(el) + '|' + (el.id || el.className) + '|' + label;
+    };
+    function rollNumber(el, delay) {
+        const text = el.textContent.trim();
+        // Only plain text is split into digits, so links and icons inside are never touched.
+        if (!/\d/.test(text) || el.querySelector(':not(.nv-digit)')) return;
+        const key = numKey(el), prev = seen.get(key);
+        if (prev === text) return;
+        seen.set(key, text);
+        el.innerHTML = [...text].map(c => /\d/.test(c) ? `<span class="nv-digit">${c}</span>` : escapeHTML(c)).join('');
+        const digits = [...el.querySelectorAll('.nv-digit')];
+        const old = prev ? [...prev] : null;
+        digits.forEach((d, i) => {
+            const fromEnd = digits.length - i;
+            if (old && old.length === text.length && old[old.length - fromEnd] === d.textContent) return;
+            d.animate([{ transform: 'translateY(.6em)', opacity: 0, filter: 'blur(4px)' }, { transform: 'none', opacity: 1, filter: 'blur(0)' }],
+                { duration: 560, delay: delay + i * 50, easing: EASE, fill: 'backwards' });
+        });
+    }
+
+    /* 4. Titles */
+    const TITLE = '.home-un-title, #detailsModal .modal-title, #episodeDetailsModal .modal-title';
+    const titles = new Map();
+    function revealTitle(el, force) {
+        if (el.querySelector('.skeleton') || !el.textContent.trim()) return;
+        const key = scopeOf(el) + '|' + (el.id || el.className), text = el.textContent;
+        if (!force && titles.get(key) === text) return;
+        titles.set(key, text);
+        const rise = [{ transform: 'translateY(.45em)', opacity: 0, filter: 'blur(6px)' }, { transform: 'none', opacity: 1, filter: 'blur(0)' }];
+        el.animate(rise, { duration: 640, easing: EASE, fill: 'backwards' });
+        const accent = el.querySelector('.nv-accent');
+        if (accent) accent.animate(rise, { duration: 640, delay: 140, easing: EASE, fill: 'backwards' });
+    }
+
+    const scan = (root, force) => {
+        if (!on() || !root.querySelectorAll) return;
+        let n = 0;
+        const nums = root.matches && root.matches(NUM) ? [root] : root.querySelectorAll(NUM);
+        nums.forEach(el => rollNumber(el, 80 + (n++) * 70));
+        const ts = root.matches && root.matches(TITLE) ? [root] : root.querySelectorAll(TITLE);
+        ts.forEach(el => revealTitle(el, force));
+    };
+    const forget = root => {
+        const id = root.id || root.className;
+        [seen, titles].forEach(m => [...m.keys()].forEach(k => { if (k.startsWith(id + '|')) m.delete(k); }));
+    };
+    new MutationObserver(list => {
+        if (!on()) return;
+        const roots = new Set();
+        for (const m of list) {
+            if (m.type === 'attributes') {
+                const el = m.target;
+                if (el.matches(OVERLAY) && el.classList.contains('open') && !/(^|\s)open(\s|$)/.test(m.oldValue || '')) {
+                    el.querySelectorAll(TITLE).forEach(t => revealTitle(t, true));
+                } else if (el.matches('.page') && el.classList.contains('active') && !/(^|\s)active(\s|$)/.test(m.oldValue || '')) {
+                    forget(el); roots.add(el);
+                }
+                continue;
+            }
+            const t = m.target.nodeType === 1 ? m.target : m.target.parentElement;
+            if (!t) continue;
+            const num = t.closest(NUM), title = t.closest(TITLE);
+            if (num) roots.add(num); else if (title) roots.add(title);
+            m.addedNodes.forEach(nd => { if (nd.nodeType === 1) roots.add(nd); });
+        }
+        roots.forEach(r => { if (r.isConnected && !r.closest('[hidden]')) scan(r); });
+    }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class'], attributeOldValue: true });
+
+    /* 2. Gliding tab highlight */
+    const ACTIVE = '.active, .primary, [aria-selected="true"], [aria-current="page"]';
+    const TAB = 'button, a, [role="tab"]';
+    let glide = null;
+    document.addEventListener('click', e => {
+        glide = null;
+        if (!on()) return;
+        const tab = e.target.closest(TAB);
+        if (!tab || tab.matches(ACTIVE) || !tab.parentElement) return;
+        const group = tab.parentElement;
+        const sibs = [...group.children].filter(c => c.matches(TAB));
+        const was = sibs.filter(c => c.matches(ACTIVE));
+        if (sibs.length < 2 || was.length !== 1) return;
+        const scope = group.closest('.page, .modal, .confirm-overlay') || document.body;
+        const sel = group.id ? '#' + CSS.escape(group.id) : (group.classList.length ? '.' + [...group.classList].map(c => CSS.escape(c)).join('.') : null);
+        glide = { group, scope, sel, from: was[0].getBoundingClientRect(), x: e.clientX, y: e.clientY };
+        requestAnimationFrame(runGlide);
+    }, true);
+    const visible = v => v && v !== 'none' && v !== 'rgba(0, 0, 0, 0)' && v !== 'transparent';
+    function runGlide() {
+        const g = glide; glide = null;
+        if (!g) return;
+        let group = g.group;
+        // Lists that re-render (seasons) replace the group: find the new one.
+        if (!group.isConnected) group = g.sel && g.scope.isConnected ? g.scope.querySelector(g.sel) : null;
+        if (!group) return;
+        const now = [...group.children].filter(c => c.matches(TAB) && c.matches(ACTIVE));
+        if (now.length !== 1) return;
+        const to = now[0];
+        // Read the tab's finished look, not a colour still mid-transition.
+        to.style.transition = 'none';
+        const cs = getComputedStyle(to), after = getComputedStyle(to, '::after');
+        const tr = to.getBoundingClientRect();
+        if (Math.abs(tr.left - g.from.left) < 1 && Math.abs(tr.top - g.from.top) < 1) return;
+        const ghost = document.createElement('span');
+        ghost.className = 'nv-glide';
+        let line = false;
+        if (visible(cs.backgroundColor) || visible(cs.backgroundImage)) {
+            Object.assign(ghost.style, { background: cs.background, backgroundColor: cs.backgroundColor, borderRadius: cs.borderRadius, boxShadow: cs.boxShadow, border: cs.border });
+        } else if (visible(after.backgroundColor) && after.content !== 'none') {
+            line = true;
+            Object.assign(ghost.style, { background: after.backgroundColor, borderRadius: after.borderRadius });
+        } else { to.style.transition = ''; return; }
+        const host = group;
+        if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+        host.style.isolation = 'isolate';
+        const hr = host.getBoundingClientRect();
+        const box = r => {
+            const h = line ? (parseFloat(after.height) || 2) : r.height;
+            const top = line ? r.bottom - h - (parseFloat(after.bottom) || 0) : r.top;
+            return { left: r.left - hr.left - host.clientLeft + host.scrollLeft, top: top - hr.top - host.clientTop + host.scrollTop, width: r.width, height: h };
+        };
+        const a = box(g.from), b = box(tr);
+        Object.assign(ghost.style, { left: b.left + 'px', top: b.top + 'px', width: b.width + 'px', height: b.height + 'px' });
+        host.appendChild(ghost);
+        to.classList.add(line ? 'nv-glide-line' : 'nv-glide-fill');
+        const anim = ghost.animate([{ transform: `translate(${a.left - b.left}px, ${a.top - b.top}px)`, width: a.width + 'px', height: a.height + 'px' },
+                                    { transform: 'none', width: b.width + 'px', height: b.height + 'px' }], { duration: 420, easing: EASE });
+        const end = () => {
+            ghost.remove(); to.classList.remove('nv-glide-line', 'nv-glide-fill');
+            requestAnimationFrame(() => requestAnimationFrame(() => { to.style.transition = ''; }));
+        };
+        anim.onfinish = end; anim.oncancel = end;
+    }
+
+    /* 3. Watched tick and progress bars */
+    // A round tick badge (on an episode still), or, given a button, a cover
+    // in the button's own colour so the tick replaces its label for a moment.
+    function tick(rect, size, btn) {
+        if (!on() || !rect || rect.width === 0) return;
+        const d = document.createElement('div');
+        d.className = 'nv-tick';
+        if (btn) {
+            Object.assign(d.style, { left: rect.left + 'px', top: rect.top + 'px', width: rect.width + 'px', height: rect.height + 'px', borderRadius: btn.radius, background: btn.bg });
+        } else {
+            Object.assign(d.style, { left: (rect.left + rect.width / 2 - size / 2) + 'px', top: (rect.top + rect.height / 2 - size / 2) + 'px', width: size + 'px', height: size + 'px' });
+        }
+        d.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2L18.5 7.8"/></svg>';
+        if (btn) d.querySelector('svg').style.cssText = 'width:' + Math.min(26, rect.height * .62) + 'px;height:' + Math.min(26, rect.height * .62) + 'px';
+        document.body.appendChild(d);
+        const svg = d.querySelector('svg');
+        if (btn) d.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: 'ease-out' });
+        (btn ? svg : d).animate([{ transform: 'scale(.4)', opacity: 0 }, { transform: 'scale(1.12)', opacity: 1, offset: .45 }, { transform: 'scale(1)', opacity: 1, offset: .7 }, { transform: 'scale(1)', opacity: 1 }],
+            { duration: 900, easing: EASE });
+        d.querySelector('path').animate([{ strokeDashoffset: 22 }, { strokeDashoffset: 0 }], { duration: 380, delay: 160, easing: EASE, fill: 'backwards' });
+        d.animate([{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: btn ? 'scale(1)' : 'scale(1.15)' }], { duration: 260, delay: 900, easing: 'ease-in', fill: 'forwards' }).onfinish = () => d.remove();
+    }
+    function rowTick(epId) {
+        const row = document.querySelector(`#detailsModal .episode[data-ep-id="${CSS.escape(epId)}"]`);
+        if (!row || !on()) return;
+        const still = row.querySelector('.episode-still');
+        if (still) tick(still.getBoundingClientRect(), 34);
+        const status = row.querySelector('.episode-meta span');
+        if (status) status.animate([{ transform: 'translateY(4px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, delay: 200, easing: EASE, fill: 'backwards' });
+        row.animate([{ backgroundColor: 'rgba(53,103,232,.16)' }, { backgroundColor: 'rgba(53,103,232,0)' }], { duration: 1100, easing: 'ease-out' });
+    }
+    let lastBtn = null;
+    document.addEventListener('click', e => {
+        const b = e.target.closest('button');
+        if (!b) { lastBtn = null; return; }
+        const cs = getComputedStyle(b);
+        lastBtn = { rect: b.getBoundingClientRect(), bg: cs.backgroundColor, radius: cs.borderRadius, t: performance.now() };
+    }, true);
+    const fresh = () => lastBtn && performance.now() - lastBtn.t < 600 ? lastBtn : null;
+    const btnRect = () => fresh() ? lastBtn.rect : null;
+
+    const baseNext = markNextEpisodeWatched;
+    window.markNextEpisodeWatched = async function (id) {
+        const item = currentItem, ep = item && item.type !== 'movie' ? getNextUnwatchedEpisode(item) : null, r = btnRect(), b = fresh();
+        const out = await baseNext.apply(this, arguments);
+        if (ep && ep.watched) { tick(r, 40, b); requestAnimationFrame(() => rowTick(ep.id)); }
+        return out;
+    };
+    const baseToggle = toggleCurrentEpisodeWatched;
+    window.toggleCurrentEpisodeWatched = async function () {
+        const ep = currentEpisode, was = ep && ep.watched, r = btnRect(), b = fresh();
+        const pop = document.getElementById('episodeDetailsModal');
+        const wasOpen = !!(pop && pop.classList.contains('open'));
+        const out = await baseToggle.apply(this, arguments);
+        if (ep && !was && ep.watched) {
+            if (wasOpen && !pop.classList.contains('open')) {
+                // The popup closed itself: it shrinks into the row, then the row ticks.
+                setTimeout(() => rowTick(ep.id), 380);
+            } else {
+                tick(r, 40, b);
+                // The row sits under the episode popup: tick it once that closes.
+                if (wasOpen) pendingRow = ep.id; else requestAnimationFrame(() => rowTick(ep.id));
+            }
+        }
+        return out;
+    };
+    let pendingRow = null;
+    new MutationObserver(() => {
+        const pop = document.getElementById('episodeDetailsModal');
+        if (pendingRow && pop && !pop.classList.contains('open')) { const id = pendingRow; pendingRow = null; setTimeout(() => rowTick(id), 380); }
+    }).observe(document.getElementById('episodeDetailsModal') || document.body, { attributes: true, attributeFilter: ['class'] });
+
+    // Bars that change while a popup covers them (marking an episode inside
+    // a show) keep their old width on record, and fill once it closes.
+    const fills = new Map();
+    const covered = () => !!document.querySelector('.modal.open, .modal.nv-closing');
+    function checkFills() {
+        if (covered()) return;
+        document.querySelectorAll('.card-progress-fill').forEach(f => {
+            const card = f.closest('[data-id]');
+            if (!card) return;
+            const w = parseFloat(f.style.width), key = scopeOf(card) + '|' + card.dataset.id, prev = fills.get(key);
+            fills.set(key, w);
+            if (on() && prev !== undefined && prev !== w && !f._nvDone) {
+                f._nvDone = true;
+                f.animate([{ width: prev + '%' }, { width: w + '%' }], { duration: 900, delay: 200, easing: EASE, fill: 'backwards' });
+            }
+        });
+    }
+    new MutationObserver(list => {
+        if (list.some(m => m.type === 'childList' || (m.target.matches && m.target.matches('.modal')))) checkFills();
+    }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+
+    /* 5. Poster tilt (desktop) */
+    const fine = window.matchMedia ? matchMedia('(hover: hover) and (pointer: fine)') : { matches: false };
+    const TILT = '.card .poster, .mq-tile .mq-poster';
+    let tilted = null;
+    const untilt = el => {
+        if (!el) return;
+        el.style.transition = 'transform .45s cubic-bezier(.22,1,.36,1)';
+        el.style.transform = '';
+        const glare = el.querySelector('.nv-glare'); if (glare) glare.remove();
+    };
+    document.addEventListener('pointermove', e => {
+        if (!on() || !fine.matches || e.pointerType !== 'mouse') return;
+        const el = e.target.closest && e.target.closest(TILT);
+        if (el !== tilted) { untilt(tilted); tilted = el; }
+        if (!el) return;
+        const r = el.getBoundingClientRect();
+        const px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
+        el.style.transition = 'transform .12s linear';
+        el.style.transform = `perspective(800px) rotateX(${(.5 - py) * 7}deg) rotateY(${(px - .5) * 9}deg) translateY(-3px)`;
+        let glare = el.querySelector('.nv-glare');
+        if (!glare) { glare = document.createElement('span'); glare.className = 'nv-glare'; el.appendChild(glare); }
+        glare.style.background = `radial-gradient(circle at ${px * 100}% ${py * 100}%, rgba(255,255,255,.22), rgba(255,255,255,0) 60%)`;
+    }, { passive: true });
+    document.addEventListener('pointerleave', () => { untilt(tilted); tilted = null; });
+})();
+
+/* =========================================================
+   AWARDS MOMENT (v1.0.29, Hanu)
+   When an award unlocks, its badge pops in with a short line naming it.
+   Finishing a show plays a bigger version on that show's poster (or, when
+   its poster isn't on screen, a bigger line with the poster in it).
+   Only after something you did: awards found while the app loads, or
+   synced in from another device, stay quiet.
+========================================================= */
+(function () {
+    const EASE = "cubic-bezier(.22,1,.36,1)";
+    const rm = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
+    const motion = () => !rm.matches && !!window.Element.prototype.animate;
+    let actedAt = -Infinity; // nothing counts as "just did something" until a real tap
+    document.addEventListener("click", () => { actedAt = performance.now(); }, true);
+    document.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") actedAt = performance.now(); }, true);
+    const justActed = () => performance.now() - actedAt < 4000;
+
+    const CHECK = '<path d="M5 12l5 5L20 7"/>';
+    const svg = inner => `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
+
+    // One at a time, in order.
+    const queue = [];
+    let busy = false;
+    function next() {
+        if (busy || !queue.length) return;
+        busy = true;
+        const job = queue.shift();
+        job(() => { busy = false; setTimeout(next, 180); });
+    }
+    const enqueue = job => { queue.push(job); next(); };
+
+    function pill({ label, title, badge, big, onTap }) {
+        return done => {
+            const el = document.createElement("div");
+            el.className = "nv-award" + (big ? " is-big" : "");
+            el.setAttribute("role", "status");
+            el.setAttribute("aria-live", "polite");
+            el.innerHTML = `<span class="nv-award-badge">${badge}</span><span class="nv-award-text"><i>${escapeHTML(label)}</i><b>${escapeHTML(title)}</b></span>`;
+            if (onTap) el.addEventListener("click", () => { onTap(); close(); });
+            document.body.appendChild(el);
+            let closed = false;
+            const close = () => {
+                if (closed) return; closed = true;
+                const end = () => { el.remove(); done(); };
+                if (!motion()) { end(); return; }
+                const a = el.animate([{ opacity: 1, transform: "translate(-50%, 0)" }, { opacity: 0, transform: "translate(-50%, -12px) scale(.96)" }], { duration: 260, easing: "ease-in", fill: "forwards" });
+                a.onfinish = end;
+                setTimeout(() => { if (el.isConnected) end(); }, 600);
+            };
+            if (motion()) {
+                el.animate([{ opacity: 0, transform: "translate(-50%, -16px) scale(.92)" }, { opacity: 1, transform: "translate(-50%, 0)" }], { duration: 420, easing: EASE, fill: "backwards" });
+                const b = el.querySelector(".nv-award-badge");
+                b.animate([{ transform: "scale(.2) rotate(-25deg)", opacity: 0 }, { transform: "scale(1.15) rotate(6deg)", opacity: 1, offset: .62 }, { transform: "none", opacity: 1 }], { duration: 620, delay: 80, easing: EASE, fill: "backwards" });
+                const t = el.querySelector(".nv-award-text");
+                t.animate([{ opacity: 0, transform: "translateX(-10px)" }, { opacity: 1, transform: "none" }], { duration: 420, delay: 260, easing: EASE, fill: "backwards" });
+            }
+            setTimeout(close, big ? 4200 : 3400);
+        };
+    }
+
+    function posterOnScreen(id) {
+        // Only a poster that is mostly in view (and not under a slim header
+        // or the tab bar) counts; otherwise the bigger line is shown instead.
+        const vis = el => {
+            if (!el || el.closest("[hidden]")) return null;
+            const r = el.getBoundingClientRect();
+            if (r.width < 40 || r.height < 40) return null;
+            let top = 0, bottom = innerHeight;
+            const slim = document.querySelector(".nv-slim.show, .nv-slim-in.show .nv-slim-in-bar");
+            if (slim) top = Math.max(top, slim.getBoundingClientRect().bottom);
+            const nav = document.querySelector(".bottom-nav");
+            if (nav && innerWidth < 1024) { const nr = nav.getBoundingClientRect(); if (nr.height && nr.top > innerHeight / 2) bottom = Math.min(bottom, nr.top); }
+            const seen = Math.min(r.bottom, bottom) - Math.max(r.top, top);
+            if (seen < r.height * 0.6 || r.right < 0 || r.left > innerWidth) return null;
+            return el;
+        };
+        const modal = document.getElementById("detailsModal");
+        if (modal && modal.classList.contains("open") && typeof currentItem !== "undefined" && currentItem && currentItem.id === id) {
+            const hp = document.getElementById("modalHeroPoster");
+            const p = hp && hp.style.display !== "none" && getComputedStyle(hp).display !== "none" ? vis(hp) : null;
+            if (p) return p;
+            // No poster on this page's top: the big picture at the top is used.
+            const head = document.getElementById("modalBackdropHeader");
+            if (head && head.style.backgroundImage && head.style.backgroundImage !== "none") {
+                const r = head.getBoundingClientRect();
+                const h = Math.min(r.width * 9 / 16, innerWidth >= 1024 ? innerHeight * 0.6 : Infinity);
+                const box = { getBoundingClientRect: () => ({ left: r.left, top: r.top, width: r.width, height: h, right: r.right, bottom: r.top + h }), closest: () => null };
+                const shown = Math.min(r.top + h, innerHeight) - Math.max(r.top, 0);
+                if (shown >= h * 0.6) return Object.assign(box, { nvBox: true });
+            }
+            return null;
+        }
+        // A popup covers the page, so a poster behind it doesn't count.
+        if (document.querySelector(".modal.open, .confirm-overlay.open")) return null;
+        const esc = window.CSS && CSS.escape ? CSS.escape(id) : id;
+        const cands = document.querySelectorAll(`.page.active [data-id="${esc}"] .poster, .page.active [data-id="${esc}"] img, .page.active [onclick*="'${esc}'"] img`);
+        for (const c of cands) { const v = vis(c); if (v && !c.closest(".modal:not(.open)")) return v; }
+        return null;
+    }
+
+    function finishOnPoster(target) {
+        return done => {
+            const r = target.getBoundingClientRect();
+            const radius = target.nvBox ? "0px" : (getComputedStyle(target).borderRadius || "12px");
+            const el = document.createElement("div");
+            el.className = "nv-finish";
+            el.setAttribute("aria-hidden", "true");
+            Object.assign(el.style, { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px", borderRadius: radius });
+            el.innerHTML = `<span class="nv-finish-ring"></span><span class="nv-finish-badge">${svg(CHECK)}</span><b>Finished</b>`;
+            document.body.appendChild(el);
+            const end = () => { if (el.isConnected) el.remove(); done(); };
+            if (!motion()) { setTimeout(end, 1600); return; }
+            el.animate([{ opacity: 0 }, { opacity: 1, offset: .15 }, { opacity: 1, offset: .82 }, { opacity: 0 }], { duration: 2300, easing: "ease-out", fill: "forwards" }).onfinish = end;
+            el.querySelector(".nv-finish-badge").animate([{ transform: "scale(.2) rotate(-30deg)", opacity: 0 }, { transform: "scale(1.18) rotate(6deg)", opacity: 1, offset: .55 }, { transform: "none", opacity: 1 }], { duration: 760, delay: 120, easing: EASE, fill: "backwards" });
+            el.querySelector(".nv-finish-ring").animate([{ transform: "scale(.4)", opacity: .9 }, { transform: "scale(2.4)", opacity: 0 }], { duration: 1000, delay: 260, easing: "cubic-bezier(.16,1,.3,1)", fill: "both" });
+            el.querySelector("b").animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 480, delay: 420, easing: EASE, fill: "backwards" });
+            const inner = target.nvBox ? null : (target.closest(".poster, .mq-pw, .card, .modal-hero-poster") || target);
+            if (inner && inner.animate) inner.animate([{ transform: "none" }, { transform: "scale(1.04)", offset: .4 }, { transform: "none" }], { duration: 900, delay: 100, easing: EASE });
+            setTimeout(() => { if (el.isConnected) end(); }, 3000);
+        };
+    }
+
+    let finishedBase = null;
+    const finishedNow = () => new Set((state.library || []).filter(i => i.type !== "movie" && isTVFinished(i)).map(i => i.id));
+    // Note which shows are already finished as soon as the library has loaded,
+    // so the first show you finish after opening the app gets its moment.
+    const baseTimer = setInterval(() => {
+        try {
+            if (finishedBase) { clearInterval(baseTimer); return; }
+            if ((typeof libraryLoaded === "undefined" || libraryLoaded) && Array.isArray(state.library) && !justActed()) {
+                finishedBase = finishedNow(); clearInterval(baseTimer);
+            }
+        } catch (e) { clearInterval(baseTimer); }
+    }, 1000);
+
+    if (typeof runAchievementsCheck === "function") {
+        const orig = runAchievementsCheck;
+        window.runAchievementsCheck = function () {
+            const profile = state.profiles && state.profiles[0];
+            const before = new Set(profile && profile.unlockedAchievements ? profile.unlockedAchievements : []);
+            const hadBase = !!profile && Array.isArray(profile.unlockedAchievements);
+            const res = orig.apply(this, arguments);
+            try {
+                const ready = typeof libraryLoaded === "undefined" || libraryLoaded;
+                const now = finishedNow();
+                const warm = !!finishedBase;
+                if (warm && ready && justActed()) {
+                    now.forEach(id => {
+                        if (finishedBase.has(id)) return;
+                        const show = getItem(id);
+                        if (!show) return;
+                        const target = posterOnScreen(id);
+                        if (target) enqueue(finishOnPoster(target));
+                        else enqueue(pill({
+                            big: true, label: "Show finished", title: show.title,
+                            badge: show.poster ? `<img src="${escapeHTML(tmdbThumb(show.poster, "w185"))}" alt="">` : svg(CHECK),
+                            onTap: () => openDetails(id)
+                        }));
+                    });
+                }
+                if (ready) finishedBase = now;
+                const after = profile && profile.unlockedAchievements ? profile.unlockedAchievements : [];
+                if (warm && hadBase && ready && justActed()) {
+                    after.filter(a => !before.has(a)).forEach(aid => {
+                        const ach = ACHIEVEMENTS.find(x => x.id === aid);
+                        if (ach) enqueue(pill({ label: "Award unlocked", title: ach.title, badge: svg(ach.icon), onTap: () => openAchievementsModal() }));
+                    });
+                }
+            } catch (e) { console.warn("Award moment skipped:", e); }
+            return res;
+        };
+    }
+    window.nvAwardTest = { pill: o => enqueue(pill(o)), finish: id => { const t = posterOnScreen(id); if (t) enqueue(finishOnPoster(t)); return !!t; } };
+})();
+
+/* =========================================================
+   SHRINKING HEADERS (v1.0.29, Hanu)
+   On Library, Upcoming, Profile and show pages, the big title and its
+   backdrop shrink away as you scroll, and a slim header with the page's
+   name stays at the top. The backdrop moves a little slower than the page
+   for depth. Transform and opacity only (plus a clip so the slower
+   backdrop never spills past its own top). Tapping the slim header takes
+   you back to the top. Reduced motion: the slim header still appears,
+   nothing moves.
+========================================================= */
+(function () {
+    const rm = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
+    const PAGES = { libraryPage: "Library", upcomingPage: "Upcoming", settingsModal: "Profile" };
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+    const bar = document.createElement("button");
+    bar.type = "button";
+    bar.className = "nv-slim";
+    bar.setAttribute("aria-hidden", "true");
+    bar.tabIndex = -1;
+    bar.innerHTML = `<span class="nv-slim-title"></span>`;
+    bar.addEventListener("click", () => window.scrollTo({ top: 0, behavior: rm.matches ? "auto" : "smooth" }));
+    const mount = () => { if (!bar.isConnected && document.body) document.body.appendChild(bar); };
+    if (document.body) mount(); else document.addEventListener("DOMContentLoaded", mount);
+
+    const setVars = (el, y, s, o) => {
+        el.style.setProperty("--nv-hy", y.toFixed(1) + "px");
+        el.style.setProperty("--nv-hs", s.toFixed(4));
+        el.style.setProperty("--nv-ho", o.toFixed(3));
+    };
+
+    let raf = 0;
+    function update() {
+        raf = 0;
+        mount();
+        const page = document.querySelector(".page.active");
+        const label = page && PAGES[page.id];
+        const hero = label && page.querySelector(".home-hero");
+        const authUp = document.getElementById("authScreen");
+        const authShown = authUp && getComputedStyle(authUp).display !== "none";
+        if (!hero || authShown) { bar.classList.remove("show"); return; }
+        const barH = bar.offsetHeight || 56;
+        const r = hero.getBoundingClientRect();
+        const s = Math.max(0, -r.top);
+        const span = Math.max(1, r.height - barH);
+        const p = clamp(s / span, 0, 1);
+        const still = rm.matches;
+        // The title stays clear while most of it is in view, then fades and
+        // shrinks a little as it goes under the slim header.
+        setVars(hero, still ? 0 : s * 0.22, still ? 1 : 1 - p * 0.06, still ? 1 : clamp(1 - (p - 0.3) / 0.55, 0, 1));
+        hero.style.setProperty("--nv-py", (still ? 0 : s * 0.4).toFixed(1) + "px");
+        const title = hero.querySelector(".home-un-title");
+        const tb = title ? title.getBoundingClientRect().bottom : r.bottom;
+        const show = tb < barH + 4;
+        const t = bar.querySelector(".nv-slim-title");
+        if (t.textContent !== label) t.textContent = label;
+        bar.classList.toggle("show", show);
+        bar.tabIndex = show ? 0 : -1;
+        bar.setAttribute("aria-hidden", show ? "false" : "true");
+        bar.setAttribute("aria-label", show ? `${label}, back to top` : "");
+    }
+    const queue = () => { if (!raf) raf = requestAnimationFrame(update); };
+    window.addEventListener("scroll", queue, { passive: true });
+    window.addEventListener("resize", queue);
+    // Page switches and redraws (Upcoming's top is drawn again as data loads).
+    new MutationObserver(queue).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ["class"] });
+
+    /* Show and film pages scroll inside their own sheet. */
+    const modal = document.getElementById("detailsModal");
+    const sheet = modal && modal.querySelector(".modal-sheet");
+    if (sheet) {
+        const slim = document.createElement("div");
+        slim.className = "nv-slim-in";
+        slim.innerHTML = `<div class="nv-slim-in-bar"><span class="nv-slim-title"></span><button class="close-button nv-slim-close" type="button" onclick="closeModal()" aria-label="Close" tabindex="-1"><svg class="icon" viewBox="0 0 24 24"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg></button></div>`;
+        sheet.insertBefore(slim, sheet.firstChild);
+        const inBar = slim.firstElementChild;
+        inBar.querySelector(".nv-slim-title").addEventListener("click", () => sheet.scrollTo({ top: 0, behavior: rm.matches ? "auto" : "smooth" }));
+        let raf2 = 0;
+        const upd = () => {
+            raf2 = 0;
+            const head = document.getElementById("modalBackdropHeader");
+            const titleEl = document.getElementById("modalTitle");
+            if (!head) return;
+            const s = sheet.scrollTop;
+            const barH = inBar.offsetHeight || 56;
+            const still = rm.matches;
+            head.style.setProperty("--nv-py", (still ? 0 : s * 0.4).toFixed(1) + "px");
+            const tc = head.querySelector(".modal-hero-title-container");
+            if (tc && titleEl) {
+                const sr = sheet.getBoundingClientRect();
+                const tr = titleEl.getBoundingClientRect();
+                const dist = tr.bottom - sr.top; // how far the title's bottom is below the sheet's top
+                const p = clamp(1 - (dist - barH) / 160, 0, 1);
+                tc.style.setProperty("--nv-ho", still ? "1" : clamp(1 - p, 0, 1).toFixed(3));
+                tc.style.setProperty("--nv-hs", still ? "1" : (1 - p * 0.05).toFixed(4));
+                const show = dist < barH + 4;
+                const name = (titleEl.textContent || "").trim();
+                const t = inBar.querySelector(".nv-slim-title");
+                if (t.textContent !== name) t.textContent = name;
+                slim.classList.toggle("show", show);
+                inBar.querySelector(".nv-slim-close").tabIndex = show ? 0 : -1;
+            }
+        };
+        const q2 = () => { if (!raf2) raf2 = requestAnimationFrame(upd); };
+        sheet.addEventListener("scroll", q2, { passive: true });
+        new MutationObserver(q2).observe(modal, { attributes: true, attributeFilter: ["class"] });
+        window.addEventListener("resize", q2);
+    }
+})();
+
+/* =========================================================
+   POSTERS THAT SHARPEN AS THEY LOAD (v1.0.29, Hanu)
+   While a poster, still or backdrop loads, a tiny version of the same
+   picture (TMDB's smallest size, a few KB) shows softly blurred in its
+   place, then the real picture sharpens in when it arrives. Pictures that
+   are already saved on the device show at once, with no blur. Only
+   pictures near the screen get the tiny version, so it stays light on
+   mobile data. Reduced motion: a plain fade instead of the blur.
+========================================================= */
+(function () {
+    const rm = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
+    const TMDB = /^(https:\/\/image\.tmdb\.org\/t\/p\/)(w\d+|h\d+|original)(\/[^"')\s]+)$/;
+    const tiny = (src, wide) => {
+        const m = TMDB.exec(src || "");
+        if (!m || m[2] === "w92" || m[2] === "w45") return null;
+        return m[1] + (wide ? "w300" : "w92") + m[3];
+    };
+    const loaded = new Set();
+    const IMG_SEL = ".card .poster img, .mq-pw img, .up-card-pic img, .continue-card img, #modalHeroPoster, .nv-grid img, .sim-grid img";
+
+    /* <img> pictures */
+    function prep(img) {
+        if (img.dataset.nvBu || !img.src) return;
+        img.dataset.nvBu = "1";
+        if (img.complete && img.naturalWidth) return;           // already here
+        if (loaded.has(img.src)) return;
+        const started = performance.now();
+        const r = img.getBoundingClientRect();
+        if (r.width && r.width < 70) return;                    // small faces and icons stay as they are
+        const small = tiny(img.src, r.width > r.height * 1.1);
+        img.classList.add("nv-bu");
+        if (small && !rm.matches) {
+            img.style.backgroundImage = `url("${small}")`;
+            const rad = getComputedStyle(img).borderRadius;
+            img.style.clipPath = `inset(0 round ${rad && rad !== "0px" ? rad : "0px"})`;
+        }
+        const done = ok => {
+            img.removeEventListener("load", onLoad); img.removeEventListener("error", onErr);
+            if (ok) loaded.add(img.src);
+            if (performance.now() - started < 80) img.classList.add("nv-bu-now"); // came from the device: no fade
+            img.classList.add("nv-bu-in");
+            setTimeout(() => {
+                img.classList.remove("nv-bu", "nv-bu-in", "nv-bu-now");
+                img.style.backgroundImage = ""; img.style.clipPath = "";
+            }, 700);
+        };
+        const onLoad = () => (img.decode ? img.decode().catch(() => {}) : Promise.resolve()).then(() => done(true));
+        const onErr = () => done(false);
+        img.addEventListener("load", onLoad); img.addEventListener("error", onErr);
+    }
+    const io = "IntersectionObserver" in window ? new IntersectionObserver(es => {
+        es.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); prep(e.target); } });
+    }, { rootMargin: "300px 0px" }) : null;
+    const watchImg = img => { if (img.dataset.nvBu) return; if (io) io.observe(img); else prep(img); };
+
+    /* Backdrops drawn as a CSS background */
+    const BG_SEL = ".home-backdrop, #modalBackdropHeader, #episodeModalBackdrop";
+    const mine = new WeakMap();
+    function prepBg(el) {
+        const bg = el.style.backgroundImage || "";
+        if (mine.get(el) === bg) return;                        // our own change
+        const m = /url\(["']?([^"')]+)["']?\)/.exec(bg);
+        const src = m && m[1];
+        if (!src || loaded.has(src) || !TMDB.test(src)) { el.classList.remove("nv-bu-bg"); return; }
+        const small = tiny(src, true);
+        const full = new Image();
+        const started = performance.now();
+        let swapped = false;
+        const t = setTimeout(() => {                             // not saved on the device: show the tiny one first
+            if (loaded.has(src) || rm.matches || !small) return;
+            swapped = true;
+            const v = `url("${small}")`;
+            mine.set(el, v); el.style.backgroundImage = v; el.classList.add("nv-bu-bg");
+        }, 60);
+        full.onload = full.onerror = () => {
+            clearTimeout(t);
+            loaded.add(src);
+            if (!swapped) return;
+            const cur = el.style.backgroundImage;
+            if (mine.get(el) !== cur) return;                   // something else was put there since
+            const v = `url("${src}")`;
+            mine.set(el, v); el.style.backgroundImage = v;
+            requestAnimationFrame(() => el.classList.remove("nv-bu-bg"));
+        };
+        full.src = src;
+        void started;
+    }
+
+    const scan = root => {
+        if (!root || root.nodeType !== 1) return;
+        if (root.matches(IMG_SEL)) watchImg(root);
+        root.querySelectorAll && root.querySelectorAll(IMG_SEL).forEach(watchImg);
+        if (root.matches(BG_SEL)) prepBg(root);
+        root.querySelectorAll && root.querySelectorAll(BG_SEL).forEach(prepBg);
+    };
+    new MutationObserver(list => {
+        for (const m of list) {
+            if (m.type === "attributes") {
+                const el = m.target;
+                if (m.attributeName === "src" && el.tagName === "IMG") { delete el.dataset.nvBu; if (el.matches(IMG_SEL)) watchImg(el); }
+                else if (m.attributeName === "style" && el.matches(BG_SEL)) prepBg(el);
+                continue;
+            }
+            m.addedNodes.forEach(scan);
+        }
+    }).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ["src", "style"] });
+    const start = () => scan(document.body);
+    if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
 })();
