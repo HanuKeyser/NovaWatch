@@ -3042,7 +3042,7 @@ html:not(#nv-b) .nv-confirm .confirm-btn.danger { box-shadow: none !important; }
 @media (min-width: 1024px) { .mq-tl { margin-right: -18px; } }
 .mq-tl::before { content: ""; position: absolute; left: 0; right: 0; top: 6px; height: 2px; border-radius: 2px; background: rgba(143,180,255,.22); }
 .mq-tl i { position: absolute; left: 0; top: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--gf-bg, #0B0F1C); border: 2px solid var(--gf-accent); box-sizing: border-box; }
-.mq-air:first-child .mq-tl i { background: var(--gf-accent); }
+.mq-air.is-next .mq-tl i { background: var(--gf-accent); }
 .mq-date { font: 700 12px/1.3 var(--nv-body); color: var(--gf-accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mq-air .mq-title { margin-top: 1px; }
 .mq-air .mq-meta { margin-top: -3px; }
@@ -4833,3 +4833,60 @@ html:not(#nv-b) #upcomingPage .up-body > .up-label[hidden] { display: none !impo
 html:not(#nv-b) #upcomingPage .up-body > .up-past-label { margin: 0 0 14px !important; }
 html:not(#nv-b) #upcomingPage .up-body > .up-now-label { margin: 30px 0 14px !important; }
 html:not(#nv-b) #upcomingPage .up-card.is-past .up-card-when { color: var(--gf-sub) !important; }
+
+/* v1.0.26 (Hanu): Profile's five top buttons are tabs - only the open
+   tab's part shows under the top. Edit profile and Awards live here now,
+   laid out like the other parts of Profile. */
+html:not(#nv-b) #settingsModal [data-svpane][hidden] { display: none !important; }
+html:not(#nv-b) #settingsModal #profilePeople[hidden] + .sv-sections { margin-top: 0 !important; }
+html:not(#nv-b) #settingsModal .sv-top-actions .home-un-btn.primary .sv-btn-badge { background: #fff !important; color: var(--gf-accent, #3B6CF6) !important; }
+html:not(#nv-b) #settingsModal .sv-edit .avatar-picker-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; margin-top: 0 !important; }
+@media (min-width: 600px) {
+    html:not(#nv-b) #settingsModal .sv-edit .avatar-picker-grid { grid-template-columns: repeat(8, minmax(0, 1fr)) !important; }
+}
+html:not(#nv-b) #settingsModal .sv-edit .sv-label-gap { margin-top: 30px !important; }
+html:not(#nv-b) #settingsModal .sv-edit .ap-bd-search { margin: 0 0 14px !important; width: 100% !important; max-width: none !important; }
+html:not(#nv-b) #settingsModal .sv-awards .ach-summary { padding-top: 0 !important; }
+html:not(#nv-b) #settingsModal .sv-sections > [data-svpane] { margin-top: 0 !important; padding-top: 4px !important; }
+html:not(#nv-b) #settingsModal .sv-sections > [data-svpane] > .sv-label:first-child { margin-top: 0 !important; }
+/* A short tab (Edit profile, Your app) still fills the screen to the
+   bottom, so there's no band of a different colour under it. */
+html:not(#nv-b) #settingsModal.page .settings-v2 { display: flex !important; flex-direction: column !important; }
+html:not(#nv-b) #settingsModal.page .settings-v2 > .sv-body { flex: 1 0 auto !important; }
+
+/* v1.0.26 (Hanu): every Profile tab uses the full width of the screen.
+   On wider screens a tab's rows sit in two even columns under its label
+   instead of one narrow column with empty space beside it. */
+html:not(#nv-b) #settingsModal .sv-sections { columns: auto !important; display: block !important; max-width: none !important; }
+html:not(#nv-b) #settingsModal .sv-sections > [data-svpane] { width: 100% !important; max-width: none !important; break-inside: auto !important; }
+@media (min-width: 768px) {
+    /* Rows run down the left column, then the right, so a tall row never
+       leaves a gap beside it. */
+    html:not(#nv-b) #settingsModal .sv-sections > :is(#svYourApp, #svAccount, #svAwards):not([hidden]) {
+        display: block !important; columns: 2; column-gap: 56px;
+    }
+    html:not(#nv-b) #settingsModal .sv-sections > :is(#svYourApp, #svAccount, #svAwards) > .sv-label { column-span: all; }
+    html:not(#nv-b) #settingsModal .sv-sections > :is(#svYourApp, #svAccount, #svAwards) :is(.sv-row, .ach-row) { break-inside: avoid; }
+    html:not(#nv-b) #settingsModal #svAwards > #achievementsList { display: contents !important; }
+    html:not(#nv-b) #settingsModal #svAwards .ach-summary { column-span: all; margin-bottom: 8px; }
+    /* People: friends' Watching now across the top, then everyone in two columns. */
+    html:not(#nv-b) #profilePeople #peopleBody { grid-template-columns: minmax(0, 1fr) !important; }
+    html:not(#nv-b) #profilePeople #peopleBody > .ppl-sec:not(:has(.ppl-watch-grid)) { columns: 2; column-gap: 56px; }
+    html:not(#nv-b) #profilePeople #peopleBody > .ppl-sec > :is(.people-label, .ppl-none, .ppl-note) { column-span: all; }
+    html:not(#nv-b) #profilePeople #peopleBody > .ppl-sec > .ppl-row { break-inside: avoid; }
+    /* Edit profile: the backdrop search spans the width, its titles sit in
+       two columns and the backdrops five to a row. */
+    html:not(#nv-b) #settingsModal .sv-edit .ap-bd-list { display: block !important; columns: 2; column-gap: 56px; }
+    html:not(#nv-b) #settingsModal .sv-edit .ap-bd-list > * { break-inside: avoid; }
+    /* The 8 pictures spread across the full width at a size that suits them. */
+    html:not(#nv-b) #settingsModal .sv-edit .avatar-picker-grid { grid-template-columns: repeat(8, minmax(0, 88px)) !important; justify-content: space-between; }
+}
+@media (min-width: 1024px) {
+    html:not(#nv-b) #settingsModal .sv-edit .ap-bd-grid { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; gap: 14px !important; }
+}
+html:not(#nv-b) #settingsModal .sv-edit .avatar-picker-grid { padding-top: 6px; }
+
+/* v1.0.26 (Hanu): last week's releases sit left of what's next in Home's
+   Airing soon row, with grey dates and dots like Upcoming's. */
+html:not(#nv-b) .mq-air.is-past .mq-date { color: var(--gf-sub) !important; }
+html:not(#nv-b) .mq-air.is-past .mq-tl i { border-color: var(--gf-sub) !important; background: var(--gf-sub) !important; }

@@ -13,7 +13,7 @@ NovaWatch keeps track of every show and film you watch, shows what's coming next
 
 - **Up next** – The top of Home shows a show from your Continue watching list, with its picture behind it.
 - **Continue watching** – Your shows in progress and films still to watch, as posters with your progress under each. The round check on a poster marks the next episode or the film watched.
-- **Airing soon** – What's out next from your library.
+- **Airing soon** – What's out next from your library. Scroll back to the left to see what came out in the last 7 days.
 - **Still watching?** – NovaWatch asks about a show you haven't watched in a while, so you can keep it or stop watching it.
 
 ## Upcoming
@@ -51,6 +51,7 @@ NovaWatch keeps track of every show and film you watch, shows what's coming next
 ## Profile
 
 - **Your profile** – Your @username, the month you joined and your hours, episodes and films watched.
+- **Tabs** – Edit profile, People, Awards, Your app and Account & about are tabs at the top of Profile. Tap one to show it right under them; People is open first. Every tab uses the full width, with two columns of rows on bigger screens.
 - **Edit profile** – Pick one of 8 NovaWatch pictures, and search any show or film for the backdrop behind your profile.
 - **Awards** – 22 awards to unlock as you watch.
 - **People** – Ask to follow someone, accept or decline requests, and see what the people you follow are watching. Everyone sees your picture and @username; only followers you accept see your library.

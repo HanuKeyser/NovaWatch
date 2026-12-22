@@ -58,7 +58,7 @@ const TMDB_API_KEY = "c8dc4239290060d91afd45c40d8182b7";
 // release is cut. Displayed with a "v" prefix in Settings (see below) -
 // full semver-style "1.0.0" rather than a bare major version, since that
 // reads as the more polished, deliberate release number it's meant to be.
-const APP_VERSION = "1.0.25";
+const APP_VERSION = "1.0.26";
 // Computers (1024px and wider) can split Library and Explore into shows or films.
 const LIB_SPLIT_MQ = window.matchMedia ? window.matchMedia("(min-width: 1024px)") : null;
 // Derived from the page's actual current origin rather than hardcoded, so
@@ -393,7 +393,7 @@ async function showTitleBackdrops(type, id, title) {
     const out = document.getElementById("backdropResults");
     if (!out || !/^(tv|movie)$/.test(type)) return;
     const token = ++backdropSearchToken;
-    out.innerHTML = `<div class="ap-bd-grid">${Array.from({ length: 6 }, () => `<div class="skeleton ap-bd-skel"></div>`).join("")}</div>`;
+    out.innerHTML = `<div class="ap-bd-grid">${Array.from({ length: window.innerWidth >= 1024 ? 10 : 6 }, () => `<div class="skeleton ap-bd-skel"></div>`).join("")}</div>`;
     try {
         const d = await tmdbJSON(`${type}/${Number(id)}/images?include_image_language=null,en,xx`);
         if (token !== backdropSearchToken) return;
@@ -432,23 +432,42 @@ function applyProfileBackdrop() {
     if (glow.style.backgroundImage !== url) glow.style.backgroundImage = url;
 }
 
-function openAvatarPicker() {
-    const modal = document.getElementById('avatarPickerModal');
-    renderAvatarPickerGrid();
-    renderBackdropCurrent();
-    if (modal.classList.contains('open')) return;
-    modal.classList.add('open');
-    lockBodyScroll('avatarPickerModal');
+// v1.0.26 (Hanu): Profile's five top buttons are tabs. The open tab's part
+// shows under the top; the others are hidden. Edit profile and Awards used
+// to open windows of their own and now open here too.
+const PROFILE_TABS = ["edit", "people", "awards", "app", "account"];
+let profileTab = "people";
+function applyProfileTab() {
+    const page = document.getElementById("settingsModal");
+    if (!page) return;
+    page.querySelectorAll("[data-svtab]").forEach(b => {
+        const on = b.dataset.svtab === profileTab;
+        b.classList.toggle("primary", on);
+        b.setAttribute("aria-selected", on ? "true" : "false");
+    });
+    page.querySelectorAll("[data-svpane]").forEach(p => { p.hidden = p.dataset.svpane !== profileTab; });
+    page.dataset.svtab = profileTab;
+    if (profileTab === "edit") { renderAvatarPickerGrid(); renderBackdropCurrent(); }
+    if (profileTab === "awards") renderAchievementsList();
 }
-
-function closeAvatarPicker() {
-    document.getElementById('avatarPickerModal').classList.remove('open');
-    unlockBodyScroll('avatarPickerModal');
+function setProfileTab(tab, opts = {}) {
+    if (!PROFILE_TABS.includes(tab)) return;
+    profileTab = tab;
+    const page = document.getElementById("settingsModal");
+    const onPage = page && page.classList.contains("active");
+    if (!onPage) { showPage("settings"); applyProfileTab(); return; }
+    applyProfileTab();
+    // When you've scrolled down past the buttons, bring the buttons back into
+    // view so the tab you picked starts right under them.
+    const bar = page.querySelector(".sv-top-actions");
+    if (bar && (opts.scroll || bar.getBoundingClientRect().top < 0)) {
+        const y = Math.max(0, bar.getBoundingClientRect().top + window.scrollY - 24);
+        window.scrollTo({ top: y, behavior: "smooth" });
+    }
 }
-
-function closeAvatarPickerOutside(event) {
-    if (event.target.id === 'avatarPickerModal') closeAvatarPicker();
-}
+function openAvatarPicker() { setProfileTab("edit"); }
+// Kept for older callers: Edit profile is a tab now, so there is nothing to close.
+function closeAvatarPicker() {}
 
 async function selectAvatar(avatarId) {
     if (!state.profiles || !state.profiles[0]) return;
@@ -469,7 +488,6 @@ async function selectAvatar(avatarId) {
     }
     updateHomeUI();
     renderAvatarPickerGrid();
-    closeAvatarPicker();
     schedulePublicProfileSync(300);
 }
 
@@ -813,22 +831,9 @@ function renderAchievementsList() {
     updateAchievementsRowSub();
 }
 
-function openAchievementsModal() {
-    const modal = document.getElementById('achievementsModal');
-    renderAchievementsList();
-    if (modal.classList.contains('open')) return;
-    modal.classList.add('open');
-    lockBodyScroll('achievementsModal');
-}
-
-function closeAchievementsModal() {
-    document.getElementById('achievementsModal').classList.remove('open');
-    unlockBodyScroll('achievementsModal');
-}
-
-function closeAchievementsModalOutside(event) {
-    if (event.target.id === 'achievementsModal') closeAchievementsModal();
-}
+function openAchievementsModal() { setProfileTab("awards"); }
+// Kept for older callers: Awards is a Profile tab now.
+function closeAchievementsModal() {}
 
 /* =========================================================
    LIBRARY DISPLAY PREFERENCES (show/hide Finished & Stopped)
@@ -2996,11 +3001,7 @@ function openSettingsSheet() {
 }
 // v1.0.17 (Hanu): People lives in Profile - open Profile and go to it.
 function openProfilePeople() {
-    showPage("settings");
-    setTimeout(() => {
-        const box = document.getElementById("profilePeople");
-        if (box) window.scrollTo({ top: Math.max(0, box.getBoundingClientRect().top + window.scrollY - 20), behavior: "smooth" });
-    }, 60);
+    setProfileTab("people", { scroll: true });
 }
 
 function prepareSettingsPage() {
@@ -3017,6 +3018,7 @@ function prepareSettingsPage() {
     } catch (e) {}
     const acct = document.querySelector(".sidebar-account");
     if (acct) acct.classList.add("active");
+    try { applyProfileTab(); } catch (e) {}
 }
 
 function closeSettingsSheet() {
@@ -6302,8 +6304,6 @@ const OVERLAY_CLOSERS = [
     ["markPreviousEpisodesModal", () => closeMarkPreviousEpisodesModal()],
     ["episodeDetailsModal", () => closeEpisodeModal()],
     ["posterPickerModal", () => closePosterPicker()],
-    ["avatarPickerModal", () => closeAvatarPicker()],
-    ["achievementsModal", () => closeAchievementsModal()],
     ["libraryDisplayModal", () => closeLibraryDisplayModal()],
     ["regionPickerModal", () => closeRegionPicker()],
     ["editDisplayNameModal", () => closeEditDisplayNameModal()],
@@ -6466,6 +6466,7 @@ function showPage(page, subType = null, focusSearch = false) {
     }
     if (page === "home") renderHomeTab();
     if (page === "upcoming") { renderUpcomingSection(); scrollUpcomingToNow(samePage); }
+    if (page === "home") requestAnimationFrame(() => { try { scrollAiringToNext(); } catch (e) {} });
     if (page === "settings") prepareSettingsPage();
     if (page === "people") {
         placePeopleUI("page");
@@ -7544,17 +7545,25 @@ function createMarqueeTile(type, item, episode) {
 // v1.13.1 Marquee: the next releases from the library as a sliding
 // timeline of posters. A line with a dot runs under the posters like a
 // schedule, and each one carries the "date | how soon" line.
+// v1.0.26 (Hanu): like Upcoming, what came out in the last week sits to
+// the left of what's next. The row opens on what's next; scroll back to the
+// left to see last week's releases.
 function renderAiringSoon() {
-    let entries = [];
+    let entries = [], past = [];
     try { entries = getUpcomingItems().slice(0, 10); } catch (e) { entries = []; }
-    if (!entries.length) return "";
-    const tiles = entries.map(e => {
+    try { past = getRecentReleases(7); } catch (e) { past = []; }
+    if (!entries.length && !past.length) return "";
+    const tile = (e, isPast, isNext) => {
         const date = e.type === 'tv' ? e.episode.releaseDate : e.item.releaseDate;
         const n = daysUntil(date);
         const poster = e.item.poster ? tmdbThumb(e.item.poster, 'w342') : '';
         const sub = e.type === 'tv' ? `S${e.episode.season} · E${e.episode.number}${e.episode.title ? ` · ${escapeHTML(e.episode.title)}` : ''}` : 'Film';
-        const line = formatReleaseDayLine(date, { weekday: false, shortMonth: true });
-        return `<button class="mq-air${n <= 1 ? ' is-soon' : ''}" type="button" role="listitem" onclick="openUpcomingEntry(event, '${e.item.id}', '${e.type === 'tv' ? e.episode.id : ''}')" aria-label="${escapeHTML(e.item.title)}, ${escapeHTML(line)}">
+        let line = formatReleaseDayLine(date, { weekday: false, shortMonth: true });
+        if (isPast && !isNaN(new Date(date))) {
+            const ago = -n;
+            line = `${new Date(date).toLocaleDateString(undefined, { day: "numeric", month: "short" })} | ${ago <= 0 ? "Out today" : ago === 1 ? "Out yesterday" : `Out ${ago} days ago`}`;
+        }
+        return `<button class="mq-air${isPast ? ' is-past' : (n <= 1 ? ' is-soon' : '')}${isNext ? ' is-next' : ''}" type="button" role="listitem" onclick="openUpcomingEntry(event, '${e.item.id}', '${e.type === 'tv' ? e.episode.id : ''}')" aria-label="${escapeHTML(e.item.title)}, ${escapeHTML(line)}">
             <span class="mq-pw">
                 ${poster ? `<img class="mq-poster" src="${escapeHTML(poster)}" alt="" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'">` : `<span class="mq-poster mq-noposter">${escapeHTML(e.item.title)}</span>`}
             </span>
@@ -7563,8 +7572,24 @@ function renderAiringSoon() {
             <b class="mq-title">${escapeHTML(e.item.title)}</b>
             <span class="mq-meta">${sub}</span>
         </button>`;
-    }).join("");
-    return `<div class="mq-head mq-sec"><div class="up-label home-label">Airing soon</div><button class="mq-all" type="button" onclick="showPage('upcoming')">View all</button></div><div class="mq-rail mq-rail-air" role="list">${tiles}</div>`;
+    };
+    const tiles = past.map(e => tile(e, true, false)).join("") + entries.map((e, i) => tile(e, false, i === 0)).join("");
+    return `<div class="mq-head mq-sec"><div class="up-label home-label">Airing soon</div><button class="mq-all" type="button" onclick="showPage('upcoming')">View all</button></div><div class="mq-rail mq-rail-air${past.length ? ' has-past' : ''}" role="list">${tiles}</div>`;
+}
+// Slides the Airing soon row so it starts on what's next, with last week's
+// releases off to the left. Done once per drawn row, while Home is showing.
+function scrollAiringToNext() {
+    const rail = document.querySelector("#homePage .mq-rail-air.has-past");
+    if (!rail || rail.dataset.placed) return;
+    const next = rail.querySelector(".mq-air.is-next");
+    if (!next || !rail.clientWidth) return;
+    const pad = parseFloat(getComputedStyle(rail).paddingLeft) || 0;
+    const x = next.getBoundingClientRect().left - rail.getBoundingClientRect().left + rail.scrollLeft - pad;
+    const prev = rail.style.scrollBehavior;
+    rail.style.scrollBehavior = "auto";
+    rail.scrollLeft = Math.max(0, x);
+    rail.style.scrollBehavior = prev;
+    rail.dataset.placed = "1";
 }
 
 function renderContinueWatching(containerId = "continueWatchingList") {
@@ -7644,7 +7669,9 @@ function renderContinueWatching(containerId = "continueWatchingList") {
     // setInnerHTMLIfChanged above) risked attaching duplicate listeners.
     if (setInnerHTMLIfChanged(container, html)) {
         initContinueCardSwipe(container);
-    }    updateSidebarExtras();
+    }
+    try { scrollAiringToNext(); } catch (e) {}
+    updateSidebarExtras();
 }
 
 /* =========================================================
@@ -10118,14 +10145,6 @@ function renderTitleReviews(item, showAll) {
     });
 }
 
-// v1.0.22 (Hanu): the Profile top's People, Your app and Account & about
-// buttons take you to that part of the page.
-function scrollToProfilePart(id) {
-    const el = document.getElementById(id);
-    if (!el) return;
-    el.scrollIntoView({ behavior: "smooth", block: "start" });
-}
-
 function renderEpisodeCast(item, ep) {
     const el = document.getElementById("episodeModalCast");
     if (!el) return;
@@ -11649,7 +11668,7 @@ window.addEventListener("load", () => {
    update never throws away half-written input - it applies as soon as
    they leave it.
 ========================================================= */
-const APP_BUILD = "2026-12-22.2";
+const APP_BUILD = "2026-12-22.3";
 let updatePending = false;
 let reloadingForUpdate = false;
 
