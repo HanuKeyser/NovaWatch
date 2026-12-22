@@ -58,7 +58,7 @@ const TMDB_API_KEY = "c8dc4239290060d91afd45c40d8182b7";
 // release is cut. Displayed with a "v" prefix in Settings (see below) -
 // full semver-style "1.0.0" rather than a bare major version, since that
 // reads as the more polished, deliberate release number it's meant to be.
-const APP_VERSION = "1.0.29";
+const APP_VERSION = "1.0.30";
 // Computers (1024px and wider) can split Library and Explore into shows or films.
 const LIB_SPLIT_MQ = window.matchMedia ? window.matchMedia("(min-width: 1024px)") : null;
 // Derived from the page's actual current origin rather than hardcoded, so
@@ -453,9 +453,7 @@ function applyProfileTab() {
     page.querySelectorAll("[data-svpane]").forEach(p => { p.hidden = p.dataset.svpane !== profileTab; });
     page.dataset.svtab = profileTab;
     // v1.0.28: a new tab eases in, with the same timing as the popups.
-    // (Not while the whole page is sliding in, so the two don't stack.)
-    if (changed && document.documentElement.classList.contains("nv-motion") && page.classList.contains("active")
-        && performance.now() - (window.nvPageShownAt || 0) > 400) {
+    if (changed && document.documentElement.classList.contains("nv-motion") && page.classList.contains("active")) {
         page.querySelectorAll("[data-svpane]:not([hidden])").forEach(p => {
             if (p.animate) p.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 300, easing: "cubic-bezier(.22,1,.36,1)" });
         });
@@ -6604,21 +6602,9 @@ function showPage(page, subType = null, focusSearch = false) {
     }
     document.body.classList.remove("keyboard-scroll-safety");
 
-    // v1.0.29 (Hanu): the new page slides in from the side you're moving
-    // towards in the tab order, so going right comes in from the right and
-    // going back comes in from the left.
-    const NV_TAB_ORDER = ["homePage", "upcomingPage", "libraryPage", "discoverPage", "peoplePage", "settingsModal"];
-    let nvSlideDir = "";
-    if (!samePage && current) {
-        const from = NV_TAB_ORDER.indexOf(current.id), to = NV_TAB_ORDER.indexOf(targetId);
-        if (from >= 0 && to >= 0 && from !== to) nvSlideDir = to > from ? "r" : "l";
-    }
-
-    if (!samePage) document.querySelectorAll(".page").forEach(element => { element.classList.remove("active"); delete element.dataset.dir; });
+    if (!samePage) document.querySelectorAll(".page").forEach(element => element.classList.remove("active"));
 
     const target = document.getElementById(targetId);
-    if (target && nvSlideDir) target.dataset.dir = nvSlideDir;
-    if (!samePage) window.nvPageShownAt = performance.now();
     const acct = document.querySelector(".sidebar-account");
     if (acct) acct.classList.remove("active");
     if (target) {
@@ -7965,10 +7951,7 @@ function scrollUpcomingToNow(smooth) {
         document.body.appendChild(probe);
         const safe = parseFloat(getComputedStyle(probe).paddingTop) || 0;
         probe.remove();
-        // v1.0.29: leave room for the slim header that stays at the top.
-        const slim = document.querySelector(".nv-slim");
-        const room = slim && slim.offsetHeight ? slim.offsetHeight + 16 : safe + 24;
-        y = Math.max(0, Math.round(now.getBoundingClientRect().top + window.scrollY - room));
+        y = Math.max(0, Math.round(now.getBoundingClientRect().top + window.scrollY - safe - 24));
     }
     window.scrollTo({ top: y, behavior: smooth ? "smooth" : "auto" });
 }
@@ -8164,7 +8147,11 @@ function upcomingMatches(card, q) {
 // v1.0.25 (Hanu): last week's releases sit inside the Upcoming list, under
 // the page top, just above what's coming. The page opens on what's coming;
 // scroll up to see them. withNow adds the "coming up" label after them.
+// v1.0.30 (Hanu): Upcoming shows only what's coming. Last week's releases
+// are only in Home's Airing soon now, so this adds nothing to Upcoming.
 function upcomingPastHTML(withNow) {
+    return "";
+    // eslint-disable-next-line no-unreachable
     const past = getRecentReleases(7);
     if (!past.length) return "";
     return `<div class="up-label up-past-label">out this week</div><div class="up-cards up-past-cards" role="list" aria-label="Out in the last week">${past.map(e => upcomingCardHTML(e, true)).join("")}</div>${withNow ? `<div class="up-label up-now-label">coming up</div>` : ""}`;
@@ -8208,7 +8195,6 @@ function renderUpcomingBuckets(container, entries) {
                         </div>
                     </div>
                 </header>
-                ${getRecentReleases(7).length ? `<div class="up-body">${upcomingPastHTML(false)}</div>` : ""}
             </div>`);
         keepTop();
         return;
@@ -11944,7 +11930,7 @@ window.addEventListener("load", () => {
    update never throws away half-written input - it applies as soon as
    they leave it.
 ========================================================= */
-const APP_BUILD = "2026-12-22.6";
+const APP_BUILD = "2026-12-22.7";
 let updatePending = false;
 let reloadingForUpdate = false;
 
@@ -13310,15 +13296,14 @@ function closeCollection() {
     }
 
     function posterOnScreen(id) {
-        // Only a poster that is mostly in view (and not under a slim header
-        // or the tab bar) counts; otherwise the bigger line is shown instead.
+        // Only a poster that is mostly in view (and not under the tab bar)
+        // counts; otherwise the bigger line is shown instead.
         const vis = el => {
             if (!el || el.closest("[hidden]")) return null;
             const r = el.getBoundingClientRect();
             if (r.width < 40 || r.height < 40) return null;
-            let top = 0, bottom = innerHeight;
-            const slim = document.querySelector(".nv-slim.show, .nv-slim-in.show .nv-slim-in-bar");
-            if (slim) top = Math.max(top, slim.getBoundingClientRect().bottom);
+            const top = 0;
+            let bottom = innerHeight;
             const nav = document.querySelector(".bottom-nav");
             if (nav && innerWidth < 1024) { const nr = nav.getBoundingClientRect(); if (nr.height && nr.top > innerHeight / 2) bottom = Math.min(bottom, nr.top); }
             const seen = Math.min(r.bottom, bottom) - Math.max(r.top, top);
@@ -13424,222 +13409,3 @@ function closeCollection() {
     window.nvAwardTest = { pill: o => enqueue(pill(o)), finish: id => { const t = posterOnScreen(id); if (t) enqueue(finishOnPoster(t)); return !!t; } };
 })();
 
-/* =========================================================
-   SHRINKING HEADERS (v1.0.29, Hanu)
-   On Library, Upcoming, Profile and show pages, the big title and its
-   backdrop shrink away as you scroll, and a slim header with the page's
-   name stays at the top. The backdrop moves a little slower than the page
-   for depth. Transform and opacity only (plus a clip so the slower
-   backdrop never spills past its own top). Tapping the slim header takes
-   you back to the top. Reduced motion: the slim header still appears,
-   nothing moves.
-========================================================= */
-(function () {
-    const rm = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
-    const PAGES = { libraryPage: "Library", upcomingPage: "Upcoming", settingsModal: "Profile" };
-    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-
-    const bar = document.createElement("button");
-    bar.type = "button";
-    bar.className = "nv-slim";
-    bar.setAttribute("aria-hidden", "true");
-    bar.tabIndex = -1;
-    bar.innerHTML = `<span class="nv-slim-title"></span>`;
-    bar.addEventListener("click", () => window.scrollTo({ top: 0, behavior: rm.matches ? "auto" : "smooth" }));
-    const mount = () => { if (!bar.isConnected && document.body) document.body.appendChild(bar); };
-    if (document.body) mount(); else document.addEventListener("DOMContentLoaded", mount);
-
-    const setVars = (el, y, s, o) => {
-        el.style.setProperty("--nv-hy", y.toFixed(1) + "px");
-        el.style.setProperty("--nv-hs", s.toFixed(4));
-        el.style.setProperty("--nv-ho", o.toFixed(3));
-    };
-
-    let raf = 0;
-    function update() {
-        raf = 0;
-        mount();
-        const page = document.querySelector(".page.active");
-        const label = page && PAGES[page.id];
-        const hero = label && page.querySelector(".home-hero");
-        const authUp = document.getElementById("authScreen");
-        const authShown = authUp && getComputedStyle(authUp).display !== "none";
-        if (!hero || authShown) { bar.classList.remove("show"); return; }
-        const barH = bar.offsetHeight || 56;
-        const r = hero.getBoundingClientRect();
-        const s = Math.max(0, -r.top);
-        const span = Math.max(1, r.height - barH);
-        const p = clamp(s / span, 0, 1);
-        const still = rm.matches;
-        // The title stays clear while most of it is in view, then fades and
-        // shrinks a little as it goes under the slim header.
-        setVars(hero, still ? 0 : s * 0.22, still ? 1 : 1 - p * 0.06, still ? 1 : clamp(1 - (p - 0.3) / 0.55, 0, 1));
-        hero.style.setProperty("--nv-py", (still ? 0 : s * 0.4).toFixed(1) + "px");
-        const title = hero.querySelector(".home-un-title");
-        const tb = title ? title.getBoundingClientRect().bottom : r.bottom;
-        const show = tb < barH + 4;
-        const t = bar.querySelector(".nv-slim-title");
-        if (t.textContent !== label) t.textContent = label;
-        bar.classList.toggle("show", show);
-        bar.tabIndex = show ? 0 : -1;
-        bar.setAttribute("aria-hidden", show ? "false" : "true");
-        bar.setAttribute("aria-label", show ? `${label}, back to top` : "");
-    }
-    const queue = () => { if (!raf) raf = requestAnimationFrame(update); };
-    window.addEventListener("scroll", queue, { passive: true });
-    window.addEventListener("resize", queue);
-    // Page switches and redraws (Upcoming's top is drawn again as data loads).
-    new MutationObserver(queue).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ["class"] });
-
-    /* Show and film pages scroll inside their own sheet. */
-    const modal = document.getElementById("detailsModal");
-    const sheet = modal && modal.querySelector(".modal-sheet");
-    if (sheet) {
-        const slim = document.createElement("div");
-        slim.className = "nv-slim-in";
-        slim.innerHTML = `<div class="nv-slim-in-bar"><span class="nv-slim-title"></span><button class="close-button nv-slim-close" type="button" onclick="closeModal()" aria-label="Close" tabindex="-1"><svg class="icon" viewBox="0 0 24 24"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg></button></div>`;
-        sheet.insertBefore(slim, sheet.firstChild);
-        const inBar = slim.firstElementChild;
-        inBar.querySelector(".nv-slim-title").addEventListener("click", () => sheet.scrollTo({ top: 0, behavior: rm.matches ? "auto" : "smooth" }));
-        let raf2 = 0;
-        const upd = () => {
-            raf2 = 0;
-            const head = document.getElementById("modalBackdropHeader");
-            const titleEl = document.getElementById("modalTitle");
-            if (!head) return;
-            const s = sheet.scrollTop;
-            const barH = inBar.offsetHeight || 56;
-            const still = rm.matches;
-            head.style.setProperty("--nv-py", (still ? 0 : s * 0.4).toFixed(1) + "px");
-            const tc = head.querySelector(".modal-hero-title-container");
-            if (tc && titleEl) {
-                const sr = sheet.getBoundingClientRect();
-                const tr = titleEl.getBoundingClientRect();
-                const dist = tr.bottom - sr.top; // how far the title's bottom is below the sheet's top
-                const p = clamp(1 - (dist - barH) / 160, 0, 1);
-                tc.style.setProperty("--nv-ho", still ? "1" : clamp(1 - p, 0, 1).toFixed(3));
-                tc.style.setProperty("--nv-hs", still ? "1" : (1 - p * 0.05).toFixed(4));
-                const show = dist < barH + 4;
-                const name = (titleEl.textContent || "").trim();
-                const t = inBar.querySelector(".nv-slim-title");
-                if (t.textContent !== name) t.textContent = name;
-                slim.classList.toggle("show", show);
-                inBar.querySelector(".nv-slim-close").tabIndex = show ? 0 : -1;
-            }
-        };
-        const q2 = () => { if (!raf2) raf2 = requestAnimationFrame(upd); };
-        sheet.addEventListener("scroll", q2, { passive: true });
-        new MutationObserver(q2).observe(modal, { attributes: true, attributeFilter: ["class"] });
-        window.addEventListener("resize", q2);
-    }
-})();
-
-/* =========================================================
-   POSTERS THAT SHARPEN AS THEY LOAD (v1.0.29, Hanu)
-   While a poster, still or backdrop loads, a tiny version of the same
-   picture (TMDB's smallest size, a few KB) shows softly blurred in its
-   place, then the real picture sharpens in when it arrives. Pictures that
-   are already saved on the device show at once, with no blur. Only
-   pictures near the screen get the tiny version, so it stays light on
-   mobile data. Reduced motion: a plain fade instead of the blur.
-========================================================= */
-(function () {
-    const rm = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
-    const TMDB = /^(https:\/\/image\.tmdb\.org\/t\/p\/)(w\d+|h\d+|original)(\/[^"')\s]+)$/;
-    const tiny = (src, wide) => {
-        const m = TMDB.exec(src || "");
-        if (!m || m[2] === "w92" || m[2] === "w45") return null;
-        return m[1] + (wide ? "w300" : "w92") + m[3];
-    };
-    const loaded = new Set();
-    const IMG_SEL = ".card .poster img, .mq-pw img, .up-card-pic img, .continue-card img, #modalHeroPoster, .nv-grid img, .sim-grid img";
-
-    /* <img> pictures */
-    function prep(img) {
-        if (img.dataset.nvBu || !img.src) return;
-        img.dataset.nvBu = "1";
-        if (img.complete && img.naturalWidth) return;           // already here
-        if (loaded.has(img.src)) return;
-        const started = performance.now();
-        const r = img.getBoundingClientRect();
-        if (r.width && r.width < 70) return;                    // small faces and icons stay as they are
-        const small = tiny(img.src, r.width > r.height * 1.1);
-        img.classList.add("nv-bu");
-        if (small && !rm.matches) {
-            img.style.backgroundImage = `url("${small}")`;
-            const rad = getComputedStyle(img).borderRadius;
-            img.style.clipPath = `inset(0 round ${rad && rad !== "0px" ? rad : "0px"})`;
-        }
-        const done = ok => {
-            img.removeEventListener("load", onLoad); img.removeEventListener("error", onErr);
-            if (ok) loaded.add(img.src);
-            if (performance.now() - started < 80) img.classList.add("nv-bu-now"); // came from the device: no fade
-            img.classList.add("nv-bu-in");
-            setTimeout(() => {
-                img.classList.remove("nv-bu", "nv-bu-in", "nv-bu-now");
-                img.style.backgroundImage = ""; img.style.clipPath = "";
-            }, 700);
-        };
-        const onLoad = () => (img.decode ? img.decode().catch(() => {}) : Promise.resolve()).then(() => done(true));
-        const onErr = () => done(false);
-        img.addEventListener("load", onLoad); img.addEventListener("error", onErr);
-    }
-    const io = "IntersectionObserver" in window ? new IntersectionObserver(es => {
-        es.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); prep(e.target); } });
-    }, { rootMargin: "300px 0px" }) : null;
-    const watchImg = img => { if (img.dataset.nvBu) return; if (io) io.observe(img); else prep(img); };
-
-    /* Backdrops drawn as a CSS background */
-    const BG_SEL = ".home-backdrop, #modalBackdropHeader, #episodeModalBackdrop";
-    const mine = new WeakMap();
-    function prepBg(el) {
-        const bg = el.style.backgroundImage || "";
-        if (mine.get(el) === bg) return;                        // our own change
-        const m = /url\(["']?([^"')]+)["']?\)/.exec(bg);
-        const src = m && m[1];
-        if (!src || loaded.has(src) || !TMDB.test(src)) { el.classList.remove("nv-bu-bg"); return; }
-        const small = tiny(src, true);
-        const full = new Image();
-        const started = performance.now();
-        let swapped = false;
-        const t = setTimeout(() => {                             // not saved on the device: show the tiny one first
-            if (loaded.has(src) || rm.matches || !small) return;
-            swapped = true;
-            const v = `url("${small}")`;
-            mine.set(el, v); el.style.backgroundImage = v; el.classList.add("nv-bu-bg");
-        }, 60);
-        full.onload = full.onerror = () => {
-            clearTimeout(t);
-            loaded.add(src);
-            if (!swapped) return;
-            const cur = el.style.backgroundImage;
-            if (mine.get(el) !== cur) return;                   // something else was put there since
-            const v = `url("${src}")`;
-            mine.set(el, v); el.style.backgroundImage = v;
-            requestAnimationFrame(() => el.classList.remove("nv-bu-bg"));
-        };
-        full.src = src;
-        void started;
-    }
-
-    const scan = root => {
-        if (!root || root.nodeType !== 1) return;
-        if (root.matches(IMG_SEL)) watchImg(root);
-        root.querySelectorAll && root.querySelectorAll(IMG_SEL).forEach(watchImg);
-        if (root.matches(BG_SEL)) prepBg(root);
-        root.querySelectorAll && root.querySelectorAll(BG_SEL).forEach(prepBg);
-    };
-    new MutationObserver(list => {
-        for (const m of list) {
-            if (m.type === "attributes") {
-                const el = m.target;
-                if (m.attributeName === "src" && el.tagName === "IMG") { delete el.dataset.nvBu; if (el.matches(IMG_SEL)) watchImg(el); }
-                else if (m.attributeName === "style" && el.matches(BG_SEL)) prepBg(el);
-                continue;
-            }
-            m.addedNodes.forEach(scan);
-        }
-    }).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ["src", "style"] });
-    const start = () => scan(document.body);
-    if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
-})();

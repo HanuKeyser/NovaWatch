@@ -19,8 +19,7 @@ NovaWatch keeps track of every show and film you watch, shows what's coming next
 ## Upcoming
 
 - **Next release** – The next new episode or film from your library at the top, with when it's out.
-- **Every release** – New episodes and films from your library by date, each with its picture, date, title and episode.
-- **Out this week** – What came out in the last 7 days sits at the start of the Upcoming list, under the top of the page. Upcoming opens on what's coming, so scroll up to see it.
+- **Every release** – New episodes and films from your library by date, each with its picture, date, title and episode. Upcoming shows only what's coming; what came out in the last 7 days is in Home's Airing soon.
 - **Search** – Find a title, an episode by its name, or a season or episode like S2, S2E5 or "episode 5". On computers, Shows and Movies buttons show just one kind.
 
 ## Library
@@ -62,11 +61,8 @@ NovaWatch keeps track of every show and film you watch, shows what's coming next
 
 - **Popups grow from what you tap** – Show and film pages, episodes, pickers and confirm boxes grow out of the poster, row or button you tapped, and shrink back into it when they close. Confirm boxes grow in and out too, a closing page fades into its poster, and Profile tabs and freshly loaded content ease in.
 - **Small touches of motion** – Numbers roll into place, big titles rise in, the lit tab glides to the one you tap, marking an episode watched draws a tick, progress lines under posters fill to their new amount, and on computers posters tilt slightly toward the mouse.
-- **Tabs slide the way you move** – Going to a tab further along slides it in from the right, and going back slides it in from the left.
 - **Smooth search** – In Explore, Library and Upcoming, results slide in one after another as you type. Results that stay glide to their new spot instead of the whole list flashing.
 - **Award moments** – When you unlock an award, its badge pops in with a short line naming it. Finishing a show plays a bigger version on its poster.
-- **Headers that shrink** – On Library, Upcoming, Profile and show and film pages, the big top shrinks away as you scroll and a slim header with the page's name stays at the top. Tap it to go back to the top. The picture behind the top moves a little slower than the page.
-- **Pictures that sharpen** – Posters and backdrops show a soft, blurred version of themselves while they load, then sharpen when the real picture arrives.
 - **Reduced motion** – All of this motion is off when your device asks for reduced motion.
 - **No flashing** – Marking something watched updates the page in place, so rows you scrolled along stay where they are.
 - **Release alerts** – An alert on the day a new episode or film from your library comes out, also when NovaWatch is closed.
