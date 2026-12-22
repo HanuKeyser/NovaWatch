@@ -3846,7 +3846,7 @@ html:not(#nv-b) #settingsModal .sv-body > .sv-stats { margin: 0 0 24px !importan
 
 /* v1.0.5 smooth page switching: every page (Settings included) fades in
    over the same dark background, so a switch never flashes or jumps. */
-html:not(#nv-b) .page.active { animation: nvPageIn .22s cubic-bezier(.2,.7,.3,1) both; }
+html:not(#nv-b) .page.active { animation: nvPageIn .28s cubic-bezier(.22,1,.36,1) both; }
 @keyframes nvPageIn { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { html:not(#nv-b) .page.active { animation: none; } }
 

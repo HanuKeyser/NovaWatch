@@ -60,7 +60,7 @@ NovaWatch keeps track of every show and film you watch, shows what's coming next
 
 ## Everywhere
 
-- **Popups grow from what you tap** – Show and film pages, episodes, pickers and confirm boxes grow out of the poster, row or button you tapped, and shrink back into it when they close. Off when your device asks for reduced motion.
+- **Popups grow from what you tap** – Show and film pages, episodes, pickers and confirm boxes grow out of the poster, row or button you tapped, and shrink back into it when they close. Confirm boxes grow in and out too, a closing page fades into its poster, and Profile tabs and freshly loaded content ease in. Off when your device asks for reduced motion.
 - **No flashing** – Marking something watched updates the page in place, so rows you scrolled along stay where they are.
 - **Release alerts** – An alert on the day a new episode or film from your library comes out, also when NovaWatch is closed.
 - **Phones and computers** – A tab bar of icons on phones, and a menu with counts on computers.

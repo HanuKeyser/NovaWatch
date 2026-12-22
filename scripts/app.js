@@ -58,7 +58,7 @@ const TMDB_API_KEY = "c8dc4239290060d91afd45c40d8182b7";
 // release is cut. Displayed with a "v" prefix in Settings (see below) -
 // full semver-style "1.0.0" rather than a bare major version, since that
 // reads as the more polished, deliberate release number it's meant to be.
-const APP_VERSION = "1.0.27";
+const APP_VERSION = "1.0.28";
 // Computers (1024px and wider) can split Library and Explore into shows or films.
 const LIB_SPLIT_MQ = window.matchMedia ? window.matchMedia("(min-width: 1024px)") : null;
 // Derived from the page's actual current origin rather than hardcoded, so
@@ -449,8 +449,15 @@ function applyProfileTab() {
         b.classList.toggle("primary", on);
         b.setAttribute("aria-selected", on ? "true" : "false");
     });
+    const changed = page.dataset.svtab !== profileTab;
     page.querySelectorAll("[data-svpane]").forEach(p => { p.hidden = p.dataset.svpane !== profileTab; });
     page.dataset.svtab = profileTab;
+    // v1.0.28: a new tab eases in, with the same timing as the popups.
+    if (changed && document.documentElement.classList.contains("nv-motion") && page.classList.contains("active")) {
+        page.querySelectorAll("[data-svpane]:not([hidden])").forEach(p => {
+            if (p.animate) p.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 300, easing: "cubic-bezier(.22,1,.36,1)" });
+        });
+    }
     if (profileTab === "edit") { renderAvatarPickerGrid(); renderBackdropCurrent(); }
     if (profileTab === "awards") renderAchievementsList();
 }
@@ -3371,6 +3378,7 @@ function setInnerHTMLIfChanged(el, html) {
     // v1.0.27 (Hanu): update only what changed instead of redrawing the whole
     // block, so marking something watched doesn't make the page flash or a
     // row you scrolled along jump back to its start.
+    const wasLoading = !!el.querySelector(".skeleton, .is-skel, [class*='sk-'], .mq-skel");
     if (el.childNodes.length) {
         try {
             const tpl = document.createElement("template");
@@ -3385,6 +3393,12 @@ function setInnerHTMLIfChanged(el, html) {
         el.innerHTML = html;
     }
     lastWrittenHTML.set(el, html);
+    // v1.0.28: when loading placeholders give way to the real content, it
+    // fades in softly instead of popping in.
+    if (wasLoading && el.animate && document.documentElement.classList.contains("nv-motion")
+        && !el.querySelector(".skeleton, .is-skel, [class*='sk-'], .mq-skel")) {
+        el.animate([{ opacity: 0.35 }, { opacity: 1 }], { duration: 280, easing: "cubic-bezier(.22,1,.36,1)" });
+    }
     return true;
 }
 
@@ -9494,8 +9508,14 @@ function renderEpisodesList(container) {
             const upNextRow = nextEp ? container.querySelector(`[data-ep-id="${nextEp.id}"]`) : null;
             if (upNextRow) {
                 // Waits until the show page has finished growing out of its poster.
-                const wait = Math.max(0, (window.nvGrowUntil || 0) - Date.now());
-                setTimeout(() => upNextRow.scrollIntoView({ behavior: 'smooth', block: 'center' }), wait);
+                // v1.0.28: checked a moment later too, because the list can be
+                // drawn just before the page starts to grow.
+                const go = () => {
+                    const wait = (window.nvGrowUntil || 0) - Date.now();
+                    if (wait > 0) return setTimeout(go, wait);
+                    if (upNextRow.isConnected) upNextRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                };
+                setTimeout(go, 40);
             }
         }
     });
@@ -11796,7 +11816,7 @@ window.addEventListener("load", () => {
    update never throws away half-written input - it applies as soon as
    they leave it.
 ========================================================= */
-const APP_BUILD = "2026-12-22.4";
+const APP_BUILD = "2026-12-22.5";
 let updatePending = false;
 let reloadingForUpdate = false;
 
@@ -12383,17 +12403,28 @@ function refreshFollowButtons(uid) {
 function nvConfirm(title, text, yesLabel) {
     return new Promise(resolve => {
         const wrap = document.createElement("div");
-        wrap.className = "confirm-overlay nv-confirm open";
+        // v1.0.28: added first and opened a frame later, so it grows in like
+        // every other popup, and shrinks away before it's removed.
+        wrap.className = "confirm-overlay nv-confirm" + (document.documentElement.classList.contains("nv-motion") ? "" : " open");
         wrap.innerHTML = `<div class="confirm-card"><div class="confirm-title"></div><p class="confirm-message"></p>
             <div class="confirm-actions"><button class="confirm-btn cancel" type="button">Not now</button><button class="confirm-btn danger" type="button"></button></div></div>`;
         wrap.querySelector(".confirm-title").textContent = title;
         wrap.querySelector(".confirm-message").textContent = text;
         wrap.querySelector(".confirm-btn.danger").textContent = yesLabel;
-        const done = v => { wrap.remove(); resolve(v); };
+        let finished = false;
+        const done = v => {
+            if (finished) return;
+            finished = true;
+            wrap.classList.remove("open");
+            resolve(v);
+            const motion = document.documentElement.classList.contains("nv-motion");
+            setTimeout(() => wrap.remove(), motion ? 450 : 0);
+        };
         wrap.querySelector(".confirm-btn.cancel").onclick = () => done(false);
         wrap.querySelector(".confirm-btn.danger").onclick = () => done(true);
         wrap.addEventListener("click", e => { if (e.target === wrap) done(false); });
         document.body.appendChild(wrap);
+        requestAnimationFrame(() => { if (!finished) wrap.classList.add("open"); });
     });
 }
 
@@ -12781,7 +12812,9 @@ function closeCollection() {
         const full = isFull(s);
         let a;
         if (to && full) {
-            a = sheet.animate([{ clipPath: fullFor(sheet) }, { clipPath: inset(s, to.getBoundingClientRect(), radius(to) || 12) }], { duration: CLOSE_MS, easing: EASE, fill: 'forwards' });
+            // v1.0.28: the page fades into the poster as it lands, so no dark
+            // block is left where the poster is.
+            a = sheet.animate([{ clipPath: fullFor(sheet), opacity: 1 }, { opacity: 1, offset: 0.55 }, { clipPath: inset(s, to.getBoundingClientRect(), radius(to) || 12), opacity: 0 }], { duration: CLOSE_MS, easing: EASE, fill: 'forwards' });
             inner(sheet).forEach(c => c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: 'ease-out', fill: 'forwards' }));
             modal.animate([{ opacity: 1 }, { opacity: 1, offset: 0.55 }, { opacity: 0 }], { duration: CLOSE_MS, easing: 'ease-in', fill: 'forwards' });
         } else if (to) {
