@@ -60,6 +60,7 @@ NovaWatch keeps track of every show and film you watch, shows what's coming next
 ## Everywhere
 
 - **Popups grow from what you tap** – Show and film pages, episodes, pickers and confirm boxes grow out of the poster, row or button you tapped, and shrink back into it when they close. Confirm boxes grow in and out too, a closing page fades into its poster, and Profile tabs and freshly loaded content ease in.
+- **Logo intro** – When NovaWatch opens, posters fill the screen and pull together into the NovaWatch logo, then the app opens. A tap skips it. The first time a new account signs in, it plays a little longer with "Welcome to NovaWatch" and your @username.
 - **Small touches of motion** – Numbers roll into place, big titles rise in, the lit tab glides to the one you tap, marking an episode watched draws a tick, progress lines under posters fill to their new amount, and on computers posters tilt slightly toward the mouse.
 - **Smooth search** – In Explore, Library and Upcoming, results slide in one after another as you type. Results that stay glide to their new spot instead of the whole list flashing.
 - **Award moments** – When you unlock an award, its badge pops in with a short line naming it. Finishing a show plays a bigger version on its poster.

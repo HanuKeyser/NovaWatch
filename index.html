@@ -104,6 +104,11 @@ html { background: #0B0F1C; }
 #nvBootFail .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
 #nvBootFail button { height: 46px; padding: 0 20px; border-radius: 12px; font: 700 15px -apple-system, sans-serif; cursor: pointer; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.06); color: #fff; }
 #nvBootFail button.primary { background: #3567E8; border-color: #3567E8; }
+/* v1.0.31 logo intro: covers the screen at once, and steps aside by itself
+   after a few seconds if the app's script never arrives. */
+.nv-intro { position: fixed; inset: 0; z-index: 3000; background: #0E1220; overflow: hidden; display: flex; align-items: center; justify-content: center; animation: nvIntroGone .3s ease 2.2s forwards; }
+.nv-intro.nvi-run { animation: none; }
+@keyframes nvIntroGone { to { opacity: 0; visibility: hidden; } }
 </style>
 <script>
 (function () {
@@ -138,6 +143,8 @@ html { background: #0B0F1C; }
 </head>
 
 <body>
+<!-- v1.0.31: the logo intro when the app opens (drawn by scripts/app.js). -->
+<div id="nvIntro" class="nv-intro" aria-hidden="true"></div>
 <div id="nvBootFail" role="alert">
   <h1>NovaWatch didn't start.<span>Let's get it going.</span></h1>
   <p>Try again first. If it still doesn't open, Reset clears NovaWatch's saved files on this device and loads the newest version. Your account and library stay as they are.</p>

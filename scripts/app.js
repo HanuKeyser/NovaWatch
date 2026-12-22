@@ -58,7 +58,7 @@ const TMDB_API_KEY = "c8dc4239290060d91afd45c40d8182b7";
 // release is cut. Displayed with a "v" prefix in Settings (see below) -
 // full semver-style "1.0.0" rather than a bare major version, since that
 // reads as the more polished, deliberate release number it's meant to be.
-const APP_VERSION = "1.0.30";
+const APP_VERSION = "1.0.31";
 // Computers (1024px and wider) can split Library and Explore into shows or films.
 const LIB_SPLIT_MQ = window.matchMedia ? window.matchMedia("(min-width: 1024px)") : null;
 // Derived from the page's actual current origin rather than hardcoded, so
@@ -2319,6 +2319,7 @@ async function submitChosenUsername() {
         hideChooseUsernameScreen();
         updateHomeUI();
         showToast("Username saved!", "success");
+        try { if (window.nvMaybeWelcome) window.nvMaybeWelcome(auth.currentUser); } catch (e) {}
     } catch (err) {
         // A transaction conflict (someone else claimed it a moment ago)
         // lands here same as any other failure - re-check-and-retry is
@@ -4968,6 +4969,8 @@ async function proceedToApp(user, authScreen, mainApp) {
             // right at the moment someone opens the app is exactly how a
             // prompt like this starts feeling naggy rather than helpful.
             setTimeout(maybeShowAddToHomeScreenPrompt, 2500);
+            // v1.0.31: a brand new account gets the welcome animation once.
+            setTimeout(() => { try { if (window.nvMaybeWelcome) window.nvMaybeWelcome(user); } catch (e) {} }, 400);
 }
 /* =========================================================
    TMDB SEARCH & DISCOVER
@@ -11930,7 +11933,7 @@ window.addEventListener("load", () => {
    update never throws away half-written input - it applies as soon as
    they leave it.
 ========================================================= */
-const APP_BUILD = "2026-12-22.7";
+const APP_BUILD = "2026-12-22.8";
 let updatePending = false;
 let reloadingForUpdate = false;
 
@@ -13409,3 +13412,186 @@ function closeCollection() {
     window.nvAwardTest = { pill: o => enqueue(pill(o)), finish: id => { const t = posterOnScreen(id); if (t) enqueue(finishOnPoster(t)); return !!t; } };
 })();
 
+
+/* =========================================================
+   LOGO INTRO (v1.0.31, Hanu picked "Posters gather")
+   1. When the app opens: a grid of posters that fills the screen pulls
+      into the middle and melts into the NovaWatch play shape, the line
+      and dot appear, then it opens into the app (about 1.4 s). The app
+      loads underneath at the same time, and a tap skips it.
+   2. The first time a new account signs in: the same, a little longer,
+      with "Welcome to NovaWatch" firming up letter by letter and the
+      @username under it.
+   Drawn in code from the logo, so it is sharp at every size and works
+   offline. Reduced motion: the logo shows briefly and fades.
+========================================================= */
+(function () {
+    const EASE = "cubic-bezier(.22,1,.36,1)", SPRING = "cubic-bezier(.34,1.56,.64,1)";
+    const rm = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
+    const canAnimate = () => !!window.Element && !!window.Element.prototype.animate;
+    const TRI = "M31 14.8C34.6 14.8 38 15.7 41.2 17.2L78.6 38.6C87.4 43.6 87.4 56.4 78.6 61.4L41.2 82.8C38 84.3 34.6 85.2 31 85.2C22.6 85.2 17.4 79 16.4 70.4C15.1 56.8 15.1 43.2 16.4 29.6C17.4 21 22.6 14.8 31 14.8Z";
+    const ZIG = "M31.4 45.6L39.3 59.4L47.1 45.4L55 59.4";
+    const PTS = [[31.4, 45.6], [39.3, 59.4], [47.1, 45.4], [55, 59.4], [62.8, 45.4]];
+    const COLORS = ["#3a2f8f,#7b3fd1", "#0f6f6a,#2a8fd8", "#9b1b4a,#e0457b", "#1d4fb8,#5b8cff", "#b4521b,#e8913a", "#2d7a3a,#7fc35a", "#5a2a8a,#c04ad0", "#0b5d8a,#26b2d6", "#8a1f2a,#d84a3a", "#3b3fa8,#7a6cf0", "#146b55,#3fc39a", "#a0398c,#f06aa8"];
+    const POSTERS_KEY = "novawatch-introPosters";
+    let uid = 0;
+
+    // Keep a few of your own posters for the next opening (small list, no lookups).
+    function rememberPosters() {
+        try {
+            const list = (state.library || []).map(i => i.poster).filter(Boolean).slice(0, 24).map(p => tmdbThumb(p, "w185"));
+            if (list.length) localStorage.setItem(POSTERS_KEY, JSON.stringify(list));
+        } catch (e) {}
+    }
+    function posterList(fromAuth) {
+        let list = [];
+        if (fromAuth) {
+            document.querySelectorAll("#authScreen .auth-showcase img").forEach(im => { if (im.currentSrc || im.src) list.push(im.currentSrc || im.src); });
+        }
+        if (!list.length) { try { list = JSON.parse(localStorage.getItem(POSTERS_KEY) || "[]") || []; } catch (e) { list = []; } }
+        return list.filter(u => /^https:\/\/image\.tmdb\.org\//.test(u));
+    }
+
+    const crispSVG = () => {
+        const n = ++uid;
+        return `<svg viewBox="0 0 100 100" aria-hidden="true"><defs>
+            <linearGradient id="nvig${n}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0A8BFF"/><stop offset="1" stop-color="#0064CC"/></linearGradient>
+            <filter id="nvib${n}" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="3.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+            <filter id="nviw${n}" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="1.1" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+            <path d="${TRI}" fill="url(#nvig${n})" filter="url(#nvib${n})"/>
+            <path d="${ZIG}" fill="none" stroke="#fff" stroke-width="6.8" stroke-linecap="round" stroke-linejoin="round" filter="url(#nviw${n})"/>
+            <circle cx="62.8" cy="45.4" r="3.9" fill="#fff" filter="url(#nviw${n})"/></svg>`;
+    };
+    const gloss = (id, dev, thr) => `<filter id="${id}" x="-50%" y="-50%" width="200%" height="200%">
+        <feGaussianBlur in="SourceGraphic" stdDeviation="${dev}" result="b"/>
+        <feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 ${thr} -${Math.round(thr * 0.42)}" result="g"/>
+        <feGaussianBlur in="g" stdDeviation="1.4" result="gb"/>
+        <feSpecularLighting in="gb" surfaceScale="5" specularConstant=".85" specularExponent="26" lighting-color="#ffffff" result="sp"><fePointLight x="28" y="8" z="70"/></feSpecularLighting>
+        <feComposite in="sp" in2="g" operator="in" result="spi"/>
+        <feComposite in="g" in2="spi" operator="arithmetic" k1="0" k2="1" k3=".55" k4="0"/></filter>`;
+    const liquidSVG = () => {
+        const n = ++uid;
+        return `<svg viewBox="0 0 100 100" aria-hidden="true"><defs>
+            <linearGradient id="nvil${n}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0A8BFF"/><stop offset="1" stop-color="#0064CC"/></linearGradient>
+            ${gloss("nviq" + n, 2, 24)}${gloss("nvir" + n, 2.6, 20)}</defs>
+            <g filter="url(#nvir${n})"><path class="nvi-tri" d="${TRI}" fill="url(#nvil${n})" style="transform-origin:46px 50px;transform-box:view-box"/>
+            ${Array.from({ length: 9 }, () => `<rect class="nvi-tile" x="41" y="41" width="18" height="18" rx="4" fill="url(#nvil${n})" opacity="0" style="transform-origin:50px 50px;transform-box:view-box"/>`).join("")}</g>
+            <g filter="url(#nviq${n})">${PTS.map((p, i) => `<circle class="nvi-blob" cx="${p[0]}" cy="${p[1]}" r="${i === 4 ? 3.9 : 3.4}" fill="#fff" style="transform-box:view-box;transform-origin:${p[0]}px ${p[1]}px"/>`).join("")}
+            <path class="nvi-zig" d="${ZIG}" pathLength="1" fill="none" stroke="#fff" stroke-width="6.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1" stroke-dashoffset="1"/></g></svg>`;
+    };
+
+    // A grid of posters big enough to fill this screen, at any size or shape.
+    function gridHTML(posters) {
+        const W = window.innerWidth || 390, H = window.innerHeight || 844;
+        const tileW = Math.max(92, Math.min(210, Math.min(W, H) * 0.28));
+        const gap = Math.round(tileW * 0.08), tileH = tileW * 1.5;
+        let cols = Math.ceil((W + gap) / (tileW + gap)) + 1, rows = Math.ceil((H + gap) / (tileH + gap)) + 1;
+        if (cols % 2 === 0) cols++;
+        if (rows % 2 === 0) rows++;
+        const cells = [];
+        for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+            const i = r * cols + c;
+            const src = posters.length ? posters[i % posters.length] : "";
+            cells.push(`<span data-c="${c - (cols - 1) / 2}" data-r="${r - (rows - 1) / 2}" style="background:linear-gradient(160deg,${COLORS[i % COLORS.length]})">${src ? `<img src="${escapeHTML(src)}" alt="" decoding="async">` : ""}</span>`);
+        }
+        return `<div class="nvi-grid" style="grid-template-columns:repeat(${cols},${tileW}px);gap:${gap}px">${cells.join("")}</div>`;
+    }
+
+    function play(el, opts) {
+        const k = opts.k || 1, T = ms => ms * k;
+        const a = (node, kf, o) => node && node.animate(kf, Object.assign({ easing: EASE, fill: "both" }, o));
+        el.innerHTML = `${gridHTML(opts.posters)}<div class="nvi-inner"><div class="nvi-logo"><div class="nvi-liquid">${liquidSVG()}</div><div class="nvi-crisp">${crispSVG()}</div></div>${opts.words || ""}</div>`;
+        const grid = el.querySelector(".nvi-grid"), tiles = [...grid.children];
+        const maxD = Math.max(1, ...tiles.map(t => Math.hypot(+t.dataset.c, +t.dataset.r)));
+        // the posters pull into the middle and melt away
+        tiles.forEach(t => {
+            const r = t.getBoundingClientRect();
+            const dx = innerWidth / 2 - (r.left + r.width / 2), dy = innerHeight / 2 - (r.top + r.height / 2);
+            const d = Math.hypot(+t.dataset.c, +t.dataset.r) / maxD;
+            a(t, [{ transform: "translate(0,0) scale(1)", opacity: 1 },
+                  { transform: `translate(${dx}px,${dy}px) scale(.18)`, opacity: 0 }],
+              { delay: T(120 + d * 220), duration: T(480), easing: "cubic-bezier(.6,0,.4,1)" });
+        });
+        // ...where they melt into the glossy play shape
+        el.querySelectorAll(".nvi-tile").forEach((t, i) => {
+            const c = i % 3 - 1, r = Math.floor(i / 3) - 1;
+            a(t, [{ opacity: 0, transform: `translate(${c * 22}px,${r * 30}px) scale(1)` }, { opacity: 1, transform: `translate(${c * 22}px,${r * 30}px) scale(1)`, offset: .3 }, { opacity: 1, transform: "translate(0,0) scale(.3)" }],
+              { delay: T(160 + (Math.abs(c) + Math.abs(r)) * 50), duration: T(460), easing: "cubic-bezier(.6,0,.4,1)" });
+        });
+        a(el.querySelector(".nvi-tri"), [{ transform: "scale(0)" }, { transform: "scale(1.07)", offset: .65 }, { transform: "scale(1)" }], { delay: T(330), duration: T(520) });
+        el.querySelectorAll(".nvi-blob").forEach((b, i) => a(b, [{ transform: "scale(0)" }, { transform: "scale(1)" }], { delay: T(520 + i * 40), duration: T(320), easing: SPRING }));
+        a(el.querySelector(".nvi-zig"), [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { delay: T(640), duration: T(380), easing: "cubic-bezier(.65,0,.35,1)" });
+        // the liquid settles into the sharp logo
+        a(el.querySelector(".nvi-liquid"), [{ opacity: 1 }, { opacity: 0 }], { delay: T(1030), duration: T(240), easing: "linear" });
+        a(el.querySelector(".nvi-crisp"), [{ opacity: 0 }, { opacity: 1 }], { delay: T(1030), duration: T(240), easing: "linear" });
+        let end = T(1270);
+        if (opts.words) {
+            a(el.querySelector(".nvi-logo"), [{ transform: "translateY(24%)" }, { transform: "translateY(24%)", offset: .01 }, { transform: "translateY(0)" }], { delay: end - 80, duration: 560 });
+            const w1 = el.querySelector(".nvi-w1"), w2 = el.querySelector(".nvi-w2");
+            const spans = [...w1.querySelectorAll("span span")];
+            spans.forEach((sp, i) => a(sp, [{ opacity: 0, transform: "translateY(6px) scale(.35)", filter: "blur(5px)" }, { opacity: 1, transform: "none", filter: "blur(0)" }], { delay: end + 160 + i * 32, duration: 420, easing: SPRING }));
+            if (w2) a(w2, [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { delay: end + 160 + spans.length * 32 + 120, duration: 420 });
+            end = opts.hold;
+        }
+        return end;
+    }
+
+    function run(opts) {
+        let el = opts.el;
+        if (!el) { el = document.createElement("div"); el.className = "nv-intro"; document.body.appendChild(el); }
+        el.classList.add("nvi-run");
+        el.setAttribute("aria-hidden", "true");
+        let gone = false;
+        const finish = (fast) => {
+            if (gone) return; gone = true;
+            const rmv = () => { el.remove(); if (opts.done) opts.done(); };
+            if (!canAnimate()) { rmv(); return; }
+            const o = el.animate([{ opacity: 1, transform: "scale(1)" }, { opacity: 0, transform: `scale(${rm.matches ? 1 : 1.04})` }], { duration: fast ? 180 : 320, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" });
+            o.onfinish = rmv; setTimeout(() => { if (el.isConnected) rmv(); }, 800);
+        };
+        el.addEventListener("click", () => finish(true), { once: true });
+        if (!canAnimate() || rm.matches) {
+            el.innerHTML = `<div class="nvi-inner"><div class="nvi-logo"><div class="nvi-crisp" style="opacity:1">${crispSVG()}</div></div>${opts.words || ""}</div>`;
+            el.querySelectorAll(".nvi-w1 span span").forEach(s => { s.style.opacity = "1"; });
+            setTimeout(() => finish(false), opts.words ? 1600 : 500);
+            return;
+        }
+        let end = 1300;
+        try { end = play(el, opts); } catch (e) { console.warn("Intro skipped:", e); finish(true); return; }
+        // (A test can hold the intro on screen to look at it frame by frame.)
+        setTimeout(() => { if (!window.__nvHoldIntro) finish(false); }, end + 60);
+    }
+
+    /* 1. Opening */
+    const intro = document.getElementById("nvIntro");
+    if (intro) {
+        // If the app took long to arrive (slow connection), it doesn't hold the app back any longer.
+        const late = window.performance && performance.now() > 2000;
+        if (document.hidden || late || /[?&]nointro\b/.test(location.search)) intro.remove();
+        else run({ el: intro, k: .9, posters: posterList(false) });
+    }
+
+    /* 2. First sign-in */
+    const WELCOMED = uid => "novawatch-welcomed-" + uid;
+    window.nvMaybeWelcome = function (user) {
+        try {
+            user = user || (auth && auth.currentUser);
+            if (!user || !user.metadata) return;
+            const shown = id => { const s = document.getElementById(id); return s && getComputedStyle(s).display !== "none"; };
+            if (shown("chooseUsernameScreen") || shown("verifyScreen") || shown("recoveryScreen")) return;
+            const created = Date.parse(user.metadata.creationTime || "");
+            if (!created || Date.now() - created > 30 * 60 * 1000) return;        // only a brand new account
+            if (localStorage.getItem(WELCOMED(user.uid))) return;
+            localStorage.setItem(WELCOMED(user.uid), "1");
+            const name = state.username ? "@" + state.username : "";
+            const words = "Welcome to NovaWatch".split(" ").map(w => `<span style="white-space:nowrap">${[...w].map(ch => `<span>${escapeHTML(ch)}</span>`).join("")}</span>`).join(" ");
+            run({ k: 1, hold: 2900, posters: posterList(true), words: `<div class="nvi-words"><div class="nvi-w1">${words}</div>${name ? `<div class="nvi-w2">${escapeHTML(name)}</div>` : ""}</div>` });
+        } catch (e) { console.warn("Welcome skipped:", e); }
+    };
+
+    // Save posters for the next opening once the library is here.
+    let saved = false;
+    const tryRemember = () => { if (!saved && typeof libraryLoaded !== "undefined" && libraryLoaded && state.library && state.library.length) { saved = true; rememberPosters(); } };
+    const t = setInterval(() => { tryRemember(); if (saved) clearInterval(t); }, 3000);
+    setTimeout(() => clearInterval(t), 120000);
+})();
