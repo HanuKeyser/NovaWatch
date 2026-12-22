@@ -20,7 +20,7 @@ NovaWatch keeps track of every show and film you watch, shows what's coming next
 
 - **Next release** – The next new episode or film from your library at the top, with when it's out.
 - **Every release** – New episodes and films from your library by date, each with its picture, date, title and episode.
-- **Out this week** – Scroll up from the top of Upcoming to see what came out in the last 7 days.
+- **Out this week** – What came out in the last 7 days sits at the start of the Upcoming list, under the top of the page. Upcoming opens on what's coming, so scroll up to see it.
 - **Search** – Find a title in Upcoming. On computers, Shows and Movies buttons show just one kind.
 
 ## Library

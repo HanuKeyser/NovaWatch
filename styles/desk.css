@@ -4826,11 +4826,10 @@ html:not(#nv-b) .season-button.sk-season::after { display: none !important; }
     html:not(#nv-b) #rewatchCountModal > .confirm-card > .close-button { top: 32px !important; right: 32px !important; z-index: 2; }
 }
 
-/* v1.0.24 (Hanu): Upcoming opens at its usual top; what came out in the
-   last week sits just above it - scroll up to see it. */
-html:not(#nv-b) #upcomingPage .up-past.up-body {
-    flex: none !important; padding-top: calc(24px + env(safe-area-inset-top, 0px)) !important; padding-bottom: 24px !important;
-    margin: 0 !important; border-radius: 0 !important; background: var(--gf-panel) !important; min-height: 0 !important;
-}
-html:not(#nv-b) #upcomingPage .up-past .up-label { margin-top: 0 !important; }
+/* v1.0.25 (Hanu): what came out in the last week sits inside the Upcoming
+   list, under the page top and above what's coming. */
+html:not(#nv-b) #upcomingPage .up-body > .up-label { display: block; }
+html:not(#nv-b) #upcomingPage .up-body > .up-label[hidden] { display: none !important; }
+html:not(#nv-b) #upcomingPage .up-body > .up-past-label { margin: 0 0 14px !important; }
+html:not(#nv-b) #upcomingPage .up-body > .up-now-label { margin: 30px 0 14px !important; }
 html:not(#nv-b) #upcomingPage .up-card.is-past .up-card-when { color: var(--gf-sub) !important; }

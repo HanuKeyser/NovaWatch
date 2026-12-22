@@ -58,7 +58,7 @@ const TMDB_API_KEY = "c8dc4239290060d91afd45c40d8182b7";
 // release is cut. Displayed with a "v" prefix in Settings (see below) -
 // full semver-style "1.0.0" rather than a bare major version, since that
 // reads as the more polished, deliberate release number it's meant to be.
-const APP_VERSION = "1.0.24";
+const APP_VERSION = "1.0.25";
 // Computers (1024px and wider) can split Library and Explore into shows or films.
 const LIB_SPLIT_MQ = window.matchMedia ? window.matchMedia("(min-width: 1024px)") : null;
 // Derived from the page's actual current origin rather than hardcoded, so
@@ -7698,13 +7698,23 @@ function getRecentReleases(days = 7) {
     const dateOf = (e) => new Date(e.type === 'tv' ? e.episode.releaseDate : e.item.releaseDate).getTime();
     return [...tv, ...mv].sort((a, b) => dateOf(a) - dateOf(b));
 }
-// Opens Upcoming at its usual top, with last week's releases just above it.
+// v1.0.25: opens Upcoming on what's coming. When something came out in the
+// last week, the list starts there instead, so scroll up to see it (and the
+// page top above it). With nothing from last week it opens at the top.
 function scrollUpcomingToNow(smooth) {
     const page = document.getElementById("upcomingPage");
     const v2 = page && page.querySelector(".up-v2");
-    const top = v2 && v2.querySelector(".up-top");
-    if (!top) return;
-    const y = Math.max(0, Math.round(top.getBoundingClientRect().top - v2.getBoundingClientRect().top));
+    if (!v2) return;
+    const now = v2.querySelector(".up-now-label:not([hidden])");
+    let y = 0;
+    if (now) {
+        const probe = document.createElement("div");
+        probe.style.cssText = "position:fixed;top:0;height:0;visibility:hidden;padding-top:env(safe-area-inset-top,0px)";
+        document.body.appendChild(probe);
+        const safe = parseFloat(getComputedStyle(probe).paddingTop) || 0;
+        probe.remove();
+        y = Math.max(0, Math.round(now.getBoundingClientRect().top + window.scrollY - safe - 24));
+    }
     window.scrollTo({ top: y, behavior: smooth ? "smooth" : "auto" });
 }
 
@@ -7859,23 +7869,26 @@ function upcomingCardHTML(e, past = false) {
             </div>`;
     }
 
-// v1.0.24: last week's releases, above the top of Upcoming.
-function upcomingPastHTML() {
+// v1.0.25 (Hanu): last week's releases sit inside the Upcoming list, under
+// the page top, just above what's coming. The page opens on what's coming;
+// scroll up to see them. withNow adds the "coming up" label after them.
+function upcomingPastHTML(withNow) {
     const past = getRecentReleases(7);
     if (!past.length) return "";
-    return `<section class="up-body up-past" aria-label="Out in the last week"><div class="up-label">out this week</div><div class="up-cards" role="list">${past.map(e => upcomingCardHTML(e, true)).join("")}</div></section>`;
+    return `<div class="up-label up-past-label">out this week</div><div class="up-cards up-past-cards" role="list" aria-label="Out in the last week">${past.map(e => upcomingCardHTML(e, true)).join("")}</div>${withNow ? `<div class="up-label up-now-label">coming up</div>` : ""}`;
 }
 
 function renderUpcomingBuckets(container, entries) {
     if (!container) return;
-    // v1.0.24: when last week's releases appear or change above the top,
-    // the top stays exactly where it is on screen instead of jumping.
+    // v1.0.24: when last week's releases appear or change above what's
+    // coming, what you're looking at stays where it is instead of jumping.
     const onPage = () => { const pg = document.getElementById("upcomingPage"); return pg && pg.classList.contains("active"); };
-    const heroWas = container.querySelector(".up-top");
+    const markSel = container.querySelector(".up-now-label") ? ".up-now-label" : ".up-top";
+    const heroWas = container.querySelector(markSel);
     const heroY = heroWas && onPage() ? heroWas.getBoundingClientRect().top : null;
     const keepTop = () => {
         if (heroY === null) return;
-        const h = container.querySelector(".up-top");
+        const h = container.querySelector(markSel);
         if (!h) return;
         const d = h.getBoundingClientRect().top - heroY;
         if (Math.abs(d) > 1) window.scrollBy(0, d);
@@ -7892,7 +7905,6 @@ function renderUpcomingBuckets(container, entries) {
     if (entries.length === 0) {
         setInnerHTMLIfChanged(container, `
             <div class="up-v2${cinemaHTML ? ' has-cinema' : ''}">
-                ${upcomingPastHTML()}
                 <header class="home-hero up-top">
                     <div class="lib-hero-shade"></div>
                     <div class="home-hero-inner">
@@ -7904,6 +7916,7 @@ function renderUpcomingBuckets(container, entries) {
                         </div>
                     </div>
                 </header>
+                ${getRecentReleases(7).length ? `<div class="up-body">${upcomingPastHTML(false)}</div>` : ""}
             </div>`);
         keepTop();
         return;
@@ -7955,7 +7968,6 @@ function renderUpcomingBuckets(container, entries) {
 
     setInnerHTMLIfChanged(container, `
         <div class="up-v2">
-            ${upcomingPastHTML()}
             <header class="home-hero up-top has-art">
                 ${glowUrl ? `<div class="home-backdrop" aria-hidden="true" style="background-image:url('${escapeHTML(glowUrl)}')"></div>` : ""}
                 <div class="lib-hero-shade"></div>
@@ -7986,6 +7998,7 @@ function renderUpcomingBuckets(container, entries) {
                 </div>
             </header>
             <div class="up-body">
+                ${upcomingPastHTML(true)}
                 ${dayHTML}
                 ${cinemaHTML}
             </div>
@@ -8027,6 +8040,10 @@ function applyUpcomingFilters() {
         c.hidden = !ok;
         if (ok) shown++;
     });
+    const pastShown = cards.some(c => !c.hidden && c.classList.contains("is-past"));
+    const nowShown = cards.some(c => !c.hidden && !c.classList.contains("is-past"));
+    document.querySelectorAll("#upcomingCategories .up-past-label").forEach(l => { l.hidden = !pastShown; });
+    document.querySelectorAll("#upcomingCategories .up-now-label").forEach(l => { l.hidden = !(pastShown && nowShown); });
     const none = document.getElementById("upcomingNoMatch");
     if (none) {
         const empty = cards.length && !shown;
@@ -11632,7 +11649,7 @@ window.addEventListener("load", () => {
    update never throws away half-written input - it applies as soon as
    they leave it.
 ========================================================= */
-const APP_BUILD = "2026-12-22.1";
+const APP_BUILD = "2026-12-22.2";
 let updatePending = false;
 let reloadingForUpdate = false;
 
