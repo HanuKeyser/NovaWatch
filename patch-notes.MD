@@ -20,11 +20,13 @@ NovaWatch keeps track of every show and film you watch, shows what's coming next
 
 - **Next release** – The next new episode or film from your library at the top, with when it's out.
 - **Every release** – New episodes and films from your library by date, each with its picture, date, title and episode.
+- **Out this week** – Scroll up from the top of Upcoming to see what came out in the last 7 days.
 - **Search** – Find a title in Upcoming. On computers, Shows and Movies buttons show just one kind.
 
 ## Library
 
-- **Everything in one place** – Your shows and films together, in groups: Continue watching, Up to date, Stopped watching, Finished | Movies, Finished | Shows, Not started, Coming soon | Movies and Coming soon | Shows.
+- **Everything in one place** – Your shows and films together, in groups: Continue watching, Up to date, Stopped watching, Finished | Movies, Finished | Shows, Not started, Coming soon | Movies and Coming soon | Shows. The Coming soon groups list the soonest release first.
+- **Up-to-date pictures** – Each show uses its current season's poster and each film its main poster, unless you picked one yourself.
 - **Full rows** – The latest 9 in each group on phones and 10 on computers, with View all for the rest.
 - **Search** – Find any title in your library. On computers, Shows and Movies buttons show just one kind.
 
@@ -44,7 +46,7 @@ NovaWatch keeps track of every show and film you watch, shows what's coming next
 - **Collections** – Every film in a film's collection, in one window.
 - **Similar titles** – Titles like this one, in the same poster grid as Library and Explore.
 - **Reviews** – Written reviews from TMDB users, newest first.
-- **Stop watching or remove** – Move a show out of Continue watching without losing your progress, or remove a title from your library.
+- **Stop watching or remove** – Move a show out of Continue watching without losing your progress, or remove a title from your library (NovaWatch asks first).
 
 ## Profile
 

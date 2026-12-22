@@ -58,7 +58,7 @@ const TMDB_API_KEY = "c8dc4239290060d91afd45c40d8182b7";
 // release is cut. Displayed with a "v" prefix in Settings (see below) -
 // full semver-style "1.0.0" rather than a bare major version, since that
 // reads as the more polished, deliberate release number it's meant to be.
-const APP_VERSION = "1.0.23";
+const APP_VERSION = "1.0.24";
 // Computers (1024px and wider) can split Library and Explore into shows or films.
 const LIB_SPLIT_MQ = window.matchMedia ? window.matchMedia("(min-width: 1024px)") : null;
 // Derived from the page's actual current origin rather than hardcoded, so
@@ -508,28 +508,28 @@ const ICON_ROWS = '<rect x="3" y="3" width="18" height="4" rx="1"/><rect x="3" y
 const ICON_UNDO = '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"/>';
 
 const ACHIEVEMENTS = [
-    { id: 'movies_10', title: '10 Movies Watched', description: 'Watch 10 movies.', icon: ICON_FILM, check: (s) => s.moviesWatched >= 10 },
-    { id: 'movies_50', title: '50 Movies Watched', description: 'Watch 50 movies.', icon: ICON_FILM, check: (s) => s.moviesWatched >= 50 },
-    { id: 'movies_100', title: '100 Movies Watched', description: 'Watch 100 movies.', icon: ICON_FILM, check: (s) => s.moviesWatched >= 100 },
-    { id: 'movies_500', title: '500 Movies Watched', description: 'Watch 500 movies.', icon: ICON_FILM, check: (s) => s.moviesWatched >= 500 },
-    { id: 'shows_10', title: '10 Shows Completed', description: 'Finish watching 10 shows.', icon: ICON_TV, check: (s) => s.showsCompleted >= 10 },
-    { id: 'shows_50', title: '50 Shows Completed', description: 'Finish watching 50 shows.', icon: ICON_TV, check: (s) => s.showsCompleted >= 50 },
-    { id: 'shows_100', title: '100 Shows Completed', description: 'Finish watching 100 shows.', icon: ICON_TV, check: (s) => s.showsCompleted >= 100 },
-    { id: 'episodes_100', title: '100 Episodes Watched', description: 'Watch 100 TV episodes, across any shows.', icon: ICON_PLAY, check: (s) => s.totalEpisodesWatched >= 100 },
-    { id: 'episodes_500', title: '500 Episodes Watched', description: 'Watch 500 TV episodes, across any shows.', icon: ICON_PLAY, check: (s) => s.totalEpisodesWatched >= 500 },
-    { id: 'streak_7', title: '7-Day Streak', description: 'Watch something 7 days in a row.', icon: ICON_FLAME, check: (s) => s.longestStreak >= 7 },
-    { id: 'streak_30', title: '30-Day Streak', description: 'Watch something 30 days in a row.', icon: ICON_FLAME, check: (s) => s.longestStreak >= 30 },
-    { id: 'first_rewatch', title: 'First Rewatch', description: 'Log your first rewatch.', icon: ICON_REPEAT, check: (s) => s.totalRewatches >= 1 },
-    { id: 'rewatch_regular', title: 'Rewatch Regular', description: 'Log 10 total rewatches.', icon: ICON_REPEAT, check: (s) => s.totalRewatches >= 10 },
-    { id: 'season_rewatch', title: 'Rewatched a Full Season', description: 'Rewatch every episode in a full season at least once.', icon: ICON_LAYERS, check: (s) => s.rewatchedFullSeason },
-    { id: 'well_rounded', title: 'Well-Rounded Viewer', description: 'Watch a movie and finish a whole show.', icon: ICON_SHUFFLE, check: (s) => s.wellRounded },
-    { id: 'night_owl', title: 'Night Owl', description: 'Watch something between midnight and 4 AM.', icon: ICON_MOON, check: (s) => s.nightOwlWatch },
+    { id: 'movies_10', title: '10 movies watched', description: 'Watch 10 movies.', icon: ICON_FILM, check: (s) => s.moviesWatched >= 10 },
+    { id: 'movies_50', title: '50 movies watched', description: 'Watch 50 movies.', icon: ICON_FILM, check: (s) => s.moviesWatched >= 50 },
+    { id: 'movies_100', title: '100 movies watched', description: 'Watch 100 movies.', icon: ICON_FILM, check: (s) => s.moviesWatched >= 100 },
+    { id: 'movies_500', title: '500 movies watched', description: 'Watch 500 movies.', icon: ICON_FILM, check: (s) => s.moviesWatched >= 500 },
+    { id: 'shows_10', title: '10 shows completed', description: 'Finish watching 10 shows.', icon: ICON_TV, check: (s) => s.showsCompleted >= 10 },
+    { id: 'shows_50', title: '50 shows completed', description: 'Finish watching 50 shows.', icon: ICON_TV, check: (s) => s.showsCompleted >= 50 },
+    { id: 'shows_100', title: '100 shows completed', description: 'Finish watching 100 shows.', icon: ICON_TV, check: (s) => s.showsCompleted >= 100 },
+    { id: 'episodes_100', title: '100 episodes watched', description: 'Watch 100 episodes, across any shows.', icon: ICON_PLAY, check: (s) => s.totalEpisodesWatched >= 100 },
+    { id: 'episodes_500', title: '500 episodes watched', description: 'Watch 500 episodes, across any shows.', icon: ICON_PLAY, check: (s) => s.totalEpisodesWatched >= 500 },
+    { id: 'streak_7', title: '7-day streak', description: 'Watch something 7 days in a row.', icon: ICON_FLAME, check: (s) => s.longestStreak >= 7 },
+    { id: 'streak_30', title: '30-day streak', description: 'Watch something 30 days in a row.', icon: ICON_FLAME, check: (s) => s.longestStreak >= 30 },
+    { id: 'first_rewatch', title: 'First rewatch', description: 'Log your first rewatch.', icon: ICON_REPEAT, check: (s) => s.totalRewatches >= 1 },
+    { id: 'rewatch_regular', title: 'Rewatch regular', description: 'Log 10 total rewatches.', icon: ICON_REPEAT, check: (s) => s.totalRewatches >= 10 },
+    { id: 'season_rewatch', title: 'Rewatched a full season', description: 'Rewatch every episode in a full season at least once.', icon: ICON_LAYERS, check: (s) => s.rewatchedFullSeason },
+    { id: 'well_rounded', title: 'Well-rounded viewer', description: 'Watch a movie and finish a whole show.', icon: ICON_SHUFFLE, check: (s) => s.wellRounded },
+    { id: 'night_owl', title: 'Night owl', description: 'Watch something between midnight and 4 AM.', icon: ICON_MOON, check: (s) => s.nightOwlWatch },
     { id: 'collector_25', title: 'Collector', description: 'Have 25 movies or shows in your library at once.', icon: ICON_LIBRARY, check: (s) => s.libraryCollector },
-    { id: 'cleared_watchlist', title: 'Cleared Your Watchlist', description: 'Watch everything currently in your library.', icon: ICON_CHECK, check: (s) => s.clearedWatchlist },
-    { id: 'same_week_finish', title: 'Binge Finisher', description: 'Finish a show within a week of starting it.', icon: ICON_ZAP, check: (s) => s.sameWeekFinish },
-    { id: 'speed_run', title: 'Speed Run', description: 'Finish a show within 48 hours of adding it to your library.', icon: ICON_TIMER, check: (s) => s.speedRunShow },
-    { id: 'big_binge', title: 'Big Binge', description: 'Finish a show with 20 or more episodes.', icon: ICON_ROWS, check: (s) => s.bigBinge },
-    { id: 'comeback', title: 'The Comeback', description: 'Return to watching after a break of 30 days or more.', icon: ICON_UNDO, check: (s) => s.comebackAfterGap }
+    { id: 'cleared_watchlist', title: 'Cleared your watchlist', description: 'Watch everything currently in your library.', icon: ICON_CHECK, check: (s) => s.clearedWatchlist },
+    { id: 'same_week_finish', title: 'Binge finisher', description: 'Finish a show within a week of starting it.', icon: ICON_ZAP, check: (s) => s.sameWeekFinish },
+    { id: 'speed_run', title: 'Speed run', description: 'Finish a show within 48 hours of adding it to your library.', icon: ICON_TIMER, check: (s) => s.speedRunShow },
+    { id: 'big_binge', title: 'Big binge', description: 'Finish a show with 20 or more episodes.', icon: ICON_ROWS, check: (s) => s.bigBinge },
+    { id: 'comeback', title: 'The comeback', description: 'Return to watching after a break of 30 days or more.', icon: ICON_UNDO, check: (s) => s.comebackAfterGap }
 ];
 
 // Whether a run of consecutive watch-days is still "live" right now -
@@ -3392,6 +3392,19 @@ let isSyncingLibrary = false;
 // on-open modal refresh happen to land on the same item at the same time.
 const itemRefreshesInFlight = new Map();
 
+// v1.0.24 (Hanu): a show's poster follows its current season - the
+// newest season that has started airing and has a poster of its own -
+// falling back to the show's main poster. Films keep TMDB's main poster.
+// A poster you picked yourself is never replaced (see customPoster).
+function tmdbShowPosterPath(showData) {
+    if (!showData) return null;
+    const today = new Date().toISOString().slice(0, 10);
+    const started = (showData.seasons || [])
+        .filter(s => s && s.season_number > 0 && s.poster_path && s.air_date && s.air_date <= today)
+        .sort((a, b) => b.season_number - a.season_number);
+    return started.length ? started[0].poster_path : (showData.poster_path || null);
+}
+
 function refreshItemFromTMDB(item, fresh = false) {
     if (!item.tmdbId) return Promise.resolve({ changed: false, failed: false });
 
@@ -3638,7 +3651,8 @@ async function refreshItemFromTMDBInternal(item, fresh = false) {
                     const newTitle = showData.name || item.title;
                     const newYear = showData.first_air_date ? showData.first_air_date.substring(0, 4) : item.year;
                     // Same custom-image guard as the movie branch above.
-                    const newPoster = item.customPoster ? item.poster : (showData.poster_path ? `https://image.tmdb.org/t/p/w500${showData.poster_path}` : item.poster);
+                    const showPosterPath = tmdbShowPosterPath(showData);
+                    const newPoster = item.customPoster ? item.poster : (showPosterPath ? `https://image.tmdb.org/t/p/w500${showPosterPath}` : item.poster);
                     const newBackdrop = item.customBackdrop ? item.backdrop : (showData.backdrop_path ? `https://image.tmdb.org/t/p/w780${showData.backdrop_path}` : item.backdrop);
                     const newDescription = showData.overview || item.description;
                     const newReleaseDate = showData.first_air_date ? tmdbDateToISO(showData.first_air_date) : item.releaseDate;
@@ -5654,7 +5668,7 @@ function exploreTileHTML(item) {
         const airDate = isMovie ? item.release_date : item.first_air_date;
         const year = airDate ? airDate.substring(0, 4) : '';
         const slug = isMovie ? `movie-${item.id}` : "tv-" + (item.name || "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
-        const isAdded = state.library.some(s => s.id === slug || s.tmdbId === item.id);
+        const isAdded = state.library.some(s => s.id === slug || (s.tmdbId === item.id && (s.type === 'movie') === isMovie));
         return `
             <div class="mq-tile ex-tile" role="listitem" tabindex="0" onclick="openSearchResultDetails(${item.id}, '${itemType}')" aria-label="${escapeHTML(title)}">
                 <div class="mq-pw">
@@ -5680,7 +5694,7 @@ function createFeaturedBanner(item, label, kicker = null) {
     const airDate = isMovie ? item.release_date : item.first_air_date;
     const year = airDate ? airDate.substring(0, 4) : '';
     const slug = isMovie ? `movie-${item.id}` : "tv-" + (item.name || "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
-    const isAdded = state.library.some(s => s.id === slug || s.tmdbId === item.id);
+    const isAdded = state.library.some(s => s.id === slug || (s.tmdbId === item.id && (s.type === 'movie') === isMovie));
     const rating = item.vote_average ? ` · ★ ${Number(item.vote_average).toFixed(1)}` : '';
     const poster = item.poster_path ? `https://image.tmdb.org/t/p/w342${item.poster_path}` : '';
     return `
@@ -5708,7 +5722,7 @@ async function addFeaturedToLibrary(id, type, btn) {
     btn.textContent = "Adding…";
     const proxy = document.createElement("button");
     try { await importMediaData(id, type, proxy); } catch (e) {}
-    if (proxy.classList.contains("added") || state.library.some(s => s.tmdbId === id)) {
+    if (proxy.classList.contains("added") || state.library.some(s => s.tmdbId === id && (s.type === 'movie') === (type === 'movie'))) {
         btn.innerHTML = `<svg class="icon icon-small" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg>In library`;
     } else {
         btn.disabled = false;
@@ -5760,7 +5774,7 @@ function showDetailsSkeleton(type) {
 
 async function openSearchResultDetails(tmdbId, type) {
     const slug = type === 'movie' ? `movie-${tmdbId}` : null;
-    let existingItem = state.library.find(s => s.tmdbId === tmdbId || (slug && s.id === slug));
+    let existingItem = state.library.find(s => (s.tmdbId === tmdbId && (s.type === 'movie') === (type === 'movie')) || (slug && s.id === slug));
 
     if (existingItem) {
         openDetails(existingItem.id);
@@ -5835,7 +5849,7 @@ async function openSearchResultDetails(tmdbId, type) {
             type: 'tv',
             title: showData.name,
             year: showData.first_air_date ? showData.first_air_date.substring(0, 4) : "N/A",
-            poster: showData.poster_path ? `https://image.tmdb.org/t/p/w500${showData.poster_path}` : "",
+            poster: tmdbShowPosterPath(showData) ? `https://image.tmdb.org/t/p/w500${tmdbShowPosterPath(showData)}` : "",
             backdrop: showData.backdrop_path ? `https://image.tmdb.org/t/p/w780${showData.backdrop_path}` : "",
             description: showData.overview || "No description available.",
             releaseDate: showData.first_air_date ? tmdbDateToISO(showData.first_air_date) : null,
@@ -5912,7 +5926,7 @@ async function importMediaData(id, type, buttonElement) {
             }
 
             const slug = `movie-${movieData.id}`;
-            if (state.library.some(s => s.id === slug || s.tmdbId === movieData.id)) {
+            if (state.library.some(s => s.id === slug || (s.tmdbId === movieData.id && s.type === 'movie'))) {
                 return;
             }
             if (pendingAdds.has(`movie-${movieData.id}`)) return;
@@ -5977,7 +5991,7 @@ async function importMediaData(id, type, buttonElement) {
             }
 
             const slug = "tv-" + showData.name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-            if (state.library.some(s => s.id === slug || s.tmdbId === showData.id)) {
+            if (state.library.some(s => s.id === slug || (s.tmdbId === showData.id && s.type !== 'movie'))) {
                 return;
             }
             if (pendingAdds.has(`tv-${showData.id}`)) return;
@@ -6048,7 +6062,7 @@ async function importMediaData(id, type, buttonElement) {
                 ownerId: state.activeProfileId,
                 title: showData.name,
                 year: showData.first_air_date ? showData.first_air_date.substring(0, 4) : "N/A",
-                poster: showData.poster_path ? `https://image.tmdb.org/t/p/w500${showData.poster_path}` : "",
+                poster: tmdbShowPosterPath(showData) ? `https://image.tmdb.org/t/p/w500${tmdbShowPosterPath(showData)}` : "",
                 backdrop: showData.backdrop_path ? `https://image.tmdb.org/t/p/w780${showData.backdrop_path}` : "",
                 description: showData.overview || "No description available.",
                 releaseDate: showData.first_air_date ? tmdbDateToISO(showData.first_air_date) : null,
@@ -6451,7 +6465,7 @@ function showPage(page, subType = null, focusSearch = false) {
         }
     }
     if (page === "home") renderHomeTab();
-    if (page === "upcoming") renderUpcomingSection();
+    if (page === "upcoming") { renderUpcomingSection(); scrollUpcomingToNow(samePage); }
     if (page === "settings") prepareSettingsPage();
     if (page === "people") {
         placePeopleUI("page");
@@ -7182,17 +7196,22 @@ function renderLibrarySection(containerId = "libraryCategories", inputId = "libr
     // v1.0.8 (Hanu): shows and films stay together, grouped by where you
     // are with them again, each group a grid with the last watched first.
     let html = "";
-    const S = applyLibrarySort;
+    // v1.0.24 (Hanu): both Coming soon groups list the soonest release
+    // first; a title with no date yet goes last.
+    const soonTime = (i) => { const d = getCardReleaseDate(i); const t = d ? new Date(d).getTime() : NaN; return isNaN(t) ? Infinity : t; };
+    const S = (list, title) => (title && title.startsWith("Coming soon"))
+        ? [...list].sort((a, b) => (soonTime(a) - soonTime(b)) || String(a.title || "").localeCompare(String(b.title || "")))
+        : applyLibrarySort(list);
     if (containerId === "libraryCategories" && libraryGroupView) {
         const groups = libraryGroupsInOrder();
         const list = groups[libraryGroupView];
         if (list && list.length) {
-            setInnerHTMLIfChanged(container, `<button class="br-back" type="button" onclick="closeLibraryGroup()"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Library</button>` + renderCategoryBlock(libraryGroupView, S(list)));
+            setInnerHTMLIfChanged(container, `<button class="br-back" type="button" onclick="closeLibraryGroup()"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Library</button>` + renderCategoryBlock(libraryGroupView, S(list, libraryGroupView)));
             return;
         }
         libraryGroupView = null;
     }
-    Object.entries(libraryGroupsInOrder()).forEach(([title, list]) => { if (list.length > 0) html += renderCategoryBlock(title, S(list)); });
+    Object.entries(libraryGroupsInOrder()).forEach(([title, list]) => { if (list.length > 0) html += renderCategoryBlock(title, S(list, title)); });
 
     if (!html) {
         // Everything the query matched is inside a category the person has
@@ -7236,8 +7255,9 @@ function renderCategoryBlock(title, items) {
 function openLibraryGroup(title) {
     libraryGroupView = title;
     renderLibrarySection();
-    const top = document.querySelector("#libraryPage .lib-body");
-    if (top) window.scrollTo({ top: Math.max(0, top.getBoundingClientRect().top + window.scrollY - 20), behavior: "auto" });
+    // v1.0.24: the whole list opens from the top of the page, so the
+    // Library top and its search bar aren't cut off.
+    window.scrollTo({ top: 0, behavior: "auto" });
 }
 function closeLibraryGroup() {
     libraryGroupView = null;
@@ -7667,6 +7687,27 @@ function getUpcomingItems() {
     return combined;
 }
 
+// v1.0.24 (Hanu): what came out in the last 7 days, oldest first, shown
+// above the top of Upcoming - scroll up for what's out, down for what's next.
+function getRecentReleases(days = 7) {
+    const now = Date.now(), from = now - days * 24 * 60 * 60 * 1000;
+    const inWindow = (d) => { const t = new Date(d).getTime(); return !isNaN(t) && t >= from && isReleased(d); };
+    const tv = state.library.filter(i => i.type !== 'movie' && !i.isStopped).flatMap(show =>
+        (show.episodes || []).filter(ep => ep.releaseDate && inWindow(ep.releaseDate)).map(episode => ({ type: 'tv', item: show, episode })));
+    const mv = state.library.filter(i => i.type === 'movie' && i.releaseDate && inWindow(i.releaseDate)).map(item => ({ type: 'movie', item, episode: null }));
+    const dateOf = (e) => new Date(e.type === 'tv' ? e.episode.releaseDate : e.item.releaseDate).getTime();
+    return [...tv, ...mv].sort((a, b) => dateOf(a) - dateOf(b));
+}
+// Opens Upcoming at its usual top, with last week's releases just above it.
+function scrollUpcomingToNow(smooth) {
+    const page = document.getElementById("upcomingPage");
+    const v2 = page && page.querySelector(".up-v2");
+    const top = v2 && v2.querySelector(".up-top");
+    if (!top) return;
+    const y = Math.max(0, Math.round(top.getBoundingClientRect().top - v2.getBoundingClientRect().top));
+    window.scrollTo({ top: y, behavior: smooth ? "smooth" : "auto" });
+}
+
 // Buckets already-sorted upcoming entries into Today / Tomorrow / This
 // Week / Later, using the same daysUntil() calendar-day math the
 // countdown captions themselves use, so the bucket a card lands in
@@ -7791,8 +7832,54 @@ function openUpcomingEntry(event, itemId, epId) {
     }
 }
 
+function upcomingCardHTML(e, past = false) {
+    const dateOf = (x) => x.type === 'tv' ? x.episode.releaseDate : x.item.releaseDate;
+        const it = e.item;
+        const dt = dateOf(e);
+        const isToday = !past && daysUntil(dt) <= 0;
+        let when = isNaN(new Date(dt)) ? "Date to be announced" : formatReleaseDayLine(dt, { weekday: false, shortMonth: true });
+        if (past && !isNaN(new Date(dt))) {
+            const ago = -daysUntil(dt);
+            when = `${new Date(dt).toLocaleDateString(undefined, { day: "numeric", month: "short" })} | ${ago <= 0 ? "Out today" : ago === 1 ? "Out yesterday" : `Out ${ago} days ago`}`;
+        }
+        const pic = (e.type === 'tv' && e.episode.still) || it.backdrop || it.poster || '';
+        const img = pic ? tmdbThumb(pic, 'w780') : '';
+        const sub = e.type === 'tv'
+            ? `S${e.episode.season} · E${e.episode.number}${e.episode.title ? ` · ${escapeHTML(e.episode.title)}` : ''}`
+            : `Film${it.year ? ` · ${escapeHTML(it.year)}` : ''}`;
+        return `
+            <div class="up-card${past ? ' is-past' : ''}" role="listitem" tabindex="0" data-id="${it.id}" data-type="${e.type === 'movie' ? 'movie' : 'tv'}" data-title="${escapeHTML(String(it.title || '').toLowerCase())}" onclick="openUpcomingEntry(event, '${it.id}', '${e.type === 'tv' ? e.episode.id : ''}')" aria-label="${escapeHTML(it.title)}, ${escapeHTML(when)}">
+                <div class="up-card-pic">
+                    ${img ? `<img src="${escapeHTML(img)}" alt="" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'">` : ''}
+                    ${e.type === 'movie' ? `<span class="up-tile-tag">Film</span>` : ''}
+                </div>
+                <span class="up-card-when${isToday ? ' is-today' : ''}">${escapeHTML(when)}</span>
+                <b class="up-card-title">${escapeHTML(it.title)}</b>
+                <span class="up-card-sub">${sub}</span>
+            </div>`;
+    }
+
+// v1.0.24: last week's releases, above the top of Upcoming.
+function upcomingPastHTML() {
+    const past = getRecentReleases(7);
+    if (!past.length) return "";
+    return `<section class="up-body up-past" aria-label="Out in the last week"><div class="up-label">out this week</div><div class="up-cards" role="list">${past.map(e => upcomingCardHTML(e, true)).join("")}</div></section>`;
+}
+
 function renderUpcomingBuckets(container, entries) {
     if (!container) return;
+    // v1.0.24: when last week's releases appear or change above the top,
+    // the top stays exactly where it is on screen instead of jumping.
+    const onPage = () => { const pg = document.getElementById("upcomingPage"); return pg && pg.classList.contains("active"); };
+    const heroWas = container.querySelector(".up-top");
+    const heroY = heroWas && onPage() ? heroWas.getBoundingClientRect().top : null;
+    const keepTop = () => {
+        if (heroY === null) return;
+        const h = container.querySelector(".up-top");
+        if (!h) return;
+        const d = h.getBoundingClientRect().top - heroY;
+        if (Math.abs(d) > 1) window.scrollBy(0, d);
+    };
 
     if (!libraryLoaded) {
         setInnerHTMLIfChanged(container, skeletonUpcoming());
@@ -7805,6 +7892,7 @@ function renderUpcomingBuckets(container, entries) {
     if (entries.length === 0) {
         setInnerHTMLIfChanged(container, `
             <div class="up-v2${cinemaHTML ? ' has-cinema' : ''}">
+                ${upcomingPastHTML()}
                 <header class="home-hero up-top">
                     <div class="lib-hero-shade"></div>
                     <div class="home-hero-inner">
@@ -7817,6 +7905,7 @@ function renderUpcomingBuckets(container, entries) {
                     </div>
                 </header>
             </div>`);
+        keepTop();
         return;
     }
 
@@ -7860,32 +7949,13 @@ function renderUpcomingBuckets(container, entries) {
     // v1.0.3: wide episode cards, three to a row on computers - the
     // episode's own still (or the show's backdrop) with the date, title
     // and episode under it, so one show doesn't repeat the same poster.
-    const tile = (e) => {
-        const it = e.item;
-        const dt = dateOf(e);
-        const isToday = daysUntil(dt) <= 0;
-        const when = isNaN(new Date(dt)) ? "Date to be announced" : formatReleaseDayLine(dt, { weekday: false, shortMonth: true });
-        const pic = (e.type === 'tv' && e.episode.still) || it.backdrop || it.poster || '';
-        const img = pic ? tmdbThumb(pic, 'w780') : '';
-        const sub = e.type === 'tv'
-            ? `S${e.episode.season} · E${e.episode.number}${e.episode.title ? ` · ${escapeHTML(e.episode.title)}` : ''}`
-            : `Film${it.year ? ` · ${escapeHTML(it.year)}` : ''}`;
-        return `
-            <div class="up-card" role="listitem" tabindex="0" data-id="${it.id}" data-type="${e.type === 'movie' ? 'movie' : 'tv'}" data-title="${escapeHTML(String(it.title || '').toLowerCase())}" onclick="openUpcomingEntry(event, '${it.id}', '${e.type === 'tv' ? e.episode.id : ''}')" aria-label="${escapeHTML(it.title)}, ${escapeHTML(when)}">
-                <div class="up-card-pic">
-                    ${img ? `<img src="${escapeHTML(img)}" alt="" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'">` : ''}
-                    ${e.type === 'movie' ? `<span class="up-tile-tag">Film</span>` : ''}
-                </div>
-                <span class="up-card-when${isToday ? ' is-today' : ''}">${escapeHTML(when)}</span>
-                <b class="up-card-title">${escapeHTML(it.title)}</b>
-                <span class="up-card-sub">${sub}</span>
-            </div>`;
-    };
+    const tile = (e) => upcomingCardHTML(e);
 
     const dayHTML = `<div class="up-cards" role="list">${entries.map(tile).join("")}</div><div id="upcomingNoMatch" hidden></div>`;
 
     setInnerHTMLIfChanged(container, `
         <div class="up-v2">
+            ${upcomingPastHTML()}
             <header class="home-hero up-top has-art">
                 ${glowUrl ? `<div class="home-backdrop" aria-hidden="true" style="background-image:url('${escapeHTML(glowUrl)}')"></div>` : ""}
                 <div class="lib-hero-shade"></div>
@@ -7921,6 +7991,7 @@ function renderUpcomingBuckets(container, entries) {
             </div>
         </div>`);
     applyUpcomingFilters();
+    keepTop();
 }
 
 // v1.0.21 (Hanu): Upcoming has a search bar like Library and Explore, and on
@@ -8272,7 +8343,9 @@ async function markContinueItemWatched(type, itemId, epId) {
 function emptyState(title, message = "Check back later or search for new shows and movies to add.", cta = null, icon = 'clock') {
     const icons = {
         clock: '<circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 3"/>',
-        search: '<circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>'
+        search: '<circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',
+        image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>',
+        tv: '<rect x="2" y="7" width="20" height="13" rx="2"/><path d="M17 2l-5 5-5-5"/>'
     };
     return `
         <div class="empty-state">
@@ -8675,7 +8748,8 @@ function prepTitleTrailer(item) {
     const row = btn.parentElement;
     const set = (has) => {
         btn.hidden = !has;
-        if (row) row.style.gridTemplateColumns = has ? "" : "repeat(2, 1fr)";
+        // One column for each button that shows, so the row is always full.
+        if (row) row.style.gridTemplateColumns = `repeat(${Array.from(row.children).filter(b => !b.hidden).length}, minmax(0, 1fr))`;
     };
     set(false);
     fetchTrailer(item.type === "movie" ? "movie" : "tv", item.tmdbId).then(v => {
@@ -8696,7 +8770,7 @@ function prepEpisodeTrailer(item, ep) {
 
 async function addModalItemToLibrary() {
     if (!currentItem) return;
-    if (state.library.some(s => s.tmdbId === currentItem.tmdbId)) return;
+    if (state.library.some(s => sameLibTitle(s, currentItem))) return;
     
     const btn = document.getElementById('modalAddLibBtn');
     if (btn) {
@@ -8706,7 +8780,7 @@ async function addModalItemToLibrary() {
     
     await importMediaData(currentItem.tmdbId, currentItem.type);
     
-    const newItem = state.library.find(s => s.tmdbId === currentItem.tmdbId);
+    const newItem = state.library.find(s => sameLibTitle(s, currentItem));
     if (newItem) {
         currentItem = newItem;
     }
@@ -9016,13 +9090,13 @@ function updateModalContent() {
         const prog = getTVProgress(currentItem);
         const statusHTML = currentItem.status ? `<span>•</span><span>${escapeHTML(currentItem.status)}</span>` : '';
         const showRewatches = (currentItem.episodes || []).reduce((sum, ep) => sum + (ep.rewatchCount || 0), 0);
-        const rewatchHTML = showRewatches > 0 ? `<span>•</span><span style="color: var(--blue-light); font-weight:700;">${showRewatches} Rewatch${showRewatches === 1 ? '' : 'es'}</span>` : '';
+        const rewatchHTML = showRewatches > 0 ? `<span>•</span><span style="color: var(--blue-light); font-weight:700;">${showRewatches} rewatch${showRewatches === 1 ? '' : 'es'}</span>` : '';
         metaHTML = `
             <span>${currentItem.year || 'N/A'}</span>
             <span>•</span>
-            <span style="text-transform:uppercase;">TV Show</span>
+            <span style="text-transform:uppercase;">Show</span>
             <span>•</span>
-            <span>${prog.watched}/${prog.total} Episodes Watched (${prog.percentage}%)</span>
+            <span>${prog.watched}/${prog.total} episodes watched (${prog.percentage}%)</span>
             ${statusHTML}
             ${contentRatingHTML}
             ${ratingHTML}
@@ -9052,9 +9126,20 @@ function updateModalContent() {
     document.getElementById("modalDescription").textContent = currentItem.description;
 
     let actionsHTML = '';
-    const isAdded = state.library.some(s => s.tmdbId === currentItem.tmdbId);
+    const isAdded = state.library.some(s => sameLibTitle(s, currentItem));
 
-    if (currentItem.type === 'movie') {
+    if (!isAdded) {
+        // v1.0.24: a title that isn't in your library only offers Add to
+        // library (and its trailer) - Watch, Remove, Stop watching and the
+        // episode buttons all needed it in your library first.
+        actionsHTML = `
+            <div class="modal-actions-row movie-actions-grid">
+                <button id="modalAddLibBtn" class="action-button primary" onclick="addModalItemToLibrary()">Add to library</button>
+                <button class="action-button trailer" onclick="playTrailer(${currentItem.tmdbId}, '${currentItem.type === 'movie' ? 'movie' : 'tv'}')" hidden>
+                    <svg class="icon icon-small trailer-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg><span>Trailer</span>
+                </button>
+            </div>`;
+    } else if (currentItem.type === 'movie') {
         actionsHTML = `
             <div class="modal-actions-row movie-actions-grid">
                 <button class="action-button primary" onclick="toggleMovieWatched('${currentItem.id}')">
@@ -9136,7 +9221,7 @@ function renderEpisodesList(container) {
     }
 
     if (!currentItem.episodes || currentItem.episodes.length === 0) {
-        setInnerHTMLIfChanged(container, `<div style="font-size:13px; color:var(--text-muted); margin-top:20px;">No episode info available.</div>`);
+        setInnerHTMLIfChanged(container, emptyState("No episodes yet", "TMDB doesn't list any episodes for this show yet.", null, 'tv'));
         return;
     }
 
@@ -9480,7 +9565,7 @@ function renderPosterPickerGrid() {
     if (!images.length) {
         grid.innerHTML = posterPickerImages.failed
             ? emptyState("Couldn't load pictures", "TMDB didn't answer. Check your connection and try again.", null, 'search')
-            : emptyState("No other pictures", `TMDB doesn't have any alternate ${posterPickerTab}s for this title.`);
+            : emptyState("No other pictures", `TMDB doesn't have any other ${posterPickerTab}s for this title.`, null, 'image');
         return;
     }
 
@@ -10306,9 +10391,14 @@ async function markWatchedUpToCurrentEpisode() {
 // everything - hard to spot without this fallback). A preview's id (e.g.
 // "preview-tv-123") can never collide with a real library item's id, so
 // this doesn't weaken the guard above.
+// v1.0.24 fix: TMDB numbers films and shows separately, so a film and a
+// show can share a number - both the number and the kind must match.
+function sameLibTitle(a, b) {
+    return !!(a && b && a.tmdbId && a.tmdbId === b.tmdbId && (a.type === 'movie') === (b.type === 'movie'));
+}
 function isCurrentItemInLibrary() {
     if (!currentItem || currentItem.isPreview) return false;
-    return state.library.some(s => s.id === currentItem.id || (currentItem.tmdbId && s.tmdbId === currentItem.tmdbId));
+    return state.library.some(s => s.id === currentItem.id || (currentItem.tmdbId && sameLibTitle(s, currentItem)));
 }
 
 // Small circular-arrows icon used on the Rewatch button, in the same
@@ -10370,7 +10460,7 @@ function openRewatchPopup(epId) {
     rewatchPopupMode = 'episode';
     rewatchPopupEpId = epId;
     rewatchPopupSeasonNumber = null;
-    document.getElementById("rewatchPopupTitle").textContent = `E${episode.number}: ${episode.title}`;
+    document.getElementById("rewatchPopupTitle").textContent = episode.title || `Episode ${episode.number}`;
     renderRewatchPopup();
     const modal = document.getElementById("rewatchCountModal");
     if (modal.classList.contains("open")) return;
@@ -10731,11 +10821,19 @@ async function removeLibraryItemById(id) {
 
 async function removeCurrentItem() {
     if (!currentItem) return;
-    const removedIndex = state.library.findIndex(i => i.id === currentItem.id);
-    if (removedIndex === -1) {
+    if (state.library.findIndex(i => i.id === currentItem.id) === -1) {
         closeModal();
         return;
     }
+    // v1.0.24: Remove asks first - one tap used to take a title out of your
+    // library straight away, with no way back for a film.
+    const asked = currentItem;
+    const ok = await nvConfirm(`Remove ${asked.title} from your library?`,
+        asked.type === 'movie' ? "You can add it again later, but whether you watched it isn't kept." : "Your watched episodes are kept if you add it again later.",
+        "Remove");
+    if (!ok || currentItem !== asked) return;
+    const removedIndex = state.library.findIndex(i => i.id === currentItem.id);
+    if (removedIndex === -1) { closeModal(); return; }
 
     const removedItem = currentItem;
 
@@ -11534,7 +11632,7 @@ window.addEventListener("load", () => {
    update never throws away half-written input - it applies as soon as
    they leave it.
 ========================================================= */
-const APP_BUILD = "2026-12-21.6";
+const APP_BUILD = "2026-12-22.1";
 let updatePending = false;
 let reloadingForUpdate = false;
 
@@ -12279,77 +12377,34 @@ async function deleteMyFollowDocs(uid) {
     }
 }
 
-// v1.0.1: NovaWatch's own tooltips. The browser's grey title bubbles
-// looked out of place and could run past the edge of a window, so every
-// title="" is turned into a small dark NovaWatch label that stays on
-// screen. Buttons keep their name for screen readers (aria-label).
-(function initNovaTips() {
-    const canHover = window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-    let tip = null, timer = null, current = null;
-    const adopt = (el) => {
+// v1.0.24 (Hanu): no hover text anywhere. Every title="" (which browsers
+// show as a hover bubble) is taken off as soon as it appears; a button
+// with no words of its own keeps it as its name for screen readers.
+(function removeHoverText() {
+    const strip = (el) => {
         if (!el || el.nodeType !== 1 || el.tagName === "IFRAME") return;
         const t = el.getAttribute("title");
         if (t === null) return;
         el.removeAttribute("title");
-        if (!t.trim()) return;
-        el.setAttribute("data-nv-tip", t);
-        if (!el.getAttribute("aria-label") && el.matches("button, a, [role='button']") && !el.textContent.trim()) {
+        if (t.trim() && !el.getAttribute("aria-label") && el.matches("button, a, [role='button']") && !el.textContent.trim()) {
             el.setAttribute("aria-label", t);
         }
     };
     const scan = (root) => {
         if (!root || root.nodeType !== 1) return;
-        if (root.hasAttribute("title")) adopt(root);
-        root.querySelectorAll("[title]").forEach(adopt);
-    };
-    const hide = () => {
-        clearTimeout(timer); current = null;
-        if (tip) tip.classList.remove("show");
-    };
-    const place = (el) => {
-        if (!tip) {
-            tip = document.createElement("div");
-            tip.className = "nv-tip";
-            tip.setAttribute("role", "tooltip");
-            document.body.appendChild(tip);
-        }
-        tip.textContent = el.getAttribute("data-nv-tip");
-        tip.style.left = "0px"; tip.style.top = "0px";
-        tip.classList.add("show");
-        const r = el.getBoundingClientRect(), t = tip.getBoundingClientRect();
-        const pad = 8, vw = window.innerWidth, vh = window.innerHeight;
-        let left = r.left + r.width / 2 - t.width / 2;
-        left = Math.max(pad, Math.min(left, vw - t.width - pad));
-        let top = r.bottom + 8;
-        if (top + t.height > vh - pad) top = r.top - t.height - 8;
-        tip.style.left = `${Math.round(left)}px`;
-        tip.style.top = `${Math.round(Math.max(pad, top))}px`;
-    };
-    const showSoon = (el) => {
-        if (current === el) return;
-        hide(); current = el;
-        timer = setTimeout(() => { if (current === el && el.isConnected) place(el); }, 350);
+        if (root.hasAttribute("title")) strip(root);
+        root.querySelectorAll("[title]").forEach(strip);
+        // An SVG's own <title> also shows as hover text.
+        root.querySelectorAll("svg title").forEach(t => t.remove());
     };
     const start = () => {
         scan(document.body);
         new MutationObserver(list => {
             list.forEach(m => {
-                if (m.type === "attributes") adopt(m.target);
+                if (m.type === "attributes") strip(m.target);
                 else m.addedNodes.forEach(scan);
             });
         }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["title"] });
-        if (canHover) {
-            document.addEventListener("pointerover", (e) => {
-                const el = e.target.closest && e.target.closest("[data-nv-tip]");
-                if (el) showSoon(el); else if (current) hide();
-            }, true);
-        }
-        document.addEventListener("focusin", (e) => {
-            const el = e.target.closest && e.target.closest("[data-nv-tip]");
-            if (el && el.matches(":focus-visible")) showSoon(el); else hide();
-        }, true);
-        ["pointerdown", "focusout", "scroll", "keydown"].forEach(ev => document.addEventListener(ev, hide, true));
-        window.addEventListener("resize", hide);
     };
     if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
 })();

@@ -3533,14 +3533,6 @@ html:not(#nv-b) #upcomingPage .home-stats .sv-stat-v, html:not(#nv-b) #upcomingP
 /* (v1.0.2: replaced below - the menu is the same on every page) */
 html:not(#nv-b) .mq-rail.mq-rail-air { gap: 0 !important; }
 .home-cw-none { margin: 0; font: 500 14px/1.4 var(--nv-body); color: var(--gf-sub); }
-/* v1.0.1: NovaWatch tooltip in place of the browser's grey one. */
-.nv-tip {
-    position: fixed; z-index: 100000; max-width: 240px; padding: 7px 11px; border-radius: 10px;
-    background: #0B0F1C; color: #fff; border: 1px solid var(--gf-line-strong, rgba(255,255,255,.16));
-    font: 600 12.5px/1.35 var(--nv-body); box-shadow: 0 12px 28px -12px rgba(0,0,0,.8);
-    pointer-events: none; opacity: 0; transform: translateY(2px); transition: opacity .14s ease, transform .14s ease;
-}
-.nv-tip.show { opacity: 1; transform: none; }
 /* v1.0.2: Upcoming's top has three numbers. */
 html:not(#nv-b) #upcomingPage .home-stats.up-stats-3 { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; max-width: 420px; }
 
@@ -4827,3 +4819,18 @@ html:not(#nv-b) .nv-coll-hero.skeleton { border-radius: 16px; }
 #modalBackdropHeader .nv-head-skel { -webkit-mask-image: linear-gradient(180deg, #000 45%, transparent 85%); mask-image: linear-gradient(180deg, #000 45%, transparent 85%); }
 html:not(#nv-b) .season-button.sk-season { pointer-events: none; background: none !important; border-color: transparent !important; box-shadow: none !important; }
 html:not(#nv-b) .season-button.sk-season::after { display: none !important; }
+
+/* v1.0.24: on computers the rewatch window's close button sits inside the
+   picture's corner instead of on its edge. */
+@media (min-width: 1024px) {
+    html:not(#nv-b) #rewatchCountModal > .confirm-card > .close-button { top: 32px !important; right: 32px !important; z-index: 2; }
+}
+
+/* v1.0.24 (Hanu): Upcoming opens at its usual top; what came out in the
+   last week sits just above it - scroll up to see it. */
+html:not(#nv-b) #upcomingPage .up-past.up-body {
+    flex: none !important; padding-top: calc(24px + env(safe-area-inset-top, 0px)) !important; padding-bottom: 24px !important;
+    margin: 0 !important; border-radius: 0 !important; background: var(--gf-panel) !important; min-height: 0 !important;
+}
+html:not(#nv-b) #upcomingPage .up-past .up-label { margin-top: 0 !important; }
+html:not(#nv-b) #upcomingPage .up-card.is-past .up-card-when { color: var(--gf-sub) !important; }
