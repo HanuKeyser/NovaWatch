@@ -4860,29 +4860,32 @@ html:not(#nv-b) #settingsModal.page .settings-v2 > .sv-body { flex: 1 0 auto !im
 html:not(#nv-b) #settingsModal .sv-sections { columns: auto !important; display: block !important; max-width: none !important; }
 html:not(#nv-b) #settingsModal .sv-sections > [data-svpane] { width: 100% !important; max-width: none !important; break-inside: auto !important; }
 @media (min-width: 768px) {
-    /* Rows run down the left column, then the right, so a tall row never
-       leaves a gap beside it. */
-    html:not(#nv-b) #settingsModal .sv-sections > :is(#svYourApp, #svAccount, #svAwards):not([hidden]) {
-        display: block !important; columns: 2; column-gap: 56px;
+    /* v1.0.27: rows sit in a two-column grid, so the rows beside each other
+       always line up and every right-hand pill or arrow ends at one edge. */
+    html:not(#nv-b) #settingsModal .sv-sections > :is(#svYourApp, #svAwards):not([hidden]) {
+        display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 56px; align-items: stretch;
     }
-    html:not(#nv-b) #settingsModal .sv-sections > :is(#svYourApp, #svAccount, #svAwards) > .sv-label { column-span: all; }
-    html:not(#nv-b) #settingsModal .sv-sections > :is(#svYourApp, #svAccount, #svAwards) :is(.sv-row, .ach-row) { break-inside: avoid; }
+    html:not(#nv-b) #settingsModal .sv-sections > :is(#svYourApp, #svAwards) > .sv-label { grid-column: 1 / -1; }
     html:not(#nv-b) #settingsModal #svAwards > #achievementsList { display: contents !important; }
-    html:not(#nv-b) #settingsModal #svAwards .ach-summary { column-span: all; margin-bottom: 8px; }
+    html:not(#nv-b) #settingsModal #svAwards .ach-summary { grid-column: 1 / -1; margin-bottom: 8px; }
+    /* Account & about: your account on the left, about NovaWatch on the right. */
+    html:not(#nv-b) #settingsModal #svAccount:not([hidden]) {
+        display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 56px; align-items: start;
+    }
     /* People: friends' Watching now across the top, then everyone in two columns. */
     html:not(#nv-b) #profilePeople #peopleBody { grid-template-columns: minmax(0, 1fr) !important; }
-    html:not(#nv-b) #profilePeople #peopleBody > .ppl-sec:not(:has(.ppl-watch-grid)) { columns: 2; column-gap: 56px; }
-    html:not(#nv-b) #profilePeople #peopleBody > .ppl-sec > :is(.people-label, .ppl-none, .ppl-note) { column-span: all; }
-    html:not(#nv-b) #profilePeople #peopleBody > .ppl-sec > .ppl-row { break-inside: avoid; }
-    /* Edit profile: the backdrop search spans the width, its titles sit in
-       two columns and the backdrops five to a row. */
-    html:not(#nv-b) #settingsModal .sv-edit .ap-bd-list { display: block !important; columns: 2; column-gap: 56px; }
-    html:not(#nv-b) #settingsModal .sv-edit .ap-bd-list > * { break-inside: avoid; }
-    /* The 8 pictures spread across the full width at a size that suits them. */
-    html:not(#nv-b) #settingsModal .sv-edit .avatar-picker-grid { grid-template-columns: repeat(8, minmax(0, 88px)) !important; justify-content: space-between; }
+    html:not(#nv-b) #profilePeople #peopleBody > .ppl-sec:not(:has(.ppl-watch-grid)) {
+        display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 56px; align-items: stretch;
+    }
+    html:not(#nv-b) #profilePeople #peopleBody > .ppl-sec > :is(.people-label, .ppl-none, .ppl-note) { grid-column: 1 / -1; }
+    /* Edit profile: your picture on the left, the backdrop on the right. */
+    html:not(#nv-b) #settingsModal #svEdit:not([hidden]) {
+        display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 56px; align-items: start;
+    }
+    html:not(#nv-b) #settingsModal .sv-edit .avatar-picker-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 16px !important; }
 }
 @media (min-width: 1024px) {
-    html:not(#nv-b) #settingsModal .sv-edit .ap-bd-grid { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; gap: 14px !important; }
+    html:not(#nv-b) #settingsModal .sv-edit .ap-bd-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 12px !important; }
 }
 html:not(#nv-b) #settingsModal .sv-edit .avatar-picker-grid { padding-top: 6px; }
 
@@ -4890,3 +4893,31 @@ html:not(#nv-b) #settingsModal .sv-edit .avatar-picker-grid { padding-top: 6px; 
    Airing soon row, with grey dates and dots like Upcoming's. */
 html:not(#nv-b) .mq-air.is-past .mq-date { color: var(--gf-sub) !important; }
 html:not(#nv-b) .mq-air.is-past .mq-tl i { border-color: var(--gf-sub) !important; background: var(--gf-sub) !important; }
+
+/* v1.0.27 (Hanu): even spacing in Profile. Every tab's first heading sits
+   16px under the top, like Home; each heading has the same space under it;
+   groups are 30px apart; pills, values and arrows end at one right edge and
+   sit in the middle of their row. */
+html:not(#nv-b) #settingsModal .sv-sections > [data-svpane] { padding-top: 8px !important; }
+html:not(#nv-b) #settingsModal #profilePeople { padding-top: 4px !important; }
+html:not(#nv-b) #settingsModal .sv-group > .sv-label:first-child { margin-top: 0 !important; }
+html:not(#nv-b) #settingsModal .sv-group + .sv-group > .sv-label { margin-top: 30px !important; }
+@media (min-width: 768px) { html:not(#nv-b) #settingsModal #svAccount .sv-group + .sv-group > .sv-label { margin-top: 0 !important; } }
+html:not(#nv-b) #settingsModal .sv-edit { row-gap: 0; }
+html:not(#nv-b) #settingsModal .sv-edit .sv-label { margin-bottom: 14px !important; }
+html:not(#nv-b) #settingsModal .sv-edit .sv-edit-col + .sv-edit-col > .sv-label { margin-top: 30px !important; }
+@media (min-width: 768px) { html:not(#nv-b) #settingsModal .sv-edit .sv-edit-col + .sv-edit-col > .sv-label { margin-top: 0 !important; } }
+html:not(#nv-b) #settingsModal .sv-edit .avatar-picker-grid { padding: 4px; margin: -4px !important; }
+html:not(#nv-b) #settingsModal .sv-row > :is(.sv-pill, .settings-row-value, .sv-chev, .hero-pill-btn) { align-self: center !important; margin-right: 0 !important; margin-left: 12px; }
+html:not(#nv-b) #settingsModal .sv-edit-col > .sv-label { margin-top: 0 !important; }
+html:not(#nv-b) #settingsModal .sv-edit .sv-edit-col + .sv-edit-col > .sv-label { margin-top: 30px !important; }
+@media (min-width: 768px) { html:not(#nv-b) #settingsModal .sv-edit .sv-edit-col + .sv-edit-col > .sv-label { margin-top: 0 !important; } }
+
+/* Popup motion (scripts/app.js, "POPUP MOTION"): the script plays every
+   open and close, so the old keyframes and transitions step aside, and a
+   closing popup stays on screen until it has shrunk away. */
+.nv-motion .modal-sheet, .nv-motion .modal-sheet-compact, .nv-motion .confirm-overlay, .nv-motion .confirm-card { animation: none !important; }
+.nv-motion .confirm-card, .nv-motion .nv-trailer, .nv-motion .nv-trailer-inner { transition: none !important; }
+.modal.nv-closing, .confirm-overlay.nv-closing { display: flex !important; pointer-events: none; }
+.nv-trailer.nv-closing { opacity: 1; visibility: visible; pointer-events: none; }
+.confirm-overlay.nv-closing .confirm-card, .nv-trailer.nv-closing .nv-trailer-inner { transform: none; opacity: 1; }

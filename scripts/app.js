@@ -58,7 +58,7 @@ const TMDB_API_KEY = "c8dc4239290060d91afd45c40d8182b7";
 // release is cut. Displayed with a "v" prefix in Settings (see below) -
 // full semver-style "1.0.0" rather than a bare major version, since that
 // reads as the more polished, deliberate release number it's meant to be.
-const APP_VERSION = "1.0.26";
+const APP_VERSION = "1.0.27";
 // Computers (1024px and wider) can split Library and Explore into shows or films.
 const LIB_SPLIT_MQ = window.matchMedia ? window.matchMedia("(min-width: 1024px)") : null;
 // Derived from the page's actual current origin rather than hardcoded, so
@@ -436,7 +436,11 @@ function applyProfileBackdrop() {
 // shows under the top; the others are hidden. Edit profile and Awards used
 // to open windows of their own and now open here too.
 const PROFILE_TABS = ["edit", "people", "awards", "app", "account"];
-let profileTab = "people";
+// v1.0.27 (Hanu): Profile always opens on Account & about. Only a link
+// straight to another tab (like a new follow request opening People) opens
+// on that tab instead.
+let profileTab = "account";
+let profileTabAsked = false;
 function applyProfileTab() {
     const page = document.getElementById("settingsModal");
     if (!page) return;
@@ -455,7 +459,7 @@ function setProfileTab(tab, opts = {}) {
     profileTab = tab;
     const page = document.getElementById("settingsModal");
     const onPage = page && page.classList.contains("active");
-    if (!onPage) { showPage("settings"); applyProfileTab(); return; }
+    if (!onPage) { profileTabAsked = true; showPage("settings"); profileTabAsked = false; applyProfileTab(); return; }
     applyProfileTab();
     // When you've scrolled down past the buttons, bring the buttons back into
     // view so the tab you picked starts right under them.
@@ -3364,9 +3368,89 @@ const lastWrittenHTML = new WeakMap();
 function setInnerHTMLIfChanged(el, html) {
     if (!el) return false;
     if (lastWrittenHTML.get(el) === html && el.childElementCount + el.childNodes.length > 0) return false;
-    el.innerHTML = html;
+    // v1.0.27 (Hanu): update only what changed instead of redrawing the whole
+    // block, so marking something watched doesn't make the page flash or a
+    // row you scrolled along jump back to its start.
+    if (el.childNodes.length) {
+        try {
+            const tpl = document.createElement("template");
+            tpl.innerHTML = html;
+            // Rows that scroll sideways keep exactly where you left them (the
+            // browser would otherwise nudge them as tiles move around).
+            const rails = [...el.querySelectorAll(".mq-rail, .ex-rail, [data-keep-scroll]")].map(r => [r, r.scrollLeft]);
+            morphChildren(el, tpl.content);
+            rails.forEach(([r, x]) => { if (r.isConnected && r.scrollLeft !== x) r.scrollLeft = x; });
+        } catch (e) { el.innerHTML = html; }
+    } else {
+        el.innerHTML = html;
+    }
     lastWrittenHTML.set(el, html);
     return true;
+}
+
+// Things the page sets on its own after drawing, which a redraw keeps.
+const MORPH_KEEP_ATTRS = new Set(["data-placed", "data-swipe-ready"]);
+function morphKey(n) {
+    if (n.nodeType !== 1) return null;
+    return n.id || n.getAttribute("data-id") || n.getAttribute("data-uid") || n.getAttribute("onclick") || null;
+}
+function morphAttrs(from, to) {
+    for (const a of [...from.attributes]) {
+        if (!to.hasAttribute(a.name) && !MORPH_KEEP_ATTRS.has(a.name) && !(a.name === "open" && from.tagName === "DETAILS")) from.removeAttribute(a.name);
+    }
+    for (const a of [...to.attributes]) {
+        if (from.getAttribute(a.name) !== a.value) from.setAttribute(a.name, a.value);
+    }
+}
+function morphNode(from, to) {
+    if (from.nodeType !== to.nodeType || from.nodeName !== to.nodeName) {
+        from.replaceWith(to.cloneNode(true));
+        return;
+    }
+    if (from.nodeType !== 1) {
+        if (from.nodeValue !== to.nodeValue) from.nodeValue = to.nodeValue;
+        return;
+    }
+    morphAttrs(from, to);
+    if (from.tagName === "TEXTAREA") return;
+    morphChildren(from, to);
+}
+function morphChildren(fromParent, toParent) {
+    const olds = [...fromParent.childNodes];
+    const keyed = new Map();
+    olds.forEach(n => { const k = morphKey(n); if (k && !keyed.has(k)) keyed.set(k, n); });
+    const used = new Set();
+    let free = 0;
+    const takeFree = (name) => {
+        for (let i = free; i < olds.length; i++) {
+            const n = olds[i];
+            if (used.has(n) || morphKey(n)) continue;
+            if (n.nodeName === name) { if (i === free) free++; return n; }
+        }
+        return null;
+    };
+    let ref = fromParent.firstChild;
+    for (const nn of [...toParent.childNodes]) {
+        const k = morphKey(nn);
+        let match = k ? keyed.get(k) : takeFree(nn.nodeName);
+        if (match && used.has(match)) match = null;
+        if (match) {
+            used.add(match);
+            if (match !== ref) fromParent.insertBefore(match, ref);
+            else ref = ref.nextSibling;
+            const before = match.previousSibling;
+            morphNode(match, nn);
+            // morphNode may have swapped the node for a new one.
+            const cur = before ? before.nextSibling : fromParent.firstChild;
+            used.add(cur);
+            ref = cur.nextSibling;
+        } else {
+            const node = nn.cloneNode(true);
+            fromParent.insertBefore(node, ref);
+            used.add(node);
+        }
+    }
+    olds.forEach(n => { if (!used.has(n) && n.parentNode === fromParent) n.remove(); });
 }
 
 function refreshActivePage() {
@@ -6467,7 +6551,10 @@ function showPage(page, subType = null, focusSearch = false) {
     if (page === "home") renderHomeTab();
     if (page === "upcoming") { renderUpcomingSection(); scrollUpcomingToNow(samePage); }
     if (page === "home") requestAnimationFrame(() => { try { scrollAiringToNext(); } catch (e) {} });
-    if (page === "settings") prepareSettingsPage();
+    if (page === "settings") {
+        if (!samePage && !profileTabAsked) profileTab = "account";
+        prepareSettingsPage();
+    }
     if (page === "people") {
         placePeopleUI("page");
         // The picture behind the top: whatever you watched last.
@@ -7885,7 +7972,7 @@ function upcomingCardHTML(e, past = false) {
             ? `S${e.episode.season} · E${e.episode.number}${e.episode.title ? ` · ${escapeHTML(e.episode.title)}` : ''}`
             : `Film${it.year ? ` · ${escapeHTML(it.year)}` : ''}`;
         return `
-            <div class="up-card${past ? ' is-past' : ''}" role="listitem" tabindex="0" data-id="${it.id}" data-type="${e.type === 'movie' ? 'movie' : 'tv'}" data-title="${escapeHTML(String(it.title || '').toLowerCase())}" onclick="openUpcomingEntry(event, '${it.id}', '${e.type === 'tv' ? e.episode.id : ''}')" aria-label="${escapeHTML(it.title)}, ${escapeHTML(when)}">
+            <div class="up-card${past ? ' is-past' : ''}" role="listitem" tabindex="0" data-id="${it.id}" data-type="${e.type === 'movie' ? 'movie' : 'tv'}" data-title="${escapeHTML(String(it.title || '').toLowerCase())}" data-find="${escapeHTML(upcomingFindText(e))}" onclick="openUpcomingEntry(event, '${it.id}', '${e.type === 'tv' ? e.episode.id : ''}')" aria-label="${escapeHTML(it.title)}, ${escapeHTML(when)}">
                 <div class="up-card-pic">
                     ${img ? `<img src="${escapeHTML(img)}" alt="" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'">` : ''}
                     ${e.type === 'movie' ? `<span class="up-tile-tag">Film</span>` : ''}
@@ -7895,6 +7982,43 @@ function upcomingCardHTML(e, past = false) {
                 <span class="up-card-sub">${sub}</span>
             </div>`;
     }
+
+// v1.0.27 (Hanu): Upcoming's search finds episodes and seasons too - by the
+// episode's title, or as S2, S2E5, S02E05, 2x05, "season 2" or "episode 5".
+function upcomingFindText(e) {
+    const it = e.item || {};
+    const parts = [it.title || ""];
+    if (e.type === 'tv' && e.episode) {
+        const S = Number(e.episode.season) || 0, E = Number(e.episode.number) || 0;
+        const p2 = n => String(n).padStart(2, "0");
+        parts.push(e.episode.title || "", `s${S}e${E}`, `${S}x${p2(E)}`, `season_${S}`, `episode_${E}`);
+    } else {
+        parts.push("film", "movie");
+    }
+    return parts.join(" | ").toLowerCase();
+}
+function upcomingMatches(card, q) {
+    if (!q) return true;
+    const hay = card.dataset.find || card.dataset.title || "";
+    const plain = hay.replace(/_/g, " ");
+    if (plain.includes(q)) return true;
+    // Every word you typed has to be there, in any order ("harbor s2").
+    const words = q.replace(/\b(season|episode)\s+(\d+)/g, "$1_$2").split(/\s+/).filter(Boolean);
+    const se = /(?:^|[ |])s(\d+)e(\d+)(?=$|[ |])/.exec(hay);
+    return words.every(w => {
+        const m = /^(?:s(\d+))?(?:e(\d+))?$/.exec(w) || (/^(\d+)x(\d+)$/.exec(w));
+        if (m && (m[1] || m[2])) {
+            if (!se) return false;
+            return (!m[1] || Number(m[1]) === Number(se[1])) && (!m[2] || Number(m[2]) === Number(se[2]));
+        }
+        const sm = /^(season|episode)_(\d+)$/.exec(w);
+        if (sm) {
+            if (!se) return false;
+            return Number(sm[2]) === Number(sm[1] === "season" ? se[1] : se[2]);
+        }
+        return hay.includes(w);
+    });
+}
 
 // v1.0.25 (Hanu): last week's releases sit inside the Upcoming list, under
 // the page top, just above what's coming. The page opens on what's coming;
@@ -8006,7 +8130,7 @@ function renderUpcomingBuckets(container, entries) {
                         <div class="up-top-search">
                             <div class="search-box">
                                 <svg class="icon search-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
-                                <input id="upcomingSearchInput" type="text" inputmode="search" placeholder="Search upcoming..." autocomplete="off" enterkeyhint="search" aria-label="Search upcoming" oninput="onUpcomingSearchInput(this.value)">
+                                <input id="upcomingSearchInput" type="text" inputmode="search" placeholder="Search shows, films or episodes..." autocomplete="off" enterkeyhint="search" aria-label="Search upcoming" oninput="onUpcomingSearchInput(this.value)">
                                 <button class="search-clear-btn" type="button" onclick="clearSearch('upcomingSearchInput')" aria-label="Clear search">
                                     <svg class="icon icon-small" viewBox="0 0 24 24"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>
                                 </button>
@@ -8063,7 +8187,7 @@ function applyUpcomingFilters() {
     const cards = [...document.querySelectorAll("#upcomingCategories .up-card")];
     let shown = 0;
     cards.forEach(c => {
-        const ok = (f === 'all' || c.dataset.type === f) && (!q || (c.dataset.title || "").includes(q));
+        const ok = (f === 'all' || c.dataset.type === f) && upcomingMatches(c, q);
         c.hidden = !ok;
         if (ok) shown++;
     });
@@ -8143,6 +8267,8 @@ function initContinueCardSwipe(container) {
     const REMOVE_BG_COLOR = "var(--glass-sheen), var(--red-gradient)";
 
     container.querySelectorAll(".continue-card").forEach(card => {
+        if (card.dataset.swipeReady) return;
+        card.dataset.swipeReady = "1";
         let startX = 0, startY = 0, deltaX = 0, dragging = false, axisLocked = null, pointerId = null;
         const leftAction = card.dataset.leftAction; // 'stop' | 'remove' | '' (movies)
 
@@ -9367,7 +9493,9 @@ function renderEpisodesList(container) {
         if (shouldScrollToNext) {
             const upNextRow = nextEp ? container.querySelector(`[data-ep-id="${nextEp.id}"]`) : null;
             if (upNextRow) {
-                upNextRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                // Waits until the show page has finished growing out of its poster.
+                const wait = Math.max(0, (window.nvGrowUntil || 0) - Date.now());
+                setTimeout(() => upNextRow.scrollIntoView({ behavior: 'smooth', block: 'center' }), wait);
             }
         }
     });
@@ -11668,7 +11796,7 @@ window.addEventListener("load", () => {
    update never throws away half-written input - it applies as soon as
    they leave it.
 ========================================================= */
-const APP_BUILD = "2026-12-22.3";
+const APP_BUILD = "2026-12-22.4";
 let updatePending = false;
 let reloadingForUpdate = false;
 
@@ -12541,3 +12669,146 @@ function closeCollection() {
     modal.classList.remove("open");
     unlockBodyScroll("collectionModal");
 }
+
+/* =========================================================
+   POPUP MOTION (v1.0.27, Hanu)
+   Every popup grows out of whatever was tapped to open it (a poster, an
+   episode row, a button) and shrinks back into it when it closes. Works
+   from the overlays' own "open" class, so each open/close function stays
+   as it is. Full-screen sheets are revealed with a clip-path; smaller
+   cards and sheets fly from the tapped spot (transform + opacity only).
+   Off when the device asks for reduced motion.
+========================================================= */
+(function () {
+    const root = document.documentElement;
+    const rm = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+    const on = () => !rm.matches && !!Element.prototype.animate;
+    const sync = () => root.classList.toggle('nv-motion', on());
+    sync(); if (rm.addEventListener) rm.addEventListener('change', sync);
+
+    const OVERLAY = '.modal, .confirm-overlay, .nv-trailer';
+    const SHEET = '.modal-sheet, .confirm-card, .nv-trailer-inner';
+    const EASE = 'cubic-bezier(.22,1,.36,1)';
+    const OPEN_MS = 520, CLOSE_MS = 400;
+    let last = null;
+
+    document.addEventListener('click', e => {
+        const host = e.target.closest('.card, .continue-card, .mq-tile, .mq-row, .spotlight, .episode, button, a, [role="button"], [onclick]');
+        if (!host) return;
+        const poster = host.matches('button, a') ? null : host.querySelector('.poster, .mq-poster');
+        const el = poster || host;
+        const keyed = host.closest('[data-id], [data-item-id], [data-ep-id]');
+        let key = null;
+        if (keyed) {
+            const a = ['data-ep-id', 'data-id', 'data-item-id'].find(n => keyed.hasAttribute(n));
+            key = `[${a}="${CSS.escape(keyed.getAttribute(a))}"]` + (poster ? ' .poster' : '');
+        }
+        last = { el, key, t: performance.now() };
+    }, true);
+
+    const shown = el => {
+        if (!el || !el.isConnected) return false;
+        const r = el.getBoundingClientRect();
+        return r.width > 8 && r.height > 8 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
+    };
+    const find = (src, modal) => {
+        if (!src) return null;
+        if (shown(src.el) && !modal.contains(src.el)) return src.el;
+        if (!src.key) return null;
+        const hit = [...document.querySelectorAll(src.key)].find(el => !el.closest(OVERLAY) && shown(el));
+        return hit || null;
+    };
+    const radius = el => parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
+    // The tapped thing can sit partly outside a sheet that doesn't fill the
+    // screen (desktop), so its box is pulled inside the sheet first.
+    const inset = (s, r, rad) => {
+        const c = (v, a, b) => Math.min(Math.max(v, a), b);
+        const w = Math.max(24, Math.min(r.width, s.width)), h = Math.max(24, Math.min(r.height, s.height));
+        const left = c(r.left, s.left, s.right - w), top = c(r.top, s.top, s.bottom - h);
+        return `inset(${top - s.top}px ${s.right - left - w}px ${s.bottom - top - h}px ${left - s.left}px round ${rad}px)`;
+    };
+    const fullFor = sheet => `inset(0px 0px 0px 0px round ${radius(sheet)}px)`;
+    const isFull = s => s.width * s.height >= innerWidth * innerHeight * 0.5;
+    const fly = (s, r) => {
+        const dx = (r.left + r.width / 2) - (s.left + s.width / 2);
+        const dy = (r.top + r.height / 2) - (s.top + s.height / 2);
+        const k = Math.max(0.25, Math.min(1, Math.min(r.width / s.width, r.height / s.height)));
+        return `translate(${dx}px, ${dy}px) scale(${k})`;
+    };
+    const stop = (...els) => els.forEach(el => el && el.getAnimations().forEach(a => a.cancel()));
+    const inner = sheet => [...sheet.children].filter(c => !c.matches('.modal-header-nav, .modal-backdrop-header'));
+
+    function grow(modal) {
+        const sheet = modal.querySelector(SHEET);
+        modal.classList.remove('nv-closing');
+        stop(modal, sheet);
+        if (sheet) inner(sheet).forEach(c => stop(c));
+        const src = last && performance.now() - last.t < 700 ? last : null;
+        last = null;
+        const from = src && !modal.contains(src.el) && shown(src.el) ? src.el : null;
+        modal._nvSrc = from ? src : null;
+        if (!sheet) { modal.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' }); return; }
+        const s = sheet.getBoundingClientRect();
+        const full = isFull(s);
+        modal.animate([{ opacity: 0 }, { opacity: 1 }], { duration: from && full ? 160 : 240, easing: 'ease-out' });
+        if (from && full) {
+            window.nvGrowUntil = Date.now() + OPEN_MS;
+            sheet.scrollTop = 0;
+            sheet.animate([{ clipPath: inset(s, from.getBoundingClientRect(), radius(from) || 12) }, { clipPath: fullFor(sheet) }], { duration: OPEN_MS, easing: EASE });
+            inner(sheet).forEach(c => c.animate([{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 360, delay: 160, easing: EASE, fill: 'backwards' }));
+        } else if (from) {
+            sheet.animate([{ transform: fly(s, from.getBoundingClientRect()), opacity: 0 }, { opacity: 1, offset: 0.3 }, { transform: 'none', opacity: 1 }], { duration: 460, easing: EASE });
+        } else {
+            sheet.animate(full ? [{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'none' }]
+                               : [{ opacity: 0, transform: 'translateY(10px) scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 340, easing: EASE });
+        }
+    }
+
+    function shrink(modal) {
+        const sheet = modal.querySelector(SHEET);
+        const to = find(modal._nvSrc, modal);
+        modal._nvSrc = null;
+        modal.classList.add('nv-closing');
+        stop(modal, sheet);
+        const done = () => {
+            if (modal.classList.contains('open')) return;
+            modal.classList.remove('nv-closing');
+            stop(modal, sheet);
+            if (sheet) inner(sheet).forEach(c => stop(c));
+        };
+        if (!sheet) { modal.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' }).onfinish = done; return; }
+        const s = sheet.getBoundingClientRect();
+        const full = isFull(s);
+        let a;
+        if (to && full) {
+            a = sheet.animate([{ clipPath: fullFor(sheet) }, { clipPath: inset(s, to.getBoundingClientRect(), radius(to) || 12) }], { duration: CLOSE_MS, easing: EASE, fill: 'forwards' });
+            inner(sheet).forEach(c => c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: 'ease-out', fill: 'forwards' }));
+            modal.animate([{ opacity: 1 }, { opacity: 1, offset: 0.55 }, { opacity: 0 }], { duration: CLOSE_MS, easing: 'ease-in', fill: 'forwards' });
+        } else if (to) {
+            a = sheet.animate([{ transform: 'none', opacity: 1 }, { opacity: 1, offset: 0.6 }, { transform: fly(s, to.getBoundingClientRect()), opacity: 0 }], { duration: 360, easing: EASE, fill: 'forwards' });
+            modal.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 360, easing: 'ease-in', fill: 'forwards' });
+        } else {
+            a = sheet.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: full ? 'translateY(14px)' : 'translateY(8px) scale(.97)' }], { duration: 240, easing: 'ease-in', fill: 'forwards' });
+            modal.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, easing: 'ease-in', fill: 'forwards' });
+        }
+        a.onfinish = done;
+    }
+
+    new MutationObserver(list => {
+        if (!on()) return;
+        // One batch can hold several class changes on the same overlay
+        // (e.g. "is-skel" then "open"): compare its first old value with
+        // where it ended up, so each open or close plays once.
+        const first = new Map();
+        for (const m of list) {
+            const el = m.target;
+            if (!el.matches || !el.matches(OVERLAY) || first.has(el)) continue;
+            first.set(el, /(^|\s)open(\s|$)/.test(m.oldValue || ''));
+        }
+        first.forEach((was, el) => {
+            const is = el.classList.contains('open');
+            if (!was && is) grow(el);
+            else if (was && !is) shrink(el);
+        });
+    }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'], attributeOldValue: true });
+})();

@@ -21,7 +21,7 @@ NovaWatch keeps track of every show and film you watch, shows what's coming next
 - **Next release** – The next new episode or film from your library at the top, with when it's out.
 - **Every release** – New episodes and films from your library by date, each with its picture, date, title and episode.
 - **Out this week** – What came out in the last 7 days sits at the start of the Upcoming list, under the top of the page. Upcoming opens on what's coming, so scroll up to see it.
-- **Search** – Find a title in Upcoming. On computers, Shows and Movies buttons show just one kind.
+- **Search** – Find a title, an episode by its name, or a season or episode like S2, S2E5 or "episode 5". On computers, Shows and Movies buttons show just one kind.
 
 ## Library
 
@@ -51,15 +51,17 @@ NovaWatch keeps track of every show and film you watch, shows what's coming next
 ## Profile
 
 - **Your profile** – Your @username, the month you joined and your hours, episodes and films watched.
-- **Tabs** – Edit profile, People, Awards, Your app and Account & about are tabs at the top of Profile. Tap one to show it right under them; People is open first. Every tab uses the full width, with two columns of rows on bigger screens.
+- **Tabs** – Edit profile, People, Awards, Your app and Account & about are tabs at the top of Profile. Tap one to show it right under them. Profile always opens on Account & about, and every tab uses the full width, with two columns of rows on bigger screens.
 - **Edit profile** – Pick one of 8 NovaWatch pictures, and search any show or film for the backdrop behind your profile.
 - **Awards** – 22 awards to unlock as you watch.
 - **People** – Ask to follow someone, accept or decline requests, and see what the people you follow are watching. Everyone sees your picture and @username; only followers you accept see your library.
 - **Your app** – Install app, Release alerts, Streaming region and Refresh show info.
-- **Account & about** – Your username, email and sign-in method, Change password, Export my data, FAQ, Privacy & Terms, Data sources, Version (tap to check for updates), Sign out and Delete account.
+- **Account & about** – Profile opens here. Account (your username, email and sign-in method, Change password, Export my data, Sign out and Delete account) sits beside About (FAQ, Privacy & Terms, Data sources and Version, which you tap to check for updates).
 
 ## Everywhere
 
+- **Popups grow from what you tap** – Show and film pages, episodes, pickers and confirm boxes grow out of the poster, row or button you tapped, and shrink back into it when they close. Off when your device asks for reduced motion.
+- **No flashing** – Marking something watched updates the page in place, so rows you scrolled along stay where they are.
 - **Release alerts** – An alert on the day a new episode or film from your library comes out, also when NovaWatch is closed.
 - **Phones and computers** – A tab bar of icons on phones, and a menu with counts on computers.
 - **Always up to date** – NovaWatch updates itself and checks TMDB for new episodes and dates on its own.

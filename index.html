@@ -559,10 +559,10 @@ html { background: #0B0F1C; }
                          own part of Profile under the top; the lit one is open. -->
                     <div class="home-un-actions sv-top-actions" role="tablist" aria-label="Profile">
                         <button class="home-un-btn" type="button" role="tab" data-svtab="edit" aria-selected="false" onclick="setProfileTab('edit')"><span class="large-avatar sv-btn-av" id="settingsBtnAvatar" aria-hidden="true"></span>Edit profile</button>
-                        <button class="home-un-btn primary" type="button" role="tab" data-svtab="people" aria-selected="true" onclick="setProfileTab('people')">People <span class="nav-count ppl-badge sv-btn-badge" hidden></span></button>
+                        <button class="home-un-btn" type="button" role="tab" data-svtab="people" aria-selected="false" onclick="setProfileTab('people')">People <span class="nav-count ppl-badge sv-btn-badge" hidden></span></button>
                         <button class="home-un-btn" type="button" role="tab" data-svtab="awards" aria-selected="false" onclick="setProfileTab('awards')">Awards <span class="sv-awards-n" id="settingsAwardsCount"></span></button>
                         <button class="home-un-btn" type="button" role="tab" data-svtab="app" aria-selected="false" onclick="setProfileTab('app')">Your app</button>
-                        <button class="home-un-btn" type="button" role="tab" data-svtab="account" aria-selected="false" onclick="setProfileTab('account')">Account &amp; about</button>
+                        <button class="home-un-btn primary" type="button" role="tab" data-svtab="account" aria-selected="true" onclick="setProfileTab('account')">Account &amp; about</button>
                     </div>
                 </div>
             </div>
@@ -578,14 +578,17 @@ html { background: #0B0F1C; }
             </div>
             <!-- v1.0.17 (Hanu): People - requests, following, followers and how
                  others see you - lives in Profile. -->
-            <div id="profilePeople" class="sv-people" data-svpane="people"></div>
+            <div id="profilePeople" class="sv-people" data-svpane="people" hidden></div>
             <div class="sv-sections">
             <!-- v1.0.26 (Hanu): Edit profile and Awards open here as tabs, no
                  longer in windows of their own. -->
             <section class="sv-section sv-edit" id="svEdit" data-svpane="edit" hidden>
+            <div class="sv-edit-col">
             <div class="sv-label">picture</div>
             <div id="avatarPickerGrid" class="avatar-picker-grid"></div>
-            <div class="sv-label sv-label-gap">backdrop</div>
+            </div>
+            <div class="sv-edit-col">
+            <div class="sv-label">backdrop</div>
             <div class="ap-bd-current" id="profileBackdropCurrent"></div>
             <div class="search-box ap-bd-search">
                 <svg class="icon search-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
@@ -595,6 +598,7 @@ html { background: #0B0F1C; }
                 </button>
             </div>
             <div id="backdropResults" class="ap-bd-results"></div>
+            </div>
             </section>
             <section class="sv-section sv-awards" id="svAwards" data-svpane="awards" hidden>
             <div class="sv-label">awards</div>
@@ -627,7 +631,7 @@ html { background: #0B0F1C; }
 
 
 
-            <section class="sv-section sv-privacy" data-svpane="account" hidden>
+            <section class="sv-section sv-privacy" data-svpane="account">
             <div class="sv-label">privacy</div>
             <div class="sv-row">
                 <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/></svg></span>
@@ -637,8 +641,11 @@ html { background: #0B0F1C; }
 
 
 
-            <section class="sv-section" id="svAccount" data-svpane="account" hidden>
-            <div class="sv-label">account &amp; about</div>
+            <section class="sv-section" id="svAccount" data-svpane="account">
+            <!-- v1.0.27 (Hanu): two groups, your account and about NovaWatch,
+                 side by side on bigger screens so their rows line up. -->
+            <div class="sv-group">
+            <div class="sv-label">account</div>
             <button class="sv-row " onclick="copySettingsUsername()">
                 <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/></svg></span>
                 <span class="sv-row-text"><span class="sv-row-title">Username</span><span class="sv-row-sub" id="settingsUsernameLine">Not set</span></span>
@@ -669,6 +676,19 @@ html { background: #0B0F1C; }
                 <span class="sv-row-text"><span class="sv-row-title">Export my data</span><span class="sv-row-sub">Download your library and history as a file.</span></span>
                 <svg class="icon sv-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
             </button>
+            <button class="sv-row " onclick="handleSignOut()">
+                <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg></span>
+                <span class="sv-row-text"><span class="sv-row-title">Sign out</span></span>
+                <svg class="icon sv-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+            <button class="sv-row danger" onclick="handleDeleteAccount()">
+                <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M3 6h18M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></span>
+                <span class="sv-row-text"><span class="sv-row-title">Delete account</span><span class="sv-row-sub">Permanently removes your account and library.</span></span>
+                <svg class="icon sv-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+            </div>
+            <div class="sv-group">
+            <div class="sv-label">about</div>
             <button class="sv-row " onclick="openFaq()">
                 <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.8-.9 1.4V14"/><path d="M12 17h.01"/></svg></span>
                 <span class="sv-row-text"><span class="sv-row-title">FAQ</span><span class="sv-row-sub">How NovaWatch works, in short answers.</span></span>
@@ -689,17 +709,7 @@ html { background: #0B0F1C; }
                 <span class="sv-row-text"><span class="sv-row-title">Version</span><span class="sv-row-sub" id="settingsUpdateLine">Tap to check for updates.</span></span>
                 <span class="settings-row-value" id="appVersionLabel"></span>
             </button>
-            <button class="sv-row " onclick="handleSignOut()">
-                <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg></span>
-                <span class="sv-row-text"><span class="sv-row-title">Sign out</span></span>
-                <svg class="icon sv-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
-            </button>
-            <button class="sv-row danger" onclick="handleDeleteAccount()">
-                <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M3 6h18M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></span>
-                <span class="sv-row-text"><span class="sv-row-title">Delete account</span><span class="sv-row-sub">Permanently removes your account and library.</span></span>
-                <svg class="icon sv-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
-            </button>
-
+            </div>
             </section>
 
 
