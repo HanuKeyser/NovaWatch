@@ -111,16 +111,36 @@ let state = {
    saveUserProfile(), no new storage/billing dependency of its own - these
    images are served from novawatch.site directly, same as the app icon.
 ========================================================= */
+// v1.0.0 (Hanu: the red picture showed as a broken image): the pictures load
+// from this site's own address, with ?v=2 so no device keeps an old broken
+// copy, and each has its colour to fall back on if a picture can't load.
 const AVATAR_OPTIONS = [
-    { id: 'avatar-1', src: 'https://www.novawatch.site/images/Avatar_1.png' },
-    { id: 'avatar-2', src: 'https://www.novawatch.site/images/Avatar_2.png' },
-    { id: 'avatar-3', src: 'https://www.novawatch.site/images/Avatar_3.png' },
-    { id: 'avatar-4', src: 'https://www.novawatch.site/images/Avatar_4.png' },
-    { id: 'avatar-5', src: 'https://www.novawatch.site/images/Avatar_5.png' },
-    { id: 'avatar-6', src: 'https://www.novawatch.site/images/Avatar_6.png' },
-    { id: 'avatar-7', src: 'https://www.novawatch.site/images/Avatar_7.png' },
-    { id: 'avatar-8', src: 'https://www.novawatch.site/images/Avatar_8.png' }
+    { id: 'avatar-1', src: 'images/Avatar_1.png?v=2', color: '#FF1633' },
+    { id: 'avatar-2', src: 'images/Avatar_2.png?v=2', color: '#FF8C37' },
+    { id: 'avatar-3', src: 'images/Avatar_3.png?v=2', color: '#FFFF50' },
+    { id: 'avatar-4', src: 'images/Avatar_4.png?v=2', color: '#63FF63' },
+    { id: 'avatar-5', src: 'images/Avatar_5.png?v=2', color: '#91D1E1' },
+    { id: 'avatar-6', src: 'images/Avatar_6.png?v=2', color: '#D83CFF' },
+    { id: 'avatar-7', src: 'images/Avatar_7.png?v=2', color: '#FF63E0' },
+    { id: 'avatar-8', src: 'images/Avatar_8.png?v=2', color: '#6363FF' }
 ];
+
+// If a profile picture can't load, try once more with a fresh address, and
+// if that fails too, show its colour - never the browser's broken-image icon.
+document.addEventListener("error", (e) => {
+    const img = e.target;
+    if (!img || img.tagName !== "IMG") return;
+    const m = (img.getAttribute("src") || "").match(/images\/Avatar_(\d)\.png/);
+    if (!m) return;
+    if (!img.dataset.nvRetry) {
+        img.dataset.nvRetry = "1";
+        img.src = `images/Avatar_${m[1]}.png?v=2&r=${Date.now()}`;
+        return;
+    }
+    const opt = AVATAR_OPTIONS.find(o => o.id === "avatar-" + m[1]);
+    if (img.parentElement && opt) img.parentElement.style.setProperty("background", opt.color, "important");
+    img.style.visibility = "hidden";
+}, true);
 
 // Used to give each new profile a random starting look instead of
 // everyone beginning with plain initials - still fully changeable via the
@@ -160,7 +180,7 @@ function renderAvatarInto(el, initial) {
     const avatar = getSelectedAvatar();
     if (avatar) {
         el.style.background = '';
-        el.innerHTML = `<img src="${avatar.src}" alt="Avatar" decoding="async" style="width: 100%; height: 100%; object-fit: cover; border-radius: inherit;">`;
+        el.innerHTML = `<img src="${avatar.src}" alt="" decoding="async" style="width: 100%; height: 100%; object-fit: cover; border-radius: inherit;">`;
     } else {
         el.style.background = '';
         el.textContent = initial;
@@ -306,7 +326,7 @@ function restoreCachedIdentitySnapshot() {
     const initial = cached.displayName.replace(/^@/, "").charAt(0).toUpperCase() || "G";
     const avatar = cached.avatarId ? AVATAR_OPTIONS.find(a => a.id === cached.avatarId) : null;
     const avatarHtml = avatar
-        ? `<img src="${avatar.src}" alt="Avatar" decoding="async" style="width: 100%; height: 100%; object-fit: cover; border-radius: inherit;">`
+        ? `<img src="${avatar.src}" alt="" decoding="async" style="width: 100%; height: 100%; object-fit: cover; border-radius: inherit;">`
         : null;
 
     const homeNameEl = document.getElementById("homeName");
@@ -339,7 +359,7 @@ function renderAvatarPickerGrid() {
     const currentId = state.profiles && state.profiles[0] ? state.profiles[0].avatarId : null;
     grid.innerHTML = AVATAR_OPTIONS.map(avatar => `
         <button class="avatar-picker-option ${avatar.id === currentId ? 'selected' : ''}" onclick="selectAvatar('${avatar.id}')" aria-label="Select avatar">
-            <img src="${avatar.src}" alt="Avatar" loading="lazy" decoding="async" style="width: 100%; height: 100%; object-fit: cover; border-radius: inherit;">
+            <img src="${avatar.src}" alt="" loading="lazy" decoding="async" style="width: 100%; height: 100%; object-fit: cover; border-radius: inherit;">
         </button>
     `).join('');
 }
@@ -358,7 +378,7 @@ function renderBackdropCurrent() {
     const path = profileBackdropPath();
     box.innerHTML = path
         ? `<div class="ap-bd-now"><img src="https://image.tmdb.org/t/p/w300${path}" alt="" decoding="async"><span class="ap-bd-now-text"><b>Your backdrop</b><span>Search below to pick another.</span></span><button class="ap-bd-reset" type="button" onclick="setProfileBackdrop(null)">Use last watched</button></div>`
-        : `<p class="ap-bd-note">Your last watched show is shown until you pick a backdrop. Search any film or show below.</p>`;
+        : `<p class="ap-bd-note">Your last watched show is shown until you pick a backdrop. Search any movie or show below.</p>`;
 }
 function onBackdropSearchInput(value) {
     clearTimeout(backdropSearchTimer);
@@ -382,7 +402,7 @@ async function searchBackdropTitles(q) {
             const year = String((x.media_type === "movie" ? x.release_date : x.first_air_date) || "").slice(0, 4);
             return `<button class="ap-bd-title" type="button" onclick="showTitleBackdrops('${x.media_type}', ${Number(x.id)}, this.dataset.title)" data-title="${escapeHTML(title || "")}">
                 <img src="https://image.tmdb.org/t/p/w300${x.backdrop_path}" alt="" loading="lazy" decoding="async">
-                <span class="ap-bd-title-text"><b>${escapeHTML(title || "")}</b><span>${[year, x.media_type === "movie" ? "Film" : "Show"].filter(Boolean).join(" · ")}</span></span>
+                <span class="ap-bd-title-text"><b>${escapeHTML(title || "")}</b><span>${[year, x.media_type === "movie" ? "Movie" : "Show"].filter(Boolean).join(" · ")}</span></span>
             </button>`;
         }).join("")}</div>` : `<p class="ap-bd-note">Nothing matches. Try another title.</p>`;
     } catch (e) {
@@ -882,7 +902,7 @@ function setLibraryVisibilityPref(key, value) {
 const LIBRARY_VISIBILITY_CATEGORIES = [
     { key: 'showFinished', title: 'Finished', sub: 'Shows that have ended or been cancelled.' },
     { key: 'showUnwatched', title: 'Unwatched', sub: 'Shows you haven\'t started watching yet.' },
-    { key: 'showStopped', title: 'Stopped Watching', sub: 'Shows you\'ve chosen to stop watching.' }
+    { key: 'showStopped', title: 'Stopped watching', sub: 'Shows you\'ve chosen to stop watching.' }
 ];
 
 function renderLibraryDisplayModal() {
@@ -4993,9 +5013,9 @@ const DISCOVER_CATEGORIES = [
     { id: 'people',   label: 'People', phoneOnly: true },
     { id: 'trending', label: 'Trending',      path: 'trending/all/week',       mixed: true },
     { id: 'tv',       label: 'Popular shows',    path: 'tv/popular',              type: 'tv' },
-    { id: 'movies',   label: 'Popular films', path: 'movie/popular',           type: 'movie' },
+    { id: 'movies',   label: 'Popular movies', path: 'movie/popular',           type: 'movie' },
     { id: 'toptv',    label: 'Top rated shows',  path: 'tv/top_rated',            type: 'tv' },
-    { id: 'topmovies',label: 'Top rated films', path: 'movie/top_rated',        type: 'movie' }
+    { id: 'topmovies',label: 'Top rated movies', path: 'movie/top_rated',        type: 'movie' }
 ];
 
 let currentDiscoverCategory = 'home'; // v1.0.9: Explore is one page
@@ -5251,9 +5271,9 @@ async function renderBrowseHome() {
             <div class="br-chips">${chips}</div>
         </section>` : "";
     listContainer.innerHTML = `<div class="br-wrap">
-        ${sec("Genres", "Shows and films of one kind.", data.genres.map(g => browseChip("genre", `${g.tv || ""}:${g.movie || ""}`, g.name)).join(""))}
+        ${sec("Genres", "Shows and movies of one kind.", data.genres.map(g => browseChip("genre", `${g.tv || ""}:${g.movie || ""}`, g.name)).join(""))}
         ${sec("Networks", "Shows from one channel or streaming service.", data.networks.map(n => browseChip("network", n.id, n.name)).join(""))}
-        ${sec("Studios", "Films and shows from one studio.", data.studios.map(c => browseChip("studio", c.id, c.name)).join(""))}
+        ${sec("Studios", "Movies and shows from one studio.", data.studios.map(c => browseChip("studio", c.id, c.name)).join(""))}
         ${sec("Topics", "Search above to find more topics.", data.topics.map(k => browseChip("keyword", k.id, cap(k.name))).join(""))}
     </div>`;
 }
@@ -5272,9 +5292,9 @@ const EXPLORE_ROWS = [
     { id: 'foryou',    label: 'For you' },
     { id: 'trending',  label: 'Trending' },
     { id: 'tv',        label: 'Popular shows' },
-    { id: 'movies',    label: 'Popular films' },
+    { id: 'movies',    label: 'Popular movies' },
     { id: 'toptv',     label: 'Top rated shows' },
-    { id: 'topmovies', label: 'Top rated films' }
+    { id: 'topmovies', label: 'Top rated movies' }
 ];
 function exploreBackHTML() {
     return `<button class="br-back" type="button" onclick="renderExploreHome(true)"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Explore</button>`;
@@ -5895,7 +5915,7 @@ function exploreTileHTML(item) {
                         </button>`}
                 </div>
                 <b class="mq-title">${escapeHTML(title)}</b>
-                <span class="mq-meta">${year ? `${year} · ` : ''}${isMovie ? 'Film' : 'Show'}</span>
+                <span class="mq-meta">${year ? `${year} · ` : ''}${isMovie ? 'Movie' : 'Show'}</span>
             </div>`;
 }
 
@@ -7084,7 +7104,7 @@ function renderHomeHeroArt() {
     })() : "ready when you are";
     const sub = lead.type === 'tv' && lead.ep
         ? `S${lead.ep.season} · E${lead.ep.number}${lead.ep.title ? ` · ${escapeHTML(lead.ep.title)}` : ""}`
-        : `${escapeHTML(lead.item.year || "")} · Film`;
+        : `${escapeHTML(lead.item.year || "")} · Movie`;
     setInnerHTMLIfChanged(box, `
         <div class="up-kicker">up next</div>
         <h2 class="home-un-title" role="button" tabindex="0" onclick="openDetails('${lead.item.id}')">${escapeHTML(lead.item.title)}${out ? `<span class="nv-accent">${out.charAt(0).toUpperCase() + out.slice(1)}.</span>` : ""}</h2>
@@ -7298,7 +7318,7 @@ function renderLibraryHero() {
         setInnerHTMLIfChanged(document.getElementById("libStats"), skText("40%"));
         return;
     }
-    if (title) setInnerHTMLIfChanged(title, `${plural(shows.length, 'show', 'shows')}<span class="nv-accent">and ${plural(movies.length, 'film', 'films')}.</span>`);
+    if (title) setInnerHTMLIfChanged(title, `${plural(shows.length, 'show', 'shows')}<span class="nv-accent">and ${plural(movies.length, 'movie', 'movies')}.</span>`);
     const bits = [`${inProg} in progress`, `${upToDate} up to date`, `${done} finished`];
     setInnerHTMLIfChanged(document.getElementById("libStats"), bits.join(" · "));
     // The picture behind the top, and the second button: whatever you
@@ -7348,7 +7368,7 @@ function renderLibrarySection(containerId = "libraryCategories", inputId = "libr
             const label = typeFilter === 'movie' ? 'movies' : 'shows';
             setInnerHTMLIfChanged(container, emptyState(`No ${label} yet`, `You haven't added any ${label} to your library.`, { label: "Browse Explore", onclick: "showPage('discover', null, true)" }));
         } else {
-            setInnerHTMLIfChanged(container, emptyState("Your library is empty", "Shows and films you add will show up here.", { label: "Browse Explore", onclick: "showPage('discover', null, true)" }));
+            setInnerHTMLIfChanged(container, emptyState("Your library is empty", "Shows and movies you add will show up here.", { label: "Browse Explore", onclick: "showPage('discover', null, true)" }));
         }
         return;
     }
@@ -7403,7 +7423,9 @@ function renderLibrarySection(containerId = "libraryCategories", inputId = "libr
             "Stopped watching": stopped,
             "Finished | Movies": finished.filter(isMv),
             "Finished | Shows": finished.filter(i => !isMv(i)),
-            "Not started": unwatched,
+            // v1.0.0 (Hanu): Not started is split into films and shows too.
+            "Not started | Movies": unwatched.filter(isMv),
+            "Not started | Shows": unwatched.filter(i => !isMv(i)),
             "Coming soon | Movies": comingSoon.filter(isMv),
             "Coming soon | Shows": comingSoon.filter(i => !isMv(i))
         };
@@ -7596,14 +7618,15 @@ function getContinueWatchingItems() {
         return item.type === 'movie' && !item.watched && isReleased(item.releaseDate);
     });
 
-    // v1.0.0 (Hanu): sorted by when the episode you need to watch next
-    // came out, newest first. Ties keep the previous order.
+    // v1.0.0 (Hanu, Dec 25): the show you watched most recently comes first,
+    // like Library's Continue watching. Shows you haven't started yet follow,
+    // newest next episode first, as before.
     const tvItems = sortTVShowsByLatestAired(tvShows)
         .map((show, i) => {
             const episode = getNextUnwatchedEpisode(show);
-            return { show, episode, i, t: libTimeOf(episode && episode.releaseDate) };
+            return { show, episode, i, w: libItemLastWatched(show), t: libTimeOf(episode && episode.releaseDate) };
         })
-        .sort((a, b) => (b.t - a.t) || (a.i - b.i))
+        .sort((a, b) => (b.w - a.w) || (b.t - a.t) || (a.i - b.i))
         .map(({ show, episode }) => ({ show, episode }));
 
     // Newest to oldest by when the movie was most recently watched/updated
@@ -7650,7 +7673,7 @@ function createContinueCard(type, item, episode) {
 
     const metaHTML = type === 'tv'
         ? `<span>S${episode.season}</span><span>•</span><span>E${episode.number}</span>${progressHTML}`
-        : `<span>${escapeHTML(item.year || 'N/A')}</span><span>•</span><span>Movie</span>`;
+        : `${(item.year && item.year !== 'N/A') ? `<span>${escapeHTML(item.year)}</span><span>•</span>` : ''}<span>Movie</span>`;
 
     const episodeNameHTML = type === 'tv'
         ? `<div class="continue-episode-name">${escapeHTML(episode.title)}</div>`
@@ -7746,7 +7769,7 @@ function createMarqueeTile(type, item, episode) {
         <div class="mq-tile" role="listitem" onclick="openDetails('${item.id}')" tabindex="0" aria-label="Open ${escapeHTML(item.title)}">
             <div class="mq-pw">
                 ${poster ? `<img class="mq-poster" src="${escapeHTML(poster)}" alt="" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'">` : `<div class="mq-poster mq-noposter">${escapeHTML(item.title)}</div>`}
-                <button class="mq-tick" onclick="event.stopPropagation(); markContinueItemWatched('${type}', '${item.id}', '${epId}')" aria-label="Mark ${type === 'tv' ? 'episode' : 'film'} watched">
+                <button class="mq-tick" onclick="event.stopPropagation(); markContinueItemWatched('${type}', '${item.id}', '${epId}')" aria-label="Mark ${type === 'tv' ? 'episode' : 'movie'} watched">
                     <svg class="icon" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
                 </button>
             </div>
@@ -7771,7 +7794,7 @@ function renderAiringSoon() {
         const date = e.type === 'tv' ? e.episode.releaseDate : e.item.releaseDate;
         const n = daysUntil(date);
         const poster = e.item.poster ? tmdbThumb(e.item.poster, 'w342') : '';
-        const sub = e.type === 'tv' ? `S${e.episode.season} · E${e.episode.number}${e.episode.title ? ` · ${escapeHTML(e.episode.title)}` : ''}` : 'Film';
+        const sub = e.type === 'tv' ? `S${e.episode.season} · E${e.episode.number}${e.episode.title ? ` · ${escapeHTML(e.episode.title)}` : ''}` : 'Movie';
         let line = formatReleaseDayLine(date, { weekday: false, shortMonth: true });
         if (isPast && !isNaN(new Date(date))) {
             const ago = -n;
@@ -8014,7 +8037,7 @@ function createUpcomingRowCard(entry) {
     // same shape Explore's own meta line uses.
     const metaHTML = entry.type === 'tv'
         ? `<span>S${episode.season}</span><span>&bull;</span><span>E${episode.number}</span>`
-        : `<span>${escapeHTML(item.year || 'N/A')}</span><span>&bull;</span><span style="text-transform:uppercase;">Movie</span>`;
+        : `${(item.year && item.year !== 'N/A') ? `<span>${escapeHTML(item.year)}</span><span>&bull;</span>` : ''}<span>Movie</span>`;
 
     // The episode's own title for TV; for a movie there's nothing more
     // specific than the film itself, so the description carries the row.
@@ -8097,12 +8120,12 @@ function upcomingCardHTML(e, past = false) {
         const img = pic ? tmdbThumb(pic, 'w780') : '';
         const sub = e.type === 'tv'
             ? `S${e.episode.season} · E${e.episode.number}${e.episode.title ? ` · ${escapeHTML(e.episode.title)}` : ''}`
-            : `Film${it.year ? ` · ${escapeHTML(it.year)}` : ''}`;
+            : `Movie${it.year ? ` · ${escapeHTML(it.year)}` : ''}`;
         return `
             <div class="up-card${past ? ' is-past' : ''}" role="listitem" tabindex="0" data-id="${it.id}" data-type="${e.type === 'movie' ? 'movie' : 'tv'}" data-title="${escapeHTML(String(it.title || '').toLowerCase())}" data-find="${escapeHTML(upcomingFindText(e))}" onclick="openUpcomingEntry(event, '${it.id}', '${e.type === 'tv' ? e.episode.id : ''}')" aria-label="${escapeHTML(it.title)}, ${escapeHTML(when)}">
                 <div class="up-card-pic">
                     ${img ? `<img src="${escapeHTML(img)}" alt="" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'">` : ''}
-                    ${e.type === 'movie' ? `<span class="up-tile-tag">Film</span>` : ''}
+                    ${e.type === 'movie' ? `<span class="up-tile-tag">Movie</span>` : ''}
                 </div>
                 <span class="up-card-when${isToday ? ' is-today' : ''}">${escapeHTML(when)}</span>
                 <b class="up-card-title">${escapeHTML(it.title)}</b>
@@ -8193,7 +8216,7 @@ function renderUpcomingBuckets(container, entries) {
                         <div class="home-upnext">
                             <div class="up-kicker">next release</div>
                             <h2 class="home-un-title">Nothing yet<span class="nv-accent">More is on the way.</span></h2>
-                            <div class="home-un-sub">New episodes and films from your library will line up here.</div>
+                            <div class="home-un-sub">New episodes and movies from your library will line up here.</div>
                             <div class="home-un-actions"><button class="home-un-btn primary" type="button" onclick="showPage('discover', null, true)">Find something new</button></div>
                         </div>
                     </div>
@@ -8260,7 +8283,7 @@ function renderUpcomingBuckets(container, entries) {
                         <div class="up-top-search">
                             <div class="search-box">
                                 <svg class="icon search-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
-                                <input id="upcomingSearchInput" type="text" inputmode="search" placeholder="Search shows, films or episodes..." autocomplete="off" enterkeyhint="search" aria-label="Search upcoming" oninput="onUpcomingSearchInput(this.value)">
+                                <input id="upcomingSearchInput" type="text" inputmode="search" placeholder="Search shows, movies or episodes" autocomplete="off" enterkeyhint="search" aria-label="Search upcoming" oninput="onUpcomingSearchInput(this.value)">
                                 <button class="search-clear-btn" type="button" onclick="clearSearch('upcomingSearchInput')" aria-label="Clear search">
                                     <svg class="icon icon-small" viewBox="0 0 24 24"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>
                                 </button>
@@ -8330,7 +8353,7 @@ function applyUpcomingFilters() {
     if (none) {
         const empty = cards.length && !shown;
         none.hidden = !empty;
-        none.innerHTML = empty ? emptyState("No matches", q ? "Nothing coming up matches that search." : (f === 'movie' ? "No films are coming up." : "No shows are coming up.")) : "";
+        none.innerHTML = empty ? emptyState("No matches", q ? "Nothing coming up matches that search." : (f === 'movie' ? "No movies are coming up." : "No shows are coming up.")) : "";
     }
 }
 if (LIB_SPLIT_MQ) {
@@ -8758,7 +8781,7 @@ function updateHomeUI() {
             homeEmailSub.style.display = "none";
         } else {
             homeEmailSub.style.display = "";
-            homeEmailSub.textContent = "Guest Account";
+            homeEmailSub.textContent = "Guest account";
         }
     }
 
@@ -8795,7 +8818,7 @@ function updateHomeUI() {
             settingsEmailSub.style.display = "none";
         } else {
             settingsEmailSub.style.display = "";
-            settingsEmailSub.textContent = "Guest Account";
+            settingsEmailSub.textContent = "Guest account";
         }
     }
 
@@ -9368,12 +9391,12 @@ function updateModalContent() {
 
     if (currentItem.type === 'movie') {
         const releaseDateStr = currentItem.releaseDate ? formatReleaseDescription(currentItem.releaseDate) : 'TBA';
+        // v1.0.0 run-through: no made-up runtime or "N/A" year when TMDB
+        // hasn't given one; "Movie" in sentence case, like the Shows/Movies buttons.
         metaHTML = `
-            <span>${currentItem.year || 'N/A'}</span>
-            <span>•</span>
-            <span style="text-transform:uppercase;">Movie</span>
-            <span>•</span>
-            <span>${currentItem.runtime || '120 min'}</span>
+            ${(currentItem.year && currentItem.year !== 'N/A') ? `<span>${escapeHTML(String(currentItem.year))}</span><span>•</span>` : ''}
+            <span>Movie</span>
+            ${currentItem.runtime ? `<span>•</span><span>${escapeHTML(String(currentItem.runtime))}</span>` : ''}
             <span>•</span>
             <span>${releaseDateStr}</span>
             ${ratingHTML}
@@ -9393,9 +9416,8 @@ function updateModalContent() {
         const showRewatches = (currentItem.episodes || []).reduce((sum, ep) => sum + (ep.rewatchCount || 0), 0);
         const rewatchHTML = showRewatches > 0 ? `<span>•</span><span style="color: var(--blue-light); font-weight:700;">${showRewatches} rewatch${showRewatches === 1 ? '' : 'es'}</span>` : '';
         metaHTML = `
-            <span>${currentItem.year || 'N/A'}</span>
-            <span>•</span>
-            <span style="text-transform:uppercase;">Show</span>
+            ${(currentItem.year && currentItem.year !== 'N/A') ? `<span>${escapeHTML(String(currentItem.year))}</span><span>•</span>` : ''}
+            <span>Show</span>
             <span>•</span>
             <span>${prog.watched}/${prog.total} episodes watched (${prog.percentage}%)</span>
             ${statusHTML}
@@ -9406,6 +9428,7 @@ function updateModalContent() {
     }
 
     document.getElementById("modalMeta").innerHTML = metaHTML;
+    nvGlueMeta(document.getElementById("modalMeta"));
 
     // Movie collection/franchise info only now - the weekly-schedule line
     // that used to also populate this (TV-only) depended entirely on
@@ -9453,15 +9476,12 @@ function updateModalContent() {
                     Remove
                 </button>
             </div>
-            <div style="margin-top: 10px;">
-                <button id="modalAddLibBtn" class="action-button ${isAdded ? '' : 'primary'}" style="width: 100%; ${isAdded ? 'background: var(--surface-2); color: var(--success); border-color: transparent;' : ''}" onclick="addModalItemToLibrary()" ${isAdded ? 'disabled' : ''}>
-                    ${isAdded ? 'In library' : 'Add to library'}
-                </button>
-            </div>
         `;
+        // v1.0.0 run-through: the greyed-out "In library" button under Watch
+        // and Remove is gone - it could never be pressed here.
     } else {
         const nextEp = getNextUnwatchedEpisode(currentItem);
-        const nextLabel = nextEp ? `S${nextEp.season} E${nextEp.number}` : 'Up to Date';
+        const nextLabel = nextEp ? `S${nextEp.season} E${nextEp.number}` : 'Up to date';
         const prog = getTVProgress(currentItem);
         const hasUnwatched = (currentItem.episodes || []).some(ep => !ep.watched);
 
@@ -9477,12 +9497,9 @@ function updateModalContent() {
                     Remove
                 </button>
             </div>
-            <div class="modal-actions-row" style="grid-template-columns: repeat(2, 1fr); margin-top: 10px;">
+            <div class="modal-actions-row" style="grid-template-columns: 1fr; margin-top: 10px;">
                 <button class="action-button ${currentItem.isStopped ? 'primary' : 'warning'}" onclick="toggleStopWatching('${currentItem.id}')">
                     ${currentItem.isStopped ? 'Resume show' : 'Stop watching'}
-                </button>
-                <button id="modalAddLibBtn" class="action-button ${isAdded ? '' : 'primary'}" style="${isAdded ? 'background: var(--surface-2); color: var(--success); border-color: transparent;' : ''}" onclick="addModalItemToLibrary()" ${isAdded ? 'disabled' : ''}>
-                    ${isAdded ? 'In library' : 'Add to library'}
                 </button>
             </div>
             ${hasUnwatched ? `
@@ -9992,10 +10009,6 @@ function setEpisodeWatched(ep, watched) {
 
 async function toggleEntireSeasonWatched(seasonNumber) {
     if (!currentItem || !currentItem.episodes) return;
-    if (!isCurrentItemInLibrary()) {
-        showErrorToast("Add this to your library first.");
-        return;
-    }
 
     const seasonEps = currentItem.episodes.filter(ep => ep.season === seasonNumber);
     if (seasonEps.length === 0) return;
@@ -10004,6 +10017,11 @@ async function toggleEntireSeasonWatched(seasonNumber) {
     if (releasedEps.length === 0) {
         showErrorToast("No released episodes in this season yet.");
         return;
+    }
+    if (!isCurrentItemInLibrary()) {
+        if (!(await nvAddCurrentToLibrary())) return;
+        // The show was just added, so work on its library copy's episodes.
+        return toggleEntireSeasonWatched(seasonNumber);
     }
 
     // Only released episodes are ever touched - unaired ones always stay unwatched.
@@ -10042,10 +10060,8 @@ async function toggleEntireSeasonWatched(seasonNumber) {
 // always reversible per-episode afterward.
 async function markAllReleasedEpisodesWatched() {
     if (!currentItem || !currentItem.episodes) return;
-    if (!isCurrentItemInLibrary()) {
-        showErrorToast("Add this to your library first.");
-        return;
-    }
+    // v1.0.0 (Hanu): marking something watched adds it to your library first.
+    if (!isCurrentItemInLibrary() && !(await nvAddCurrentToLibrary())) return;
 
     const toMark = currentItem.episodes.filter(ep => !ep.watched && isReleased(ep.releaseDate));
     if (toMark.length === 0) {
@@ -10493,12 +10509,41 @@ function openEpisodeDetails(epId) {
 // lockBodyScroll() an extra, unmatched time per tap (openEpisodeDetails
 // always locks once), so a few taps of Add/Remove Rewatch would leave the
 // body scroll permanently locked after closing everything.
+// v1.0.0 run-through: a "•" never ends a line on its own - each one stays
+// with the item after it, so a line that wraps starts with the item.
+function nvGlueMeta(el) {
+    if (!el) return;
+    [...el.children].forEach(sp => {
+        if (sp.tagName !== "SPAN" || sp.textContent.trim() !== "•" || !sp.nextElementSibling) return;
+        const pair = document.createElement("span");
+        pair.className = "nv-meta-pair";
+        sp.parentNode.insertBefore(pair, sp);
+        const next = sp.nextElementSibling;
+        pair.appendChild(sp); pair.appendChild(next);
+    });
+    nvMetaLineStarts(el);
+    requestAnimationFrame(() => nvMetaLineStarts(el));
+}
+// ...and a dot that would start a new line is hidden.
+function nvMetaLineStarts(el) {
+    if (!el || !el.isConnected) return;
+    let prevTop = null;
+    [...el.children].forEach(c => {
+        if (c.classList.contains("nv-meta-pair")) c.classList.remove("nv-line-start");
+        const top = c.offsetTop;
+        if (c.classList.contains("nv-meta-pair") && prevTop !== null && top > prevTop + 2) c.classList.add("nv-line-start");
+        prevTop = c.offsetTop;
+    });
+}
+window.addEventListener("resize", () => {
+    ["modalMeta", "episodeModalMeta"].forEach(id => { try { nvMetaLineStarts(document.getElementById(id)); } catch (e) {} });
+});
+
 function refreshEpisodeModalMeta() {
     if (!currentEpisode) return;
     document.getElementById("episodeModalMeta").innerHTML = `
         <span>Season ${currentEpisode.season}, episode ${currentEpisode.number}</span>
-        <span>•</span>
-        <span>${currentEpisode.runtime || '45 min'}</span>
+        ${currentEpisode.runtime ? `<span>•</span><span>${escapeHTML(String(currentEpisode.runtime))}</span>` : ''}
         ${currentEpisode.releaseDate ? `
             <span>•</span>
             <span>${escapeHTML(formatReleaseDescription(currentEpisode.releaseDate))}</span>
@@ -10507,7 +10552,7 @@ function refreshEpisodeModalMeta() {
             <span>•</span>
             <span class="rewatch-count-tap" onclick="event.stopPropagation(); openRewatchPopup('${currentEpisode.id}')">${currentEpisode.rewatchCount ? `Rewatched \u00d7${currentEpisode.rewatchCount}` : 'Add a rewatch'}</span>
         ` : ''}
-    `;
+    `;    nvGlueMeta(document.getElementById("episodeModalMeta"));
 }
 
 function closeEpisodeModal() {
@@ -10522,15 +10567,13 @@ function closeEpisodeModalOutside(event) {
 
 async function toggleCurrentEpisodeWatched() {
     if (!currentItem || !currentEpisode) return;
-    if (!isCurrentItemInLibrary()) {
-        showErrorToast("Add this to your library first.");
-        return;
-    }
     // Defensive - the button is already disabled for this case in
     // openEpisodeDetails, this just guards any other path to this function.
     if (!currentEpisode.watched && !isReleased(currentEpisode.releaseDate)) {
         return;
     }
+    // v1.0.0 (Hanu): marking something watched adds it to your library first.
+    if (!isCurrentItemInLibrary() && !(await nvAddCurrentToLibrary())) return;
 
     // Only relevant when marking watched, not un-watching - opening S2E6
     // and marking it watched while S2E1-E5 are still unwatched is very
@@ -10640,10 +10683,8 @@ async function declineMarkPreviousEpisodes() {
 // episode individually.
 async function markWatchedUpToCurrentEpisode() {
     if (!currentItem || !currentEpisode || !currentItem.episodes) return;
-    if (!isCurrentItemInLibrary()) {
-        showErrorToast("Add this to your library first.");
-        return;
-    }
+    // v1.0.0 (Hanu): marking something watched adds it to your library first.
+    if (!isCurrentItemInLibrary() && !(await nvAddCurrentToLibrary())) return;
 
     let count = 0;
     const previousStates = [];
@@ -10697,6 +10738,22 @@ async function markWatchedUpToCurrentEpisode() {
 function sameLibTitle(a, b) {
     return !!(a && b && a.tmdbId && a.tmdbId === b.tmdbId && (a.type === 'movie') === (b.type === 'movie'));
 }
+// v1.0.0 (Hanu): marking an episode, a season or a movie watched no longer
+// asks you to add it first - it's added to your library, then marked.
+async function nvAddCurrentToLibrary() {
+    if (!currentItem || !currentItem.tmdbId) return false;
+    const epKey = currentEpisode ? { s: currentEpisode.season, n: currentEpisode.number } : null;
+    try { await importMediaData(currentItem.tmdbId, currentItem.type); } catch (e) {}
+    const added = state.library.find(x => sameLibTitle(x, currentItem));
+    if (!added) { showErrorToast("Couldn't add this to your library. Please try again."); return false; }
+    currentItem = added;
+    if (epKey && Array.isArray(added.episodes)) {
+        const ep = added.episodes.find(e => e.season === epKey.s && e.number === epKey.n);
+        if (ep) currentEpisode = ep;
+    }
+    return true;
+}
+
 function isCurrentItemInLibrary() {
     if (!currentItem || currentItem.isPreview) return false;
     return state.library.some(s => s.id === currentItem.id || (currentItem.tmdbId && sameLibTitle(s, currentItem)));
@@ -10831,7 +10888,7 @@ function renderRewatchPopup() {
         const help = document.getElementById("rewatchPopupHelp");
         if (help) help.textContent = rewatchPopupMode === 'season'
             ? `Adding a rewatch counts every episode of Season ${rewatchPopupSeasonNumber} as watched once more.`
-            : rewatchPopupMode === 'movie' ? "Adding a rewatch counts this film as watched once more."
+            : rewatchPopupMode === 'movie' ? "Adding a rewatch counts this movie as watched once more."
             : "Adding a rewatch counts this episode as watched once more.";
     } catch (e) {}
     const removeBtn = document.getElementById("rewatchPopupRemoveBtn");
@@ -10964,14 +11021,12 @@ async function clearSeasonRewatchesFromPopup() {
 
 async function toggleMovieWatched(id) {
     if (!currentItem || currentItem.type !== 'movie') return;
-    if (!isCurrentItemInLibrary()) {
-        showErrorToast("Add this to your library first.");
-        return;
-    }
     if (!currentItem.watched && !isReleased(currentItem.releaseDate)) {
         showErrorToast("This movie hasn't been released yet.");
         return;
     }
+    // v1.0.0 (Hanu): marking something watched adds it to your library first.
+    if (!isCurrentItemInLibrary() && !(await nvAddCurrentToLibrary())) return;
     const prevWatched = currentItem.watched;
     const prevLastWatchedAt = currentItem.lastWatchedAt;
     const prevRewatchCount = currentItem.rewatchCount;
@@ -11001,10 +11056,8 @@ function getLocalTodayISODate() {
 
 async function markNextEpisodeWatched(id) {
     if (!currentItem || currentItem.type === 'movie') return;
-    if (!isCurrentItemInLibrary()) {
-        showErrorToast("Add this to your library first.");
-        return;
-    }
+    // v1.0.0 (Hanu): marking something watched adds it to your library first.
+    if (!isCurrentItemInLibrary() && !(await nvAddCurrentToLibrary())) return;
     const nextEp = getNextUnwatchedEpisode(currentItem);
     if (nextEp) {
         const prevWatched = nextEp.watched;
@@ -11355,7 +11408,7 @@ function renderSettingsExtras() {
     profileStatsLine = [
         `${hours.toLocaleString()} hour${hours === 1 ? "" : "s"}`,
         `${t.episodes.toLocaleString()} episode${t.episodes === 1 ? "" : "s"}`,
-        `${t.movies.toLocaleString()} film${t.movies === 1 ? "" : "s"}`
+        `${t.movies.toLocaleString()} movie${t.movies === 1 ? "" : "s"}`
     ].join(" · ");
     const awardsN = document.getElementById("settingsAwardsCount");
     if (awardsN) awardsN.textContent = libraryLoaded ? `${unlocked}/${ACHIEVEMENTS.length}` : "";
@@ -11444,8 +11497,10 @@ async function refreshLibraryFromSettings() {
     }
     label.dataset.busy = "1";
     label.textContent = "Refreshing…";
+    let refreshedOk = false;
     try {
         const stats = await checkLibraryForUpdates(true);
+        refreshedOk = !(stats.checked && stats.failed === stats.checked);
         const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
         if (line) {
             if (stats.checked && stats.failed === stats.checked) line.textContent = "Couldn't reach TMDB. Check your connection and try again.";
@@ -11458,6 +11513,15 @@ async function refreshLibraryFromSettings() {
     label.textContent = "Refresh";
     delete label.dataset.busy;
     try { renderSettingsExtras(); } catch (e) {}
+    // v1.0.0 (Hanu): once the refresh is done, open Home. Only when it worked
+    // (a "couldn't reach TMDB" line stays on screen), and only if you're
+    // still on Profile, so it never pulls you away from another tab.
+    if (refreshedOk) {
+        const active = document.querySelector(".page.active");
+        if (active && active.id === "settingsModal") {
+            try { showPage("home"); } catch (e) {}
+        }
+    }
 }
 
 async function sendPasswordResetFromSettings() {
@@ -11933,7 +11997,7 @@ window.addEventListener("load", () => {
    update never throws away half-written input - it applies as soon as
    they leave it.
 ========================================================= */
-const APP_BUILD = "2026-12-22.9";
+const APP_BUILD = "2026-12-25.2";
 let updatePending = false;
 let reloadingForUpdate = false;
 
@@ -12283,7 +12347,7 @@ async function openUserProfile(uid) {
                         const type = i.type === "movie" ? "movie" : "tv";
                         const id = Number(i.tmdbId) || 0;
                         const pct = type === "tv" && typeof i.progress === "number" ? Math.max(0, Math.min(100, i.progress)) : (key === "finished" ? 100 : 0);
-                        const meta = type === "tv" && key === "watching" ? `${pct}% watched` : `${escapeHTML(i.year || "")}${i.year ? " · " : ""}${type === "tv" ? "TV" : "Film"}`;
+                        const meta = type === "tv" && key === "watching" ? `${pct}% watched` : `${escapeHTML(i.year || "")}${i.year ? " · " : ""}${type === "tv" ? "Show" : "Movie"}`;
                         return `<div class="mq-tile" role="listitem" tabindex="0" onclick="openSearchResultDetails(${id}, '${type}')">
                             <div class="mq-pw">${poster ? `<img class="mq-poster" src="${poster}" alt="" loading="lazy" decoding="async">` : `<div class="mq-poster mq-noposter">${escapeHTML(i.title || "")}</div>`}</div>
                             ${type === "tv" && key !== "watchlist" ? `<div class="mq-line"><i style="width:${pct}%"></i></div>` : ""}
@@ -12734,7 +12798,7 @@ function collectionRowHTML(item) {
     const info = item.collectionId ? collectionInfoCache.get(item.collectionId) : null;
     const pic = info && (info.backdrop_path || info.poster_path);
     const name = (info && info.name) || item.collectionName || "Collection";
-    const count = info && info.parts ? `${info.parts.length} films` : "See every film";
+    const count = info && info.parts ? `${info.parts.length} movies` : "See every movie";
     return `<button class="nv-collection" type="button" onclick="openCollection()" ${item.collectionId ? "" : "disabled"}>
         <span class="nv-collection-pic">${pic ? `<img src="https://image.tmdb.org/t/p/w300${pic}" alt="" loading="lazy" decoding="async">` : ""}</span>
         <span class="nv-collection-text"><span class="nv-collection-k">Part of</span><b>${escapeHTML(name)}</b><span class="nv-collection-sub">${escapeHTML(count)}</span></span>
@@ -12806,7 +12870,7 @@ async function openCollection() {
     body.innerHTML = `
         <div class="nv-coll-hero">${pic ? `<img src="https://image.tmdb.org/t/p/w1280${pic}" alt="" decoding="async">` : ""}</div>
         <div class="up-kicker">collection</div>
-        <h2 class="nv-coll-title">${escapeHTML(info.name || "")}<span class="nv-accent">${parts.length} film${parts.length === 1 ? "" : "s"}${owned ? `, ${owned} in your library` : ""}.</span></h2>
+        <h2 class="nv-coll-title">${escapeHTML(info.name || "")}<span class="nv-accent">${parts.length} movie${parts.length === 1 ? "" : "s"}${owned ? `, ${owned} in your library` : ""}.</span></h2>
         ${info.overview ? `<p class="nv-coll-about">${escapeHTML(info.overview)}</p>` : ""}
         <div class="nv-grid nv-coll-grid" role="list">${tiles}</div>`;
 }
@@ -13220,7 +13284,7 @@ function closeCollection() {
         if (!el) return;
         el.style.transition = 'transform .45s cubic-bezier(.22,1,.36,1)';
         el.style.transform = '';
-        const glare = el.querySelector('.nv-glare'); if (glare) glare.remove();
+        const glare = el.querySelector('.nv-glare'); if (glare) glare.remove(); // (old glow, if any)
     };
     document.addEventListener('pointermove', e => {
         if (!on() || !fine.matches || e.pointerType !== 'mouse') return;
@@ -13231,9 +13295,7 @@ function closeCollection() {
         const px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
         el.style.transition = 'transform .12s linear';
         el.style.transform = `perspective(800px) rotateX(${(.5 - py) * 7}deg) rotateY(${(px - .5) * 9}deg) translateY(-3px)`;
-        let glare = el.querySelector('.nv-glare');
-        if (!glare) { glare = document.createElement('span'); glare.className = 'nv-glare'; el.appendChild(glare); }
-        glare.style.background = `radial-gradient(circle at ${px * 100}% ${py * 100}%, rgba(255,255,255,.22), rgba(255,255,255,0) 60%)`;
+        // v1.0.0 (Hanu): no glow on the poster under the mouse, only the tilt.
     }, { passive: true });
     document.addEventListener('pointerleave', () => { untilt(tilted); tilted = null; });
 })();
@@ -13562,14 +13624,39 @@ function closeCollection() {
         setTimeout(() => { if (!window.__nvHoldIntro) finish(false); }, end + 60);
     }
 
-    /* 1. Opening */
+    /* 1. Opening (v1.0.0, Hanu: "each time the page is open")
+       Plays on every load, also when the app arrives late, and again each
+       time you come back to NovaWatch after being away from it. */
+    const NO_INTRO = /[?&]nointro\b/.test(location.search);
+    let playing = false;
+    const openIntro = (el) => {
+        if (playing) { if (el && el !== document.querySelector(".nv-intro.nvi-run")) el.remove(); return; }
+        playing = true;
+        run({ el, k: .9, posters: posterList(false), done: () => { playing = false; } });
+    };
     const intro = document.getElementById("nvIntro");
     if (intro) {
-        // If the app took long to arrive (slow connection), it doesn't hold the app back any longer.
-        const late = window.performance && performance.now() > 2000;
-        if (document.hidden || late || /[?&]nointro\b/.test(location.search)) intro.remove();
-        else run({ el: intro, k: .9, posters: posterList(false) });
+        // The cover only steps aside by itself (after 8 seconds) if this script never arrives.
+        const gone = window.performance && performance.now() > 8000;
+        if (NO_INTRO) intro.remove();
+        else if (document.hidden) {
+            // Opened in the background: play once it comes into view.
+            const onShow = () => { if (document.hidden) return; document.removeEventListener("visibilitychange", onShow); openIntro(gone ? null : intro); };
+            document.addEventListener("visibilitychange", onShow);
+        } else openIntro(gone ? null : intro);
+        if (gone && intro.isConnected && !intro.classList.contains("nvi-run")) intro.remove();
     }
+    // Coming back to the app (reopening it from the home screen, the dock or
+    // another tab) plays it again. A switch away of under 5 seconds doesn't.
+    let hiddenAt = 0;
+    document.addEventListener("visibilitychange", () => {
+        if (NO_INTRO) return;
+        if (document.hidden) { hiddenAt = Date.now(); return; }
+        // (Not while you're typing in a field, so it never covers what you type.)
+        const typing = document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
+        if (hiddenAt && Date.now() - hiddenAt >= 5000 && !typing) openIntro(null);
+        hiddenAt = 0;
+    });
 
     /* 2. First sign-in */
     const WELCOMED = uid => "novawatch-welcomed-" + uid;

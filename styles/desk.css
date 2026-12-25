@@ -4979,3 +4979,39 @@ html:not(#nv-b) .pp-actions .pp-action.is-primary { background: #3567E8 !importa
 .nvi-w1 { font: 800 clamp(22px, 5.6vmin, 40px)/1.1 var(--nv-head, "Syne", sans-serif); color: #fff; letter-spacing: -.01em; }
 .nvi-w1 span span { display: inline-block; }
 .nvi-w2 { font: 700 clamp(14px, 3vmin, 19px)/1.3 var(--nv-body, sans-serif); color: #8FB4FF; margin-top: 8px; }
+
+/* v1.0.0 run-through: a "•" stays with the item after it, so a wrapped
+   meta line never ends on a lone dot. */
+html:not(#nv-b) .modal-meta .nv-meta-pair { display: inline-flex; align-items: center; gap: inherit; white-space: nowrap; }
+/* v1.0.0 run-through: every section label has the same short accent bar -
+   Watch on, and the FAQ and Privacy & Terms headings, were missing it. */
+html:not(#nv-b) :is(#detailsModal .watch-on-title, #faqModal .legal-label, #pageOverlayModal .legal-label)::before {
+    content: "" !important; display: inline-block !important; width: 14px; height: 2px; border-radius: 2px;
+    background: var(--gf-accent); vertical-align: middle; margin: -2px 9px 0 0 !important; opacity: 1 !important;
+    position: static !important;
+}
+/* v1.0.0 run-through: the collection window looks like a show or film page -
+   its picture runs edge to edge across the top on computers too (no inset
+   rounded box), and its title uses the same weight and size as a title page. */
+html:not(#nv-b) #collectionModal .nv-coll-title { font: 800 32px/1.04 var(--nv-head) !important; letter-spacing: -.03em !important; }
+@media (min-width: 1024px) {
+    html:not(#nv-b) #collectionModal .nv-coll-title { font-size: 46px !important; }
+    html:not(#nv-b) #collectionModal .modal-content { padding-top: 0 !important; }
+    html:not(#nv-b) #collectionModal .nv-coll-hero {
+        margin: 0 calc(-1 * var(--mq-pad, 48px)) 22px !important; border-radius: 0 !important;
+        aspect-ratio: auto !important; height: min(46vh, 420px); position: relative; background-color: #0B0F1C;
+    }
+    html:not(#nv-b) #collectionModal .nv-coll-hero::after { content: ""; position: absolute; inset: auto 0 0 0; height: 45%; background: linear-gradient(180deg, transparent, var(--gf-panel)); }
+    html:not(#nv-b) #collectionModal .nv-coll-hero.skeleton { border-radius: 0 !important; }
+    html:not(#nv-b) #collectionModal > .modal-sheet { overflow: hidden; }
+    html:not(#nv-b) #collectionModal .modal-header-nav { top: 16px !important; right: 16px !important; }
+}
+/* v1.0.0 run-through: no outline round cast and crew pictures, like every
+   other picture in the app. */
+html:not(#nv-b) .nv-cast-photo { border: 0 !important; box-shadow: none !important; }
+html:not(#nv-b) .modal-meta .nv-meta-pair.nv-line-start > :first-child { display: none; }
+/* v1.0.0 run-through: on phones, Streaming region's heading sits at the same
+   height as every other window's (FAQ, Privacy & Terms), under its close button. */
+@media (max-width: 1023px) {
+    html:not(#nv-b) #regionPickerModal .region-picker-content > .nv-win-kicker { margin-top: 50px !important; }
+}

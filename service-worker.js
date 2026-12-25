@@ -17,11 +17,11 @@
 // - not this file directly - is what actually gets registered; see the
 // conditional registration logic at the bottom of app.js for why.
 
-const CACHE_NAME = "novawatch-shell-v270";
+const CACHE_NAME = "novawatch-shell-v272";
 // Long-lived copies of files that never change at the same address: the
 // pinned Firebase SDK, Google Fonts and NovaWatch's own images. Kept across
 // releases so the Home Screen app can open with no connection.
-const RUNTIME_CACHE = "novawatch-runtime-v1";
+const RUNTIME_CACHE = "novawatch-runtime-v2"; // v2: drops any broken picture an older version kept
 function isRuntimeAsset(url) {
     return url.startsWith("https://www.gstatic.com/firebasejs/") ||
         url.startsWith("https://fonts.googleapis.com/") ||
@@ -73,7 +73,10 @@ self.addEventListener("fetch", (event) => {
             caches.open(RUNTIME_CACHE).then((cache) =>
                 cache.match(event.request).then((hit) => {
                     const net = fetch(event.request).then((res) => {
-                        if (res && (res.ok || res.type === "opaque")) cache.put(event.request, res.clone());
+                        // Only a picture that really loaded is kept; this site's own
+                        // pictures are never kept from a failed or redirected answer.
+                        const sameSite = new URL(event.request.url).origin === self.location.origin;
+                        if (res && (res.ok || (!sameSite && res.type === "opaque"))) cache.put(event.request, res.clone());
                         return res;
                     }).catch(() => hit);
                     return hit || net;

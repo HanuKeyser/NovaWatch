@@ -104,9 +104,9 @@ html { background: #0B0F1C; }
 #nvBootFail .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
 #nvBootFail button { height: 46px; padding: 0 20px; border-radius: 12px; font: 700 15px -apple-system, sans-serif; cursor: pointer; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.06); color: #fff; }
 #nvBootFail button.primary { background: #3567E8; border-color: #3567E8; }
-/* v1.0.31 logo intro: covers the screen at once, and steps aside by itself
-   after a few seconds if the app's script never arrives. */
-.nv-intro { position: fixed; inset: 0; z-index: 3000; background: #0E1220; overflow: hidden; display: flex; align-items: center; justify-content: center; animation: nvIntroGone .3s ease 2.2s forwards; }
+/* Logo intro: covers the screen at once, and steps aside by itself
+   after 8 seconds if the app's script never arrives. */
+.nv-intro { position: fixed; inset: 0; z-index: 3000; background: #0E1220; overflow: hidden; display: flex; align-items: center; justify-content: center; animation: nvIntroGone .3s ease 8s forwards; }
 .nv-intro.nvi-run { animation: none; }
 @keyframes nvIntroGone { to { opacity: 0; visibility: hidden; } }
 </style>
@@ -417,7 +417,7 @@ html { background: #0B0F1C; }
                                 <circle cx="11" cy="11" r="7"/>
                                 <path d="M20 20l-4-4"/>
                             </svg>
-                            <input id="librarySearchInput" type="text" inputmode="search" placeholder="Search your library..." autocomplete="off" enterkeyhint="search" aria-label="Search your library">
+                            <input id="librarySearchInput" type="text" inputmode="search" placeholder="Search your library" autocomplete="off" enterkeyhint="search" aria-label="Search your library">
                             <button class="search-clear-btn" type="button" onclick="clearSearch('librarySearchInput')" aria-label="Clear search">
                                 <svg class="icon icon-small" viewBox="0 0 24 24"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>
                             </button>
@@ -599,7 +599,7 @@ html { background: #0B0F1C; }
             <div class="ap-bd-current" id="profileBackdropCurrent"></div>
             <div class="search-box ap-bd-search">
                 <svg class="icon search-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
-                <input id="backdropSearchInput" type="text" inputmode="search" placeholder="Search a film or show" autocomplete="off" enterkeyhint="search" aria-label="Search a film or show for its backdrops" oninput="onBackdropSearchInput(this.value)">
+                <input id="backdropSearchInput" type="text" inputmode="search" placeholder="Search a movie or show" autocomplete="off" enterkeyhint="search" aria-label="Search a movie or show for its backdrops" oninput="onBackdropSearchInput(this.value)">
                 <button class="search-clear-btn" type="button" onclick="clearSearch('backdropSearchInput')" aria-label="Clear search">
                     <svg class="icon icon-small" viewBox="0 0 24 24"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>
                 </button>
@@ -621,7 +621,7 @@ html { background: #0B0F1C; }
 
             <div class="sv-row ">
                 <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span>
-                <span class="sv-row-text"><span class="sv-row-title">Release alerts</span><span class="sv-row-sub">New episodes and films from your library.</span></span>
+                <span class="sv-row-text"><span class="sv-row-title">Release alerts</span><span class="sv-row-sub">New episodes and movies from your library.</span></span>
                 <button class="hero-pill-btn" id="notificationBtn" onclick="requestNotificationPermission()">Enable</button>
             </div>
             <button class="sv-row sv-row-region" onclick="openRegionPicker()">
@@ -708,7 +708,7 @@ html { background: #0B0F1C; }
             </button>
             <div class="sv-row ">
                 <span class="sv-ic"><svg class="icon" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="2"/><path d="M7 2v20M17 2v20M2 12h20M2 7h5M2 17h5M17 17h5M17 7h5"/></svg></span>
-                <span class="sv-row-text"><span class="sv-row-title">Data sources</span><span class="sv-row-sub">Show and film data from TMDB. Streaming info from JustWatch. This product uses the TMDB API but is not endorsed or certified by TMDB.</span><picture class="sv-tmdb-logo"><source media="(min-width: 768px)" srcset="https://www.themoviedb.org/assets/v4/logos/v2/blue_long_2-9665a76b1ae401a510ec1e0ca40ddcb3b0cfe45f1d51b77a308fea0845885648.svg"><img src="https://www.themoviedb.org/assets/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg" alt="The Movie Database (TMDB)" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;var p=this.parentNode;p.querySelectorAll('source').forEach(function(x){x.remove()});this.src='images/tmdb-logo.png'"></picture></span>
+                <span class="sv-row-text"><span class="sv-row-title">Data sources</span><span class="sv-row-sub">Show and movie data from TMDB. Streaming info from JustWatch. This product uses the TMDB API but is not endorsed or certified by TMDB.</span><picture class="sv-tmdb-logo"><source media="(min-width: 768px)" srcset="https://www.themoviedb.org/assets/v4/logos/v2/blue_long_2-9665a76b1ae401a510ec1e0ca40ddcb3b0cfe45f1d51b77a308fea0845885648.svg"><img src="https://www.themoviedb.org/assets/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg" alt="The Movie Database (TMDB)" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;var p=this.parentNode;p.querySelectorAll('source').forEach(function(x){x.remove()});this.src='images/tmdb-logo.png'"></picture></span>
                 
             </div>
             <button class="sv-row sv-row-version" onclick="checkForUpdatesFromSettings()">
@@ -840,7 +840,7 @@ html { background: #0B0F1C; }
             <div id="modalExtraInfo" class="modal-extra-info" style="display:none;"></div>
             <div id="modalWatchOn" class="modal-watch-on" style="display:none;">
                 <div class="watch-on-header">
-                    <span class="watch-on-title">Watch On</span>
+                    <span class="watch-on-title">Watch on</span>
                 </div>
                 <div id="modalWatchProviders" class="watch-on-providers"></div>
                 <a id="modalWatchAttribution" class="watch-on-attribution" href="#" target="_blank" rel="noopener" style="display:none;">Streaming data provided by JustWatch</a>
@@ -1058,7 +1058,7 @@ html { background: #0B0F1C; }
                     <circle cx="11" cy="11" r="7"/>
                     <path d="M20 20l-4-4"/>
                 </svg>
-                <input id="regionSearchInput" type="text" inputmode="search" placeholder="Search countries..." autocomplete="off" enterkeyhint="search" aria-label="Search countries">
+                <input id="regionSearchInput" type="text" inputmode="search" placeholder="Search countries" autocomplete="off" enterkeyhint="search" aria-label="Search countries">
                 <button class="search-clear-btn" type="button" onclick="clearSearch('regionSearchInput')" aria-label="Clear search">
                     <svg class="icon icon-small" viewBox="0 0 24 24"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>
                 </button>
@@ -1090,15 +1090,15 @@ html { background: #0B0F1C; }
             </div>
             <h3 class="legal-label">Tracking</h3>
             <div class="faq-list">
-                <details class="faq-item"><summary>How do I add a show or film?</summary><p>Search for it on Explore and open it, then add it to your library. It then shows up on Home and in Library.</p></details>
-                <details class="faq-item"><summary>How do I mark what I&#x27;ve watched?</summary><p>On a show, tick episodes off one at a time, or mark earlier episodes in one go when NovaWatch asks. On Home, Mark watched ticks off the next episode. Films are marked as a whole.</p></details>
-                <details class="faq-item"><summary>What does Stop watching do?</summary><p>It moves a show out of Continue watching without deleting it or your progress. NovaWatch also asks about shows you haven&#x27;t touched in a while. To pick it up again, open the show and choose Resume Show.</p></details>
-                <details class="faq-item"><summary>Can I log a rewatch?</summary><p>Yes. NovaWatch counts rewatches of episodes and films, and adds that time to your total watch time.</p></details>
+                <details class="faq-item"><summary>How do I add a show or movie?</summary><p>Search for it on Explore and open it, then add it to your library. It then shows up on Home and in Library.</p></details>
+                <details class="faq-item"><summary>How do I mark what I&#x27;ve watched?</summary><p>On a show, tick episodes off one at a time, or mark earlier episodes in one go when NovaWatch asks. On Home, Mark watched ticks off the next episode. Movies are marked as a whole.</p></details>
+                <details class="faq-item"><summary>What does Stop watching do?</summary><p>It moves a show out of Continue watching without deleting it or your progress. NovaWatch also asks about shows you haven&#x27;t touched in a while. To pick it up again, open the show and choose Resume show.</p></details>
+                <details class="faq-item"><summary>Can I log a rewatch?</summary><p>Yes. NovaWatch counts rewatches of episodes and movies, and adds that time to your total watch time.</p></details>
             </div>
             <h3 class="legal-label">Release dates and alerts</h3>
             <div class="faq-list">
-                <details class="faq-item"><summary>Where do I see what&#x27;s coming?</summary><p>Upcoming lists new episodes and films from your library by day, with the date and how soon it is, for example Saturday 19 December | Tomorrow.</p></details>
-                <details class="faq-item"><summary>How do release alerts work?</summary><p>Turn on Release alerts in Profile and allow notifications. You then get an alert on the day a new episode or film from your library comes out, worked out for your own time zone.</p></details>
+                <details class="faq-item"><summary>Where do I see what&#x27;s coming?</summary><p>Upcoming lists new episodes and movies from your library by day, with the date and how soon it is, for example Saturday 19 December | Tomorrow.</p></details>
+                <details class="faq-item"><summary>How do release alerts work?</summary><p>Turn on Release alerts in Profile and allow notifications. You then get an alert on the day a new episode or movie from your library comes out, worked out for your own time zone.</p></details>
                 <details class="faq-item"><summary>Why don&#x27;t I get alerts on my iPhone?</summary><p>On iPhone and iPad, Apple only allows alerts from a web app once it&#x27;s on your Home Screen. Add NovaWatch to your Home Screen, open it from there and turn on Release alerts.</p></details>
                 <details class="faq-item"><summary>How do I keep show info up to date?</summary><p>NovaWatch checks TMDB for new episodes, dates and posters on its own while you use it. To check everything straight away, use Refresh show info in Profile. Your watched episodes are always kept.</p></details>
             </div>
@@ -1110,7 +1110,7 @@ html { background: #0B0F1C; }
             <h3 class="legal-label">Your profile and other people</h3>
             <div class="faq-list">
                 <details class="faq-item"><summary>Can I change my username?</summary><p>Your username is set when you join and can't be changed in the app for now. Names that read as NovaWatch itself are reserved.</p></details>
-                <details class="faq-item"><summary>How do I change my profile picture or backdrop?</summary><p>Tap Edit profile at the top of Profile. Pick any of the 8 NovaWatch avatars, and search for any show or film to use one of its backdrops behind your profile.</p></details>
+                <details class="faq-item"><summary>How do I change my profile picture or backdrop?</summary><p>Tap Edit profile at the top of Profile. Pick any of the 8 NovaWatch avatars, and search for any show or movie to use one of its backdrops behind your profile.</p></details>
                 <details class="faq-item"><summary>Can other people see my library?</summary><p>Only people you accept as followers. They see the titles in your library with their posters, status and progress, never dates, your email or other account details. Anyone signed in to NovaWatch can see your username and profile picture.</p></details>
                 <details class="faq-item"><summary>What can others see if I share my library?</summary><p>The titles, posters, whether you&#x27;re watching, finished or stopped, and how far you are. Never dates, your email, your region or any other account details.</p></details>
                 <details class="faq-item"><summary>How do I find and follow someone?</summary><p>Type @ and their username in Explore&#x27;s search, open them and tap Follow to ask. They choose whether to accept. Every account can be found by its username.</p></details>
@@ -1123,7 +1123,7 @@ html { background: #0B0F1C; }
                 <details class="faq-item"><summary>Can I get a copy of my data?</summary><p>Yes. Export my data in Profile downloads your library and history as a file.</p></details>
                 <details class="faq-item"><summary>I forgot my password. What now?</summary><p>Use Forgot password? on the sign-in screen, or Change password in Profile when you&#x27;re signed in. NovaWatch emails you a reset link.</p></details>
                 <details class="faq-item"><summary>How do I delete my account?</summary><p>Open Profile and choose Delete account. It permanently removes your account, your library and your public profile. You can also email <a href="mailto:delete@novawatch.site">delete@novawatch.site</a>.</p></details>
-                <details class="faq-item"><summary>Where does the show and film information come from?</summary><p>Titles, posters, episodes and dates come from TMDB. Streaming information comes from JustWatch. Some TV air times come from TVmaze. NovaWatch uses the TMDB API but is not endorsed or certified by TMDB.</p></details>
+                <details class="faq-item"><summary>Where does the show and movie information come from?</summary><p>Titles, posters, episodes and dates come from TMDB. Streaming information comes from JustWatch. Some TV air times come from TVmaze. NovaWatch uses the TMDB API but is not endorsed or certified by TMDB.</p></details>
             </div>
             <h3 class="legal-label">The app</h3>
             <div class="faq-list">
