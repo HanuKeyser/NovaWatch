@@ -1,4 +1,4 @@
-# NovaWatch — v1.2.0
+# NovaWatch — v1.2.1
 
 Version numbers read X.Y.Z: X goes up when NovaWatch gets a revamp, Y for new features and design changes, and Z for bug fixes.
 
@@ -71,6 +71,7 @@ NovaWatch keeps track of every show and movie you watch, shows what's coming nex
 - **No flashing** – Marking something watched updates the page in place, so rows you scrolled along stay where they are.
 - **Release alerts** – An alert on the day a new episode or movie from your library comes out, also when NovaWatch is closed.
 - **Phones and computers** – A tab bar of icons on phones, and a menu with counts on computers.
+- **Keyboard on computers** – The arrow keys, Page Up, Page Down, Home, End and Space scroll the page, or the show page or episode you have open instead of the page behind it. Left and Right move between posters in a row or grid, Up and Down move between rows and episodes, and Left and Right switch Profile's tabs. With the mouse over a row of posters, Left and Right scroll it. Tab reaches every poster, row and episode, Enter or Space opens it, Escape closes it and puts you back where you were, and 1 to 4, / and , still jump to Home, Explore, Library, Upcoming, search and Profile. What you've moved to lifts or lightens slightly while you use the keyboard.
 - **Always up to date** – NovaWatch updates itself and checks TMDB for new episodes and dates on its own.
 - **Loading** – On a slow connection, grey shapes the same size as the real content show while it loads, so nothing jumps when it arrives.
 - **Data from TMDB and JustWatch** – Show and movie information comes from TMDB, and streaming information from JustWatch.

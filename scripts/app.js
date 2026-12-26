@@ -58,7 +58,7 @@ const TMDB_API_KEY = "c8dc4239290060d91afd45c40d8182b7";
 // release is cut. Displayed with a "v" prefix in Settings (see below) -
 // full semver-style "1.0.0" rather than a bare major version, since that
 // reads as the more polished, deliberate release number it's meant to be.
-const APP_VERSION = "1.2.0";
+const APP_VERSION = "1.2.1";
 // Computers (1024px and wider) can split Library and Explore into shows or films.
 const LIB_SPLIT_MQ = window.matchMedia ? window.matchMedia("(min-width: 1024px)") : null;
 // Derived from the page's actual current origin rather than hardcoded, so
@@ -3555,7 +3555,9 @@ function morphAttrs(from, to) {
     for (const a of [...from.attributes]) {
         // A picture that failed to load hides itself with a style; keep that.
         if (!to.hasAttribute(a.name) && !MORPH_KEEP_ATTRS.has(a.name) && !(a.name === "open" && from.tagName === "DETAILS")
-            && !(a.name === "style" && from.tagName === "IMG")) from.removeAttribute(a.name);
+            && !(a.name === "style" && from.tagName === "IMG")
+            // v1.2.1: keep what makes a clickable poster or row reachable by keyboard.
+            && !((a.name === "tabindex" || a.name === "role") && to.hasAttribute("onclick"))) from.removeAttribute(a.name);
     }
     for (const a of [...to.attributes]) {
         if (from.getAttribute(a.name) !== a.value) from.setAttribute(a.name, a.value);
@@ -12034,7 +12036,7 @@ window.addEventListener("load", () => {
    update never throws away half-written input - it applies as soon as
    they leave it.
 ========================================================= */
-const APP_BUILD = "2026-12-26.2";
+const APP_BUILD = "2026-12-26.3";
 let updatePending = false;
 let reloadingForUpdate = false;
 
@@ -12103,6 +12105,237 @@ document.addEventListener("keydown", (e) => {
         }
     }
 });
+
+/* =========================================================
+   KEYBOARD ON COMPUTERS (v1.2.1, Hanu: "treat this as a bug")
+   The usual computer keys work everywhere, the way they do on any site:
+   - Up, Down, Page Up, Page Down, Home, End and Space scroll the page, or
+     the open window (show page, episode, pickers) instead of the page
+     behind it.
+   - Left and Right move between posters in a row or grid, Up and Down
+     move between rows of a grid or an episode list, and Left and Right
+     switch Profile's tabs. With the pointer over a row of posters and
+     nothing picked, Left and Right scroll that row.
+   - Tab reaches everything you can click (posters, rows, episodes), Enter
+     or Space opens it, and Tab stays inside an open window.
+   - Escape closes the open window (above) or leaves a search box.
+   None of this changes how anything looks; a ring shows what's picked
+   only when you use the keyboard.
+========================================================= */
+const NV_KB_NATIVE = new Set(["BUTTON", "A", "INPUT", "SELECT", "TEXTAREA", "SUMMARY", "LABEL", "OPTION", "VIDEO", "AUDIO", "IFRAME"]);
+const NV_KB_SKIP = ".modal, .confirm-overlay, .nv-trailer, .error-toast, .sk-tile, [aria-hidden='true']";
+function nvKbPrep(root) {
+    if (!root || !root.querySelectorAll) return;
+    const list = root.matches && root.matches("[onclick]") ? [root, ...root.querySelectorAll("[onclick]")] : root.querySelectorAll("[onclick]");
+    list.forEach(el => {
+        if (NV_KB_NATIVE.has(el.tagName) || el.hasAttribute("tabindex")) return;
+        if (el.matches(NV_KB_SKIP) || el.closest(".sk-tile, [aria-hidden='true']")) return;
+        el.setAttribute("tabindex", "0");
+        if (!el.hasAttribute("role")) el.setAttribute("role", "button");
+    });
+}
+(() => {
+    let queued = new Set(), raf = 0;
+    const flush = () => { raf = 0; const q = queued; queued = new Set(); q.forEach(n => { if (n.isConnected) nvKbPrep(n); }); };
+    const start = () => {
+        nvKbPrep(document.body);
+        // Lists are updated in place (setInnerHTMLIfChanged), which copies
+        // each element's attributes from fresh HTML and so drops the
+        // tabindex added here. Watch for that too and add it back.
+        new MutationObserver(muts => {
+            muts.forEach(m => {
+                if (m.type === "attributes") { if (m.target.nodeType === 1 && m.target.hasAttribute("onclick") && !m.target.hasAttribute("tabindex")) queued.add(m.target); }
+                else m.addedNodes.forEach(n => { if (n.nodeType === 1) queued.add(n); });
+            });
+            if (queued.size && !raf) raf = requestAnimationFrame(flush);
+        }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["tabindex", "onclick"] });
+    };
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
+})();
+
+// OVERLAY_CLOSERS lists windows top first (an episode opens over a show),
+// the same order Escape uses.
+function nvKbTopOverlay() {
+    for (const [id] of OVERLAY_CLOSERS) {
+        const m = document.getElementById(id);
+        if (m && m.classList.contains("open")) return m;
+    }
+    return null;
+}
+function nvKbScroller(overlay) {
+    let best = null, area = 0;
+    [overlay, ...overlay.querySelectorAll("*")].forEach(el => {
+        if (el.scrollHeight <= el.clientHeight + 2) return;
+        const oy = getComputedStyle(el).overflowY;
+        if (oy !== "auto" && oy !== "scroll") return;
+        const a = el.clientWidth * el.clientHeight;
+        if (a > area) { area = a; best = el; }
+    });
+    return best;
+}
+function nvKbVisible(el) {
+    if (!el || !el.isConnected) return false;
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden";
+}
+function nvKbFocusable(el) {
+    return (el.tabIndex >= 0 || NV_KB_NATIVE.has(el.tagName)) && !el.disabled && !el.matches(".sk-tile") && nvKbVisible(el);
+}
+// Posters, cards, episodes and buttons next to each other: the element's
+// siblings of the same kind.
+function nvKbGroup(el) {
+    const parent = el.parentElement;
+    const kind = el.classList[0];
+    if (!parent || !kind) return [];
+    return [...parent.children].filter(c => c.classList.contains(kind) && nvKbFocusable(c));
+}
+function nvKbMoveTo(el) {
+    el.focus({ preventScroll: true });
+    try { el.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" }); } catch (e) { el.scrollIntoView(false); }
+}
+// Up or Down in a grid or a list: the item in the next row nearest in line.
+function nvKbVertical(el, group, dir) {
+    const r = el.getBoundingClientRect(), cx = r.left + r.width / 2;
+    let best = null, bestScore = Infinity;
+    group.forEach(c => {
+        if (c === el) return;
+        const q = c.getBoundingClientRect();
+        const dy = dir > 0 ? q.top - (r.bottom - 4) : (r.top + 4) - q.bottom;
+        if (dy < 0) return;
+        const score = dy * 4 + Math.abs(q.left + q.width / 2 - cx);
+        if (score < bestScore) { bestScore = score; best = c; }
+    });
+    return best;
+}
+let nvKbHoverRail = null;
+// Only hand focus back after a window closes when you're using the keyboard.
+let nvKbUsedKeys = false;
+document.addEventListener("keydown", () => { nvKbUsedKeys = true; }, true);
+document.addEventListener("pointerdown", () => { nvKbUsedKeys = false; }, true);
+document.addEventListener("mousemove", (e) => {
+    const t = e.target && e.target.closest ? e.target.closest("*") : null;
+    let el = t;
+    while (el && el !== document.body) {
+        if (el.scrollWidth > el.clientWidth + 2 && /(auto|scroll)/.test(getComputedStyle(el).overflowX)) break;
+        el = el.parentElement;
+    }
+    nvKbHoverRail = el && el !== document.body ? el : null;
+}, { passive: true });
+
+document.addEventListener("keydown", (e) => {
+    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+    const key = e.key;
+    const el = document.activeElement && document.activeElement !== document.body ? document.activeElement : null;
+    const typing = el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable);
+    const overlay = nvKbTopOverlay();
+
+    // Escape in a search box on a page: leave the box.
+    if (key === "Escape") {
+        if (typing && !overlay) { el.blur(); e.preventDefault(); }
+        return;
+    }
+    if (typing) return;
+
+    // Tab stays inside an open window.
+    if (key === "Tab") {
+        if (!overlay) return;
+        const items = [...overlay.querySelectorAll("button, a[href], input, select, textarea, [tabindex]")]
+            .filter(x => x.tabIndex >= 0 && nvKbFocusable(x));
+        if (!items.length) return;
+        const i = el ? items.indexOf(el) : -1;
+        if (i === -1 || (!e.shiftKey && i === items.length - 1) || (e.shiftKey && i === 0)) {
+            e.preventDefault();
+            (e.shiftKey ? items[items.length - 1] : items[0]).focus();
+        }
+        return;
+    }
+
+    // Enter or Space opens a poster, row or episode you've tabbed to.
+    if ((key === "Enter" || key === " ") && el && !NV_KB_NATIVE.has(el.tagName) && (el.hasAttribute("onclick") || el.getAttribute("role") === "button" || el.getAttribute("role") === "listitem") && el.tabIndex >= 0) {
+        e.preventDefault();
+        el.click();
+        return;
+    }
+
+    const arrows = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -1, ArrowDown: 1 };
+    if (key in arrows && el && (!overlay || overlay.contains(el))) {
+        const dir = arrows[key];
+        // Profile's tabs: Left and Right switch tab.
+        if ((key === "ArrowLeft" || key === "ArrowRight") && el.matches("[data-svtab], [role='tab']")) {
+            const tabs = [...el.parentElement.querySelectorAll("[data-svtab], [role='tab']")].filter(nvKbFocusable);
+            const next = tabs[(tabs.indexOf(el) + dir + tabs.length) % tabs.length];
+            if (next && next !== el) { e.preventDefault(); next.focus(); next.click(); }
+            return;
+        }
+        const group = nvKbGroup(el);
+        if (group.length > 1) {
+            let next = null;
+            if (key === "ArrowLeft" || key === "ArrowRight") {
+                const i = group.indexOf(el) + dir;
+                next = group[i] || null;
+                if (!next) { e.preventDefault(); return; }
+            } else {
+                next = nvKbVertical(el, group, dir);
+            }
+            if (next) { e.preventDefault(); nvKbMoveTo(next); return; }
+        }
+    }
+
+    // Left and Right with nothing picked: scroll the row under the pointer.
+    if ((key === "ArrowLeft" || key === "ArrowRight") && !el && !overlay && nvKbHoverRail && nvKbHoverRail.isConnected) {
+        e.preventDefault();
+        nvKbHoverRail.scrollBy({ left: arrows[key] * Math.round(nvKbHoverRail.clientWidth * 0.8), behavior: "smooth" });
+        return;
+    }
+
+    // Scrolling keys scroll the open window, not the page behind it.
+    if (overlay && ["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "].includes(key)) {
+        if (el && NV_KB_NATIVE.has(el.tagName) && key === " ") return; // Space presses a button
+        const sc = nvKbScroller(overlay);
+        if (!sc) { if (key === " " || key.startsWith("Page")) e.preventDefault(); return; }
+        e.preventDefault();
+        const page = Math.round(sc.clientHeight * 0.85);
+        const by = { ArrowUp: -80, ArrowDown: 80, PageUp: -page, PageDown: page, " ": e.shiftKey ? -page : page }[key];
+        if (key === "Home") sc.scrollTo({ top: 0, behavior: "smooth" });
+        else if (key === "End") sc.scrollTo({ top: sc.scrollHeight, behavior: "smooth" });
+        else sc.scrollBy({ top: by, behavior: key.startsWith("Arrow") ? "auto" : "smooth" });
+    }
+});
+
+// When a window opens, remember what you were on, and put you back there
+// when it closes, so the keyboard carries on where you left off.
+(() => {
+    const openers = new Map();
+    const watch = () => {
+        OVERLAY_CLOSERS.forEach(([id]) => {
+            const m = document.getElementById(id);
+            if (!m) return;
+            let wasOpen = m.classList.contains("open");
+            new MutationObserver(() => {
+                const isOpen = m.classList.contains("open");
+                if (isOpen === wasOpen) return;
+                wasOpen = isOpen;
+                if (isOpen) {
+                    const a = document.activeElement;
+                    if (a && a !== document.body && !m.contains(a)) openers.set(id, a);
+                    // Keys go to the window that just opened, not what's behind it.
+                    if (!a || !m.contains(a)) {
+                        if (!m.hasAttribute("tabindex")) m.setAttribute("tabindex", "-1");
+                        try { m.focus({ preventScroll: true }); } catch (e) {}
+                    }
+                } else {
+                    const a = openers.get(id);
+                    openers.delete(id);
+                    const here = document.activeElement;
+                    if (nvKbUsedKeys && a && a.isConnected && nvKbVisible(a) && (!here || here === document.body || m.contains(here))) {
+                        try { a.focus({ preventScroll: true }); } catch (e) {}
+                    }
+                }
+            }).observe(m, { attributes: true, attributeFilter: ["class"] });
+        });
+    };
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", watch); else watch();
+})();
 
 /* =========================================================
    PEOPLE: USER SEARCH AND PUBLIC PROFILES (v1.12.5)

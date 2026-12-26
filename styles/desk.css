@@ -5072,3 +5072,17 @@ html:not(#nv-b) .ap-bd-hero-text b { white-space: normal; display: -webkit-box; 
     html:not(#nv-b) .ap-bd-hero-text b { font-size: 16px; }
     html:not(#nv-b) .ap-bd-hero .ap-bd-reset { font-size: 12.5px !important; padding: 8px 11px !important; }
 }
+
+/* v1.2.1 (Hanu): when you move around with the keyboard on a computer,
+   what's picked lifts and brightens (posters) or gets a soft fill (rows and
+   buttons), since NovaWatch has no outlines or frames. It never shows for
+   a mouse click or a tap. */
+html:not(#nv-b) :is(.mq-tile, .card, .up-card, .spotlight, .ap-bd-pick, .ap-bd-title, .poster-picker-item, .avatar-picker-option):focus-visible {
+    transform: translateY(-4px); filter: brightness(1.15); transition: transform .18s ease, filter .18s ease;
+}
+html:not(#nv-b) :is(.sv-row, .ppl-row, .episode, .search-card, .region-option-row, [role="button"]:not(.mq-tile):not(.card):not(.up-card):not(.spotlight)):focus-visible {
+    background-color: rgba(255,255,255,.07) !important; border-radius: 12px;
+}
+html:not(#nv-b) :is(button, a[href]):not(.avatar-picker-option):not(.ap-bd-pick):not(.ap-bd-title):focus-visible { filter: brightness(1.25); }
+html:not(#nv-b) :is(.home-un-title, .nav-button):focus-visible { color: #9FD8FF !important; }
+html:not(#nv-b) body :is([tabindex], button, a[href], [role="button"]):focus-visible { outline: none !important; }
