@@ -1,4 +1,4 @@
-# NovaWatch — v1.0.0
+# NovaWatch — v1.1.0
 
 Version numbers read X.Y.Z: X goes up when NovaWatch gets a revamp, Y for new features and design changes, and Z for bug fixes.
 
@@ -53,7 +53,7 @@ NovaWatch keeps track of every show and movie you watch, shows what's coming nex
 
 - **Your profile** – Your @username, the month you joined and your hours, episodes and movies watched.
 - **Tabs** – Edit profile, People, Awards, Your app and Account & about are tabs at the top of Profile. Tap one to show it right under them. Profile always opens on Account & about, and every tab uses the full width, with two columns of rows on bigger screens.
-- **Edit profile** – Pick one of 8 NovaWatch pictures, and search any show or movie for the backdrop behind your profile.
+- **Edit profile** – Pick one of 8 new NovaWatch pictures (smileys, popcorn, a cat, a planet, a TV, a robot and a rocket), with a blue tick on yours. Your backdrop sits under them as a big picture with its name, and you can pick a new one from the shows and movies in your library or search any title.
 - **Awards** – 22 awards to unlock as you watch.
 - **People** – Ask to follow someone, accept or decline requests, and see what the people you follow are watching. Everyone sees your picture and @username; only followers you accept see your library. Someone's profile shows their numbers in one line under their name, like yours.
 - **Your app** – Install app, Release alerts, Streaming region and Refresh show info, which opens Home once it has finished.

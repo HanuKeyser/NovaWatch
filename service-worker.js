@@ -17,7 +17,7 @@
 // - not this file directly - is what actually gets registered; see the
 // conditional registration logic at the bottom of app.js for why.
 
-const CACHE_NAME = "novawatch-shell-v272";
+const CACHE_NAME = "novawatch-shell-v273";
 // Long-lived copies of files that never change at the same address: the
 // pinned Firebase SDK, Google Fonts and NovaWatch's own images. Kept across
 // releases so the Home Screen app can open with no connection.

@@ -58,7 +58,7 @@ const TMDB_API_KEY = "c8dc4239290060d91afd45c40d8182b7";
 // release is cut. Displayed with a "v" prefix in Settings (see below) -
 // full semver-style "1.0.0" rather than a bare major version, since that
 // reads as the more polished, deliberate release number it's meant to be.
-const APP_VERSION = "1.0.0";
+const APP_VERSION = "1.1.0";
 // Computers (1024px and wider) can split Library and Explore into shows or films.
 const LIB_SPLIT_MQ = window.matchMedia ? window.matchMedia("(min-width: 1024px)") : null;
 // Derived from the page's actual current origin rather than hardcoded, so
@@ -114,15 +114,17 @@ let state = {
 // v1.0.0 (Hanu: the red picture showed as a broken image): the pictures load
 // from this site's own address, with ?v=2 so no device keeps an old broken
 // copy, and each has its colour to fall back on if a picture can't load.
+// v1.1.0 (Hanu): new profile pictures, a mix of faces, watching things,
+// critters and space, in white on a bright colour.
 const AVATAR_OPTIONS = [
-    { id: 'avatar-1', src: 'images/Avatar_1.png?v=2', color: '#FF1633' },
-    { id: 'avatar-2', src: 'images/Avatar_2.png?v=2', color: '#FF8C37' },
-    { id: 'avatar-3', src: 'images/Avatar_3.png?v=2', color: '#FFFF50' },
-    { id: 'avatar-4', src: 'images/Avatar_4.png?v=2', color: '#63FF63' },
-    { id: 'avatar-5', src: 'images/Avatar_5.png?v=2', color: '#91D1E1' },
-    { id: 'avatar-6', src: 'images/Avatar_6.png?v=2', color: '#D83CFF' },
-    { id: 'avatar-7', src: 'images/Avatar_7.png?v=2', color: '#FF63E0' },
-    { id: 'avatar-8', src: 'images/Avatar_8.png?v=2', color: '#6363FF' }
+    { id: 'avatar-1', src: 'images/Avatar_1.png?v=3', color: '#E0123A' },
+    { id: 'avatar-2', src: 'images/Avatar_2.png?v=3', color: '#FF6420' },
+    { id: 'avatar-3', src: 'images/Avatar_3.png?v=3', color: '#E99A00' },
+    { id: 'avatar-4', src: 'images/Avatar_4.png?v=3', color: '#17B565' },
+    { id: 'avatar-5', src: 'images/Avatar_5.png?v=3', color: '#2FA3DE' },
+    { id: 'avatar-6', src: 'images/Avatar_6.png?v=3', color: '#8636EE' },
+    { id: 'avatar-7', src: 'images/Avatar_7.png?v=3', color: '#EE3F98' },
+    { id: 'avatar-8', src: 'images/Avatar_8.png?v=3', color: '#3B6CF6' }
 ];
 
 // If a profile picture can't load, try once more with a fresh address, and
@@ -134,7 +136,7 @@ document.addEventListener("error", (e) => {
     if (!m) return;
     if (!img.dataset.nvRetry) {
         img.dataset.nvRetry = "1";
-        img.src = `images/Avatar_${m[1]}.png?v=2&r=${Date.now()}`;
+        img.src = `images/Avatar_${m[1]}.png?v=3&r=${Date.now()}`;
         return;
     }
     const opt = AVATAR_OPTIONS.find(o => o.id === "avatar-" + m[1]);
@@ -372,21 +374,53 @@ function profileBackdropPath() {
     const p = state.profiles && state.profiles[0] && state.profiles[0].profileBackdrop;
     return p && BACKDROP_PATH_RE.test(p) ? p : null;
 }
+// v1.1.0 (Hanu): Edit profile redesign. The backdrop part shows the backdrop
+// your profile uses right now as a big picture, and with nothing typed in
+// the search it offers the shows and movies in your library to pick from.
+function profileBackdropNow() {
+    const own = profileBackdropPath();
+    if (own) return { url: `https://image.tmdb.org/t/p/w1280${own}`, own: true };
+    const lib = (state.library || []).filter(i => i.backdrop || i.poster);
+    const last = lib.slice().sort((a, b) => (libItemLastWatched(b) || 0) - (libItemLastWatched(a) || 0))[0];
+    const pic = last && (last.backdrop || last.poster);
+    return pic ? { url: String(tmdbThumb(pic, 'w1280')), own: false, title: last.title || "" } : null;
+}
 function renderBackdropCurrent() {
     const box = document.getElementById("profileBackdropCurrent");
     if (!box) return;
-    const path = profileBackdropPath();
-    box.innerHTML = path
-        ? `<div class="ap-bd-now"><img src="https://image.tmdb.org/t/p/w300${path}" alt="" decoding="async"><span class="ap-bd-now-text"><b>Your backdrop</b><span>Search below to pick another.</span></span><button class="ap-bd-reset" type="button" onclick="setProfileBackdrop(null)">Use last watched</button></div>`
-        : `<p class="ap-bd-note">Your last watched show is shown until you pick a backdrop. Search any movie or show below.</p>`;
+    const now = profileBackdropNow();
+    const head = now && now.own ? "Your backdrop" : (now && now.title ? escapeHTML(now.title) : "No backdrop yet");
+    const sub = now && now.own ? "You picked this one." : "Your last watched show is shown until you pick a backdrop.";
+    box.innerHTML = `<div class="ap-bd-hero">${now ? `<img src="${escapeHTML(now.url)}" alt="" decoding="async">` : ""}<span class="ap-bd-hero-text"><b>${head}</b><span>${sub}</span></span>${now && now.own ? `<button class="ap-bd-reset" type="button" onclick="setProfileBackdrop(null)">Use last watched</button>` : ""}</div>`;
+    const out = document.getElementById("backdropResults");
+    const input = document.getElementById("backdropSearchInput");
+    if (out && !(input && input.value.trim()) && !out.querySelector(".ap-bd-grid")) renderBackdropLibraryPicks();
+}
+// The shows and movies in your library, latest watched first, as picks.
+function renderBackdropLibraryPicks() {
+    const out = document.getElementById("backdropResults");
+    if (!out) return;
+    backdropSearchToken++;
+    const items = (state.library || []).filter(i => i.backdrop && i.tmdbId && (i.type === "tv" || i.type === "movie"))
+        .sort((a, b) => (libItemLastWatched(b) || 0) - (libItemLastWatched(a) || 0)).slice(0, 8);
+    out.innerHTML = items.length ? `<div class="ap-bd-list">${items.map(i => backdropTitleTile(i.type, i.tmdbId, i.title, String(tmdbThumb(i.backdrop, 'w300')), i.year)).join("")}</div>` : "";
+}
+function backdropTitleTile(type, id, title, img, year) {
+    return `<button class="ap-bd-title" type="button" onclick="showTitleBackdrops('${type}', ${Number(id)}, this.dataset.title)" data-title="${escapeHTML(title || "")}">
+                <img src="${escapeHTML(img)}" alt="" loading="lazy" decoding="async">
+                <span class="ap-bd-title-text"><b>${escapeHTML(title || "")}</b><span>${[String(year || "").slice(0, 4), type === "movie" ? "Movie" : "Show"].filter(Boolean).join(" · ")}</span></span>
+            </button>`;
+}
+function backdropBack() {
+    const q = (document.getElementById("backdropSearchInput") || {}).value || "";
+    if (q.trim()) searchBackdropTitles(q.trim()); else renderBackdropLibraryPicks();
 }
 function onBackdropSearchInput(value) {
     clearTimeout(backdropSearchTimer);
     const box = document.getElementById("backdropSearchInput");
     if (box && box.parentElement) box.parentElement.classList.toggle("has-text", !!String(value || "").length);
     const q = String(value || "").trim();
-    const out = document.getElementById("backdropResults");
-    if (!q) { backdropSearchToken++; if (out) out.innerHTML = ""; return; }
+    if (!q) { renderBackdropLibraryPicks(); return; }
     backdropSearchTimer = setTimeout(() => searchBackdropTitles(q), 250);
 }
 async function searchBackdropTitles(q) {
@@ -399,11 +433,8 @@ async function searchBackdropTitles(q) {
         const items = (d.results || []).filter(x => (x.media_type === "tv" || x.media_type === "movie") && x.backdrop_path).slice(0, 12);
         out.innerHTML = items.length ? `<div class="ap-bd-list">${items.map(x => {
             const title = x.media_type === "movie" ? x.title : x.name;
-            const year = String((x.media_type === "movie" ? x.release_date : x.first_air_date) || "").slice(0, 4);
-            return `<button class="ap-bd-title" type="button" onclick="showTitleBackdrops('${x.media_type}', ${Number(x.id)}, this.dataset.title)" data-title="${escapeHTML(title || "")}">
-                <img src="https://image.tmdb.org/t/p/w300${x.backdrop_path}" alt="" loading="lazy" decoding="async">
-                <span class="ap-bd-title-text"><b>${escapeHTML(title || "")}</b><span>${[year, x.media_type === "movie" ? "Movie" : "Show"].filter(Boolean).join(" · ")}</span></span>
-            </button>`;
+            const year = (x.media_type === "movie" ? x.release_date : x.first_air_date) || "";
+            return backdropTitleTile(x.media_type, x.id, title, `https://image.tmdb.org/t/p/w300${x.backdrop_path}`, year);
         }).join("")}</div>` : `<p class="ap-bd-note">Nothing matches. Try another title.</p>`;
     } catch (e) {
         if (token === backdropSearchToken) out.innerHTML = `<p class="ap-bd-note">Couldn't search right now. Check your connection and try again.</p>`;
@@ -413,14 +444,14 @@ async function showTitleBackdrops(type, id, title) {
     const out = document.getElementById("backdropResults");
     if (!out || !/^(tv|movie)$/.test(type)) return;
     const token = ++backdropSearchToken;
-    out.innerHTML = `<div class="ap-bd-grid">${Array.from({ length: window.innerWidth >= 1024 ? 10 : 6 }, () => `<div class="skeleton ap-bd-skel"></div>`).join("")}</div>`;
+    out.innerHTML = `<div class="ap-bd-grid">${Array.from({ length: window.innerWidth >= 1024 ? 8 : 6 }, () => `<div class="skeleton ap-bd-skel"></div>`).join("")}</div>`;
     try {
         const d = await tmdbJSON(`${type}/${Number(id)}/images?include_image_language=null,en,xx`);
         if (token !== backdropSearchToken) return;
         const list = (d.backdrops || []).filter(b => b.file_path && BACKDROP_PATH_RE.test(b.file_path))
             .sort((a, b) => (b.vote_average || 0) - (a.vote_average || 0)).slice(0, 30);
         const current = profileBackdropPath();
-        out.innerHTML = `<button class="br-back ap-bd-back" type="button" onclick="searchBackdropTitles(document.getElementById('backdropSearchInput').value.trim())"><svg class="icon" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>${escapeHTML(title || "Results")}</button>`
+        out.innerHTML = `<button class="br-back ap-bd-back" type="button" onclick="backdropBack()"><svg class="icon" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>${escapeHTML(title || "Results")}</button>`
             + (list.length ? `<div class="ap-bd-grid">${list.map(b => `<button class="ap-bd-pick ${b.file_path === current ? "selected" : ""}" type="button" onclick="setProfileBackdrop('${b.file_path}')" aria-label="Use this backdrop"><img src="https://image.tmdb.org/t/p/w300${b.file_path}" alt="" loading="lazy" decoding="async"></button>`).join("")}</div>`
                 : `<p class="ap-bd-note">This title has no backdrops yet.</p>`);
     } catch (e) {
@@ -11997,7 +12028,7 @@ window.addEventListener("load", () => {
    update never throws away half-written input - it applies as soon as
    they leave it.
 ========================================================= */
-const APP_BUILD = "2026-12-25.2";
+const APP_BUILD = "2026-12-26.1";
 let updatePending = false;
 let reloadingForUpdate = false;
 
