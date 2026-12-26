@@ -132,6 +132,17 @@ async function purge() {
         }
       }
 
+      // v1.2.0: the public widget feed for the iPhone widget ("Share to
+      // widget"). The app deletes it when the account is deleted; this
+      // catches one left behind.
+      if (data.username) {
+        try {
+          await db.collection("widgetFeeds").doc(String(data.username).toLowerCase()).delete();
+        } catch (err) {
+          console.warn(`Couldn't clear widget feed for ${uid}:`, err.message);
+        }
+      }
+
       // Release the reserved username now, not at soft-delete time - it
       // had to stay claimed through the grace period so a restore
       // wouldn't find its own name taken by someone else.

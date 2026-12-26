@@ -58,7 +58,7 @@ const TMDB_API_KEY = "c8dc4239290060d91afd45c40d8182b7";
 // release is cut. Displayed with a "v" prefix in Settings (see below) -
 // full semver-style "1.0.0" rather than a bare major version, since that
 // reads as the more polished, deliberate release number it's meant to be.
-const APP_VERSION = "1.1.0";
+const APP_VERSION = "1.2.0";
 // Computers (1024px and wider) can split Library and Explore into shows or films.
 const LIB_SPLIT_MQ = window.matchMedia ? window.matchMedia("(min-width: 1024px)") : null;
 // Derived from the page's actual current origin rather than hardcoded, so
@@ -510,6 +510,7 @@ function applyProfileTab() {
         });
     }
     if (profileTab === "edit") { renderAvatarPickerGrid(); renderBackdropCurrent(); }
+    if (profileTab === "app") renderShareWidgetSwitch();
     if (profileTab === "awards") renderAchievementsList();
 }
 function setProfileTab(tab, opts = {}) {
@@ -2055,6 +2056,8 @@ async function saveUserProfile() {
         // someone has actually changed one, so older accounts stay as
         // they are: private.
         payload.privacy = { ...PRIVACY_DEFAULTS };
+        // v1.2.0: "Share to widget" in Profile > Your app. Off unless turned on.
+        payload.shareWidget = state.shareWidget === true;
         await db.collection("users")
             .doc(auth.currentUser.uid)
             .set(payload, { merge: true });
@@ -3373,6 +3376,7 @@ async function confirmDeleteAccount() {
         // find the account during the recovery window. Restoring the
         // account brings it back from the saved privacy switches.
         try { await removePublicProfile(user.uid); } catch (e) { console.warn("Couldn't remove public profile:", e); }
+        try { await deleteWidgetFeed(); } catch (e) {}
         await deleteMyFollowDocs(user.uid);
         await db.collection("users").doc(user.uid).set({
             deletedAt: new Date().toISOString(),
@@ -4896,7 +4900,9 @@ async function proceedToApp(user, authScreen, mainApp) {
 
                 cacheLibrarySnapshot(user.uid);
                 renderPrivacySettings();
+                renderShareWidgetSwitch();
                 schedulePublicProfileSync(6000);
+                refreshWidgetFeedIfStale();
                 startFollowListeners();
 
                 // TMDB metadata refresh runs in the background shortly
@@ -12028,7 +12034,7 @@ window.addEventListener("load", () => {
    update never throws away half-written input - it applies as soon as
    they leave it.
 ========================================================= */
-const APP_BUILD = "2026-12-26.1";
+const APP_BUILD = "2026-12-26.2";
 let updatePending = false;
 let reloadingForUpdate = false;
 
@@ -12195,6 +12201,7 @@ async function removePublicProfile(uid) {
 }
 
 function schedulePublicProfileSync(delay = 4000) {
+    scheduleWidgetFeedWrite();
     if (!state.username) return;
     clearTimeout(publicSyncTimer);
     publicSyncTimer = setTimeout(() => { syncPublicProfile(); }, delay);
@@ -12278,6 +12285,166 @@ async function syncPublicProfile() {
         publicLibCache = null;
         return false;
     }
+}
+
+/* =========================================================
+   SHARE TO WIDGET (v1.2.0, Hanu's spec)
+   The iPhone widget "NovaWatch Up Next" can't sign in, so when the
+   "Share to widget" switch in Profile > Your app is on, NovaWatch keeps a
+   small public copy of what's coming up at widgetFeeds/{usernameLower}:
+   titles, posters, release days and Continue watching, never watch dates
+   or history. Turning the switch off deletes it. Every write and delete
+   fails silently and never holds up the app.
+========================================================= */
+const WIDGET_FEED_MAX = 30000;
+const WIDGET_REFRESH_MS = 6 * 60 * 60 * 1000;
+let widgetFeedTimer = null;
+let widgetFeedBusy = false;
+
+function widgetFeedKey(kind) {
+    return `nv-widget-${kind}-${auth && auth.currentUser ? auth.currentUser.uid : "x"}`;
+}
+function widgetPosterPath(url) {
+    const m = typeof url === "string" ? url.match(/image\.tmdb\.org\/t\/p\/[^/]+(\/[^/?#]+)/) : null;
+    return m ? m[1] : undefined;
+}
+function widgetLocalDay(date) {
+    const r = getDateOnlyParts(date);
+    if (isNaN(r.y)) return undefined;
+    return `${r.y}-${String(r.m + 1).padStart(2, "0")}-${String(r.d).padStart(2, "0")}`;
+}
+function buildWidgetFeed(usernameLower) {
+    const lib = (state.library || []).filter(i => i && i.tmdbId && !i.isPreview && !String(i.id || "").startsWith("preview-"));
+    const cw = getContinueWatchingItems();
+    const cwList = [
+        ...cw.tvItems.map(e => ({ type: "tv", item: e.show, ep: e.episode })),
+        ...cw.movieItems.map(m => ({ type: "movie", item: m, ep: null }))
+    ].filter(x => x.item);
+    const feed = {
+        v: 1,
+        u: usernameLower,
+        lib: {
+            shows: lib.filter(i => i.type !== "movie").length,
+            movies: lib.filter(i => i.type === "movie").length,
+            watching: cwList.length
+        },
+        up: [],
+        cw: []
+    };
+    // The same releases Upcoming shows, in the same order, for the next 60 days.
+    getUpcomingItems()
+        .filter(e => daysUntil(e.type === "tv" ? e.episode.releaseDate : e.item.releaseDate) <= 60)
+        .slice(0, 40)
+        .forEach(e => {
+            const o = { k: e.type === "tv" ? "tv" : "movie", id: Number(e.item.tmdbId), n: String(e.item.title || "") };
+            const p = widgetPosterPath(e.item.poster);
+            if (p) o.p = p;
+            if (o.k === "tv") {
+                o.s = Number(e.episode.season);
+                o.e = Number(e.episode.number);
+                if (e.episode.title) o.en = String(e.episode.title);
+            }
+            const d = widgetLocalDay(e.type === "tv" ? e.episode.releaseDate : e.item.releaseDate);
+            if (d) o.d = d;
+            feed.up.push(o);
+        });
+    // Continue watching in Home's order, with the progress line's percentage.
+    cwList.slice(0, 6).forEach(x => {
+        const o = { k: x.type, id: Number(x.item.tmdbId), n: String(x.item.title || "") };
+        const p = widgetPosterPath(x.item.poster);
+        if (p) o.p = p;
+        if (x.type === "tv" && x.ep) {
+            o.s = Number(x.ep.season);
+            o.e = Number(x.ep.number);
+        }
+        o.pct = x.type === "tv" ? Math.max(0, Math.min(100, Math.round(getTVProgress(x.item).percentage || 0))) : 0;
+        feed.cw.push(o);
+    });
+    // Stay under the size the rules allow: drop the latest releases first.
+    let json = JSON.stringify(feed);
+    while (json.length >= WIDGET_FEED_MAX && feed.up.length) { feed.up.pop(); json = JSON.stringify(feed); }
+    return json;
+}
+async function writeWidgetFeed() {
+    if (state.shareWidget !== true || !auth || !auth.currentUser || !db || !state.username || !libraryLoaded) return false;
+    if (widgetFeedBusy) { scheduleWidgetFeedWrite(); return false; }
+    widgetFeedBusy = true;
+    try {
+        const name = state.username.toLowerCase();
+        // A different username than last time: take the old copy down first.
+        let old = null;
+        try { old = localStorage.getItem(widgetFeedKey("name")); } catch (e) {}
+        if (old && old !== name) {
+            try { await db.collection("widgetFeeds").doc(old).delete(); } catch (e) {}
+        }
+        await db.collection("widgetFeeds").doc(name).set({
+            data: buildWidgetFeed(name),
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        try {
+            localStorage.setItem(widgetFeedKey("name"), name);
+            localStorage.setItem(widgetFeedKey("at"), String(Date.now()));
+        } catch (e) {}
+        return true;
+    } catch (e) {
+        return false;
+    } finally {
+        widgetFeedBusy = false;
+    }
+}
+async function deleteWidgetFeed() {
+    if (!auth || !auth.currentUser || !db) return false;
+    clearTimeout(widgetFeedTimer);
+    const names = new Set();
+    if (state.username) names.add(state.username.toLowerCase());
+    try { const old = localStorage.getItem(widgetFeedKey("name")); if (old) names.add(old); } catch (e) {}
+    let ok = true;
+    for (const n of names) {
+        try { await db.collection("widgetFeeds").doc(n).delete(); } catch (e) { ok = false; }
+    }
+    try {
+        localStorage.removeItem(widgetFeedKey("name"));
+        localStorage.removeItem(widgetFeedKey("at"));
+    } catch (e) {}
+    return ok;
+}
+// After a library change: write about 5 seconds later, once things settle.
+function scheduleWidgetFeedWrite(delay = 5000) {
+    if (state.shareWidget !== true) return;
+    clearTimeout(widgetFeedTimer);
+    widgetFeedTimer = setTimeout(() => { writeWidgetFeed(); }, delay);
+}
+// When NovaWatch opens or comes back to the front: rewrite it if the last
+// write was more than 6 hours ago, so release days roll forward.
+function refreshWidgetFeedIfStale() {
+    if (state.shareWidget !== true || !libraryLoaded) return;
+    let at = 0;
+    try { at = Number(localStorage.getItem(widgetFeedKey("at"))) || 0; } catch (e) {}
+    if (Date.now() - at > WIDGET_REFRESH_MS) writeWidgetFeed();
+}
+document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") refreshWidgetFeedIfStale();
+});
+function renderShareWidgetSwitch() {
+    const btn = document.getElementById("shareWidgetSwitch");
+    if (!btn) return;
+    const on = state.shareWidget === true;
+    btn.classList.toggle("on", on);
+    btn.setAttribute("aria-checked", String(on));
+}
+async function toggleShareWidget() {
+    if (!auth || !auth.currentUser) return;
+    const prev = state.shareWidget === true;
+    state.shareWidget = !prev;
+    renderShareWidgetSwitch();
+    const saved = await saveUserProfile();
+    if (!saved) {
+        state.shareWidget = prev;
+        renderShareWidgetSwitch();
+        showErrorToast("Couldn't save that setting. Check your connection and try again.");
+        return;
+    }
+    if (state.shareWidget) writeWidgetFeed(); else deleteWidgetFeed();
 }
 
 function avatarSrcFor(avatarId) {

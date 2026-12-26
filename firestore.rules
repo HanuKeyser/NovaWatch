@@ -111,6 +111,20 @@ service cloud.firestore {
                     && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
     }
 
+    // Public widget feed (opt-in "Share to widget"): anyone may GET one by username,
+    // nobody can list them. Only the owner of that username can write or delete it.
+    match /widgetFeeds/{name} {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if signedIn()
+                    && get(/databases/$(database)/documents/usernames/$(name)).data.uid == request.auth.uid
+                    && request.resource.data.keys().hasOnly(['data', 'updatedAt'])
+                    && request.resource.data.data is string
+                    && request.resource.data.data.size() < 30000;
+      allow delete: if signedIn()
+                    && get(/databases/$(database)/documents/usernames/$(name)).data.uid == request.auth.uid;
+    }
+
     // Everything else is closed.
     match /{document=**} {
       allow read, write: if false;

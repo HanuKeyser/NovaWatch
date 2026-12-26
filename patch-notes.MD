@@ -1,4 +1,4 @@
-# NovaWatch — v1.1.0
+# NovaWatch — v1.2.0
 
 Version numbers read X.Y.Z: X goes up when NovaWatch gets a revamp, Y for new features and design changes, and Z for bug fixes.
 
@@ -56,7 +56,8 @@ NovaWatch keeps track of every show and movie you watch, shows what's coming nex
 - **Edit profile** – Pick one of 8 new NovaWatch pictures (smileys, popcorn, a cat, a planet, a TV, a robot and a rocket), with a blue tick on yours. Your backdrop sits under them as a big picture with its name, and you can pick a new one from the shows and movies in your library or search any title.
 - **Awards** – 22 awards to unlock as you watch.
 - **People** – Ask to follow someone, accept or decline requests, and see what the people you follow are watching. Everyone sees your picture and @username; only followers you accept see your library. Someone's profile shows their numbers in one line under their name, like yours.
-- **Your app** – Install app, Release alerts, Streaming region and Refresh show info, which opens Home once it has finished.
+- **Your app** – Install app, Release alerts, Streaming region, Share to widget and Refresh show info, which opens Home once it has finished.
+- **Share to widget** – Turn it on in Your app to let the NovaWatch iPhone widget show what's coming up from your library and your Continue watching. It's off until you turn it on. Anyone who knows your @username can see that list (titles, posters and release dates, never your watch history), and turning it off removes it straight away.
 - **Account & about** – Profile opens here. Account (your username, email and sign-in method, Change password, Export my data, Sign out and Delete account) sits beside About (FAQ, Privacy & Terms, Data sources and Version, which you tap to check for updates).
 
 ## Everywhere

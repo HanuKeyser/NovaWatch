@@ -60,11 +60,12 @@ Currently on the free **Spark** plan. This is a real constraint on the feature s
 
 ### Data model
 
-- `users/{uid}` — profile doc: `profiles` (array, currently always a single entry), `activeProfileId`, `region`, `username`, `timeZone` (the account's IANA timezone, refreshed on every profile save — see `send-release-notifications.js`)
+- `users/{uid}` — profile doc: `profiles` (array, currently always a single entry), `activeProfileId`, `region`, `username`, `shareWidget` (true or false, "Share to widget"), `timeZone` (the account's IANA timezone, refreshed on every profile save — see `send-release-notifications.js`)
 - `users/{uid}/library/{itemId}` — each tracked movie/TV show
 - `users/{uid}/archivedShows/{slug}` — shows removed from the library but kept for history purposes
 - `users/{uid}/_internal/{lastStreakReminder|lastContinueWatchingReminder|notifiedReleases}` — small dedup docs written server-side only, by `send-release-notifications.js`, never read or written from the client. Cleaned up alongside `library`/`archivedShows` on account deletion (`deleteAllUserData`) — easy to miss when auditing account deletion from the client code alone, since nothing in `app.js` itself ever touches this collection.
 - `usernames/{lowercased-username}` — `{uid, username}` reservation docs, used to enforce unique usernames (see below)
+- `widgetFeeds/{lowercased-username}` — the public feed for the iPhone widget, only while "Share to widget" is on (see Core features)
 
 **Security rules** are in `firestore.rules` (ready to publish) and explained in `firestore-rules.md`, which also lists the Firebase setup NovaWatch expects: Email/Password and Google sign-in, and the authorized domains. Check there whether they have been applied in the Firebase console yet.
 
@@ -125,6 +126,8 @@ Only the calendar DATE this produces is meant to be trusted per viewer timezone 
 **Library Display** (Profile) — Finished, Unwatched, and Stopped Watching (the three TV Library categories that hide content the person is done with, hasn't started, or chose to stop, one way or another) can each be shown or hidden independently - on (green) by default, off (red) once the person turns one off. Purely a display filter - hiding a category never touches the underlying watched/stopped data, it just skips rendering that category block.
 
 **Avatars** — 8 curated hosted images, assigned at random to a new account and always changeable via the picker in Profile.
+
+**Share to widget** (Profile > Your app, v1.2.0) — an opt-in switch, off by default, saved as `shareWidget` on `users/{uid}`, for the iPhone Home Screen widget "NovaWatch Up Next". A widget can't sign in, so while the switch is on NovaWatch keeps a small public copy at `widgetFeeds/{usernameLower}`: `data` (a JSON string under 30,000 characters) and `updatedAt` (server time). The JSON holds `v` (1), `u` (the lowercase username), `lib` (`shows`, `movies` and `watching` counts), `up` (up to 40 releases from Upcoming for the next 60 days, soonest first, each with `k` tv or movie, the TMDB `id`, `n` the title, `p` the TMDB poster path, `s`/`e`/`en` for episodes and `d` the release day as YYYY-MM-DD in the person's own time zone, the same day Upcoming shows) and `cw` (Continue watching in Home's order, up to 6, with the next episode's `s`/`e` and `pct`, the progress shown under the poster). Never watch dates or history. Turning the switch on writes it straight away and turning it off deletes it. While on, it's rewritten about 5 seconds after any library change, and when the app opens or comes back to the front if the last write was more than 6 hours ago, so release days roll forward. If the username changes, the old copy is deleted before the new one is written; deleting the account deletes it, and `purge-deleted-accounts.js` deletes any left behind. Failures are silent. The widget reads `https://firestore.googleapis.com/v1/projects/novawatch-b3ccd/databases/(default)/documents/widgetFeeds/{username}` without signing in and parses `fields.data.stringValue`. Anyone can get one feed by username, nobody can list them, and only the owner of that username can write or delete it (see `firestore.rules`).
 
 **PWA install shortcuts** — long-pressing the installed app's icon offers Explore/Library/Upcoming as direct shortcuts (Home is skipped, since it's already the default landing).
 
